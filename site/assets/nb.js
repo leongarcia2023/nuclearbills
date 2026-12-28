@@ -106,7 +106,8 @@
     try { data = await res.json(); } catch (e) { data = {}; }
     return res.ok ? { ok: true, ...data } : { ok: false, status: res.status, error: data.error || `Something went wrong (${res.status}).` };
   }
-  const getJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
+  // no-cache: ask whether the file changed, instead of trusting a copy up to ten minutes old
+  const getJson = async url => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
 
   // ---------- start
 
