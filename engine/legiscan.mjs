@@ -68,13 +68,13 @@ export function fromList(ST, m, session, today, over) {
   const res = isResolution([], num);
   return {
     id: billId(ST.toLowerCase(), session.key, num), st: ST, ses: session.key, num, title: title || desc, ...(desc && desc.toLowerCase() !== title.toLowerCase() ? { desc: desc.slice(0, 1200) } : {}), res: res || undefined,
-    intro: '', last: m.last_action ? { d: day(m.last_action_date), a: tidy(m.last_action) } : null, stage: stageFrom(m.status, session, today, over), acts: m.last_action ? [{ d: day(m.last_action_date), a: tidy(m.last_action) }] : [],
+    intro: '', last: m.last_action && day(m.last_action_date) <= today ? { d: day(m.last_action_date), a: tidy(m.last_action) } : null, stage: stageFrom(m.status, session, today, over), acts: m.last_action ? [{ d: day(m.last_action_date), a: tidy(m.last_action) }] : [],
     sponsors: [], links: { page: m.url || '' }, topics: topicsOf({ title, desc, resolution: res }),
   };
 }
 export function fromBill(ST, b, session, today, over) {
   const base = fromList(ST, { ...b, number: b.bill_number, last_action: '', url: b.state_link || b.url }, session, today, over);
-  const acts = (b.history || []).map((h, i) => ({ d: day(h.date), a: tidy(h.action), c: /^H|^A/.test(h.chamber || '') ? 'H' : /^S/.test(h.chamber || '') ? 'S' : '', i })).filter(h => h.d && h.a).sort((x, y) => (x.d === y.d ? x.i - y.i : x.d < y.d ? -1 : 1));
+  const acts = (b.history || []).map((h, i) => ({ d: day(h.date), a: tidy(h.action), c: /^H|^A/.test(h.chamber || '') ? 'H' : /^S/.test(h.chamber || '') ? 'S' : '', i })).filter(h => h.d && h.a && h.d <= today).sort((x, y) => (x.d === y.d ? x.i - y.i : x.d < y.d ? -1 : 1));
   const texts = [...(b.texts || [])].filter(t => t.doc_id).sort((x, y) => String(x.date).localeCompare(String(y.date)) || n(x.doc_id) - n(y.doc_id));
   const t = texts[texts.length - 1];
   const next = (b.calendar || []).filter(c => /hearing/i.test(c.type || '') && day(c.date) >= today).sort((x, y) => (`${x.date}${x.time}` < `${y.date}${y.time}` ? -1 : 1))[0];

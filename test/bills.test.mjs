@@ -92,6 +92,16 @@ test('a bill with no actions yet is dated by its text, and a holdover is not cal
   assert.equal(diff([b], [b, { ...b, id: 'wy-2027-27lso1', intro: '', first: true }], '2026-12-28').length, 0);
 });
 
+test('what is listed for a coming day has not happened yet', () => {
+  const s = { ident: '2027', key: '2027', name: '2027 Regular Session', start: '2027-02-01', end: '2027-05-28' };
+  const act = (date, description) => ({ date, description, classification: [], organization_id: '~{"classification": "upper"}' });
+  const ok = { legislative_session: '2027', identifier: 'SB 110', versions: [], actions: [act('2027-02-01', 'First Reading'), act('2027-02-01', 'Authored by Senator Burns')] };
+  const early = fromScrape(scraped(ok), { st: 'OK', session: s, today: '2026-12-28' });
+  assert.deepEqual([early.stage, early.intro, early.acts.length], ['prefiled', '', 0]);
+  const later = fromScrape(scraped(ok), { st: 'OK', session: s, today: '2027-02-02' });
+  assert.deepEqual([later.stage, later.intro, later.last.a], ['introduced', '2027-02-01', 'Authored by Senator Burns']);
+});
+
 test('last session\'s bills are not taken for the next one\'s', () => {
   const s = { start: '2027-01-19' }, b = date => ({ actions: [{ date }] });
   assert.equal(lastSessions([b('2025-01-22'), b('2026-02-01'), b('2025-03-03')], s), true);

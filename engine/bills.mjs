@@ -79,7 +79,7 @@ export function fromScrape(b, { st, session, today }) {
   const desc = abs && abs.toLowerCase() !== title.toLowerCase() ? (abs.length > 1200 ? abs.slice(0, 1200).replace(/\s+\S*$/, '') + ' ...' : abs) : '';
   const resolution = isResolution(b.classification, b.identifier);
   const actions = (b.actions || []).map((a, i) => ({ d: day(a.date), a: tidy(a.description), c: chamberOf(a.organization_id), k: a.classification || [], i }))
-    .filter(a => a.d && a.a)
+    .filter(a => a.d && a.a && a.d <= today)      // Oklahoma lists a prefiled bill's first reading ahead, on the day the session opens
     .sort((x, y) => (x.d === y.d ? x.i - y.i : x.d < y.d ? -1 : 1));
   const stage = stageOf(actions, { session, today, resolution, unicameral: st === 'NE' || st === 'DC' });
   const committee = [...actions].reverse().map(a => {
