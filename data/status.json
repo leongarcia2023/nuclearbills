@@ -1,8 +1,8 @@
 {
  "CA": {
-  "tried": "2026-12-28T21:44:30.558Z",
+  "tried": "2026-12-28T22:52:30.292Z",
   "ok": true,
-  "last": "2026-12-28T21:44:30.558Z",
+  "last": "2026-12-28T22:52:30.292Z",
   "bills": 5364,
   "sessions": [
    {
@@ -23,7 +23,7 @@
    }
   ],
   "texts": {
-   "read": 1,
+   "read": 2,
    "failed": 0,
    "left": 0
   },
@@ -919,9 +919,9 @@
   "past": {}
  },
  "IL": {
-  "tried": "2026-12-28T21:44:52.036Z",
+  "tried": "2026-12-28T22:52:30.874Z",
   "ok": true,
-  "last": "2026-12-28T21:44:52.036Z",
+  "last": "2026-12-28T22:52:30.874Z",
   "bills": 12445,
   "sessions": [
    {
@@ -943,7 +943,7 @@
    }
   ],
   "texts": {
-   "read": 2,
+   "read": 6,
    "failed": 0,
    "left": 0
   },
@@ -998,10 +998,10 @@
   }
  },
  "NY": {
-  "tried": "2026-12-28T21:44:29.610Z",
+  "tried": "2026-12-28T22:52:39.111Z",
   "ok": true,
-  "last": "2026-12-28T21:44:29.610Z",
-  "bills": 25879,
+  "last": "2026-12-28T22:52:39.111Z",
+  "bills": 25942,
   "sessions": [
    {
     "key": "2027",
@@ -1009,7 +1009,7 @@
     "name": "2027-2028 Regular Session",
     "start": "2027-01-06",
     "end": "2028-12-31",
-    "bills": 395
+    "bills": 458
    },
    {
     "key": "2025",
@@ -1029,9 +1029,9 @@
   "past": {}
  },
  "PA": {
-  "tried": "2026-12-28T19:58:37.052Z",
+  "tried": "2026-12-28T22:52:31.429Z",
   "ok": true,
-  "last": "2026-12-28T19:58:37.052Z",
+  "last": "2026-12-28T22:52:31.429Z",
   "bills": 5291,
   "sessions": [
    {
@@ -1053,7 +1053,7 @@
    }
   ],
   "texts": {
-   "read": 0,
+   "read": 1,
    "failed": 0,
    "left": 0
   },
@@ -1658,9 +1658,9 @@
   }
  },
  "NJ": {
-  "tried": "2026-12-28T18:09:41.242Z",
+  "tried": "2026-12-28T22:52:26.196Z",
   "ok": true,
-  "last": "2026-12-28T18:09:41.242Z",
+  "last": "2026-12-28T22:52:26.196Z",
   "bills": 11872,
   "sessions": [
    {
@@ -1673,12 +1673,12 @@
    }
   ],
   "texts": {
-   "read": 4042,
+   "read": 53,
    "failed": 1,
    "left": 0,
    "error": "HTTP 404 (https://pub.njleg.state.nj.us/Bills/2026/A2500/2372_I2.PDF)"
   },
-  "min": 48,
+  "min": 1,
   "past": {
    "2024": {
     "name": "2024-2025 Regular Session",
@@ -2038,10 +2038,10 @@
   }
  },
  "OH": {
-  "tried": "2026-12-28T18:09:33.620Z",
+  "tried": "2026-12-28T22:52:32.075Z",
   "ok": true,
-  "note": "LegiScan filled in 1720: 136: ended early: KeyError: 'download_html'",
-  "last": "2026-12-28T18:09:33.620Z",
+  "note": "LegiScan filled in 2182: 136: ended early: KeyError: 'download_html'",
+  "last": "2026-12-28T22:52:32.075Z",
   "bills": 2738,
   "sessions": [
    {
@@ -2065,9 +2065,9 @@
   "texts": {
    "read": 2,
    "failed": 0,
-   "left": 33
+   "left": 31
   },
-  "min": 69,
+  "min": 32,
   "part": true,
   "past": {}
  }
