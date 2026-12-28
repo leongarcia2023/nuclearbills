@@ -482,5 +482,198 @@
    "left": 0
   },
   "min": 4
+ },
+ "AR": {
+  "tried": "2026-12-28T08:42:49.092Z",
+  "ok": true,
+  "last": "2026-12-28T08:42:49.092Z",
+  "bills": 333,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2284",
+    "name": "2027 Regular Session",
+    "start": "2027-01-11",
+    "end": "2027-04-28",
+    "bills": 52
+   },
+   {
+    "key": "2026s1",
+    "ident": "2261",
+    "name": "2026 1st Special Session",
+    "start": "2026-01-01",
+    "end": "2026-12-31",
+    "special": true,
+    "bills": 2
+   },
+   {
+    "key": "2026",
+    "ident": "2242",
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-12-31",
+    "bills": 279
+   }
+  ],
+  "texts": {
+   "read": 3,
+   "failed": 0,
+   "left": 0
+  },
+  "via": "legiscan"
+ },
+ "DC": {
+  "tried": "2026-12-28T08:42:45.965Z",
+  "ok": true,
+  "last": "2026-12-28T08:42:45.965Z",
+  "bills": 2084,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2319",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-02",
+    "end": "2028-12-31",
+    "bills": 0,
+    "note": "not open yet"
+   },
+   {
+    "key": "2025",
+    "ident": "2198",
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-12-31",
+    "bills": 2084
+   }
+  ],
+  "texts": {
+   "read": 7,
+   "failed": 0,
+   "left": 12
+  },
+  "via": "legiscan"
+ },
+ "IL": {
+  "tried": "2026-12-28T08:42:43.507Z",
+  "ok": true,
+  "last": "2026-12-28T08:42:43.507Z",
+  "bills": 12445,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2296",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-13",
+    "end": "2028-12-31",
+    "bills": 0,
+    "note": "not open yet"
+   },
+   {
+    "key": "2025",
+    "ident": "2176",
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-12-31",
+    "bills": 12445
+   }
+  ],
+  "texts": {
+   "read": 27,
+   "failed": 0,
+   "left": 211
+  },
+  "via": "legiscan"
+ },
+ "IN": {
+  "tried": "2026-12-28T08:42:46.793Z",
+  "ok": true,
+  "last": "2026-12-28T08:42:46.793Z",
+  "bills": 1109,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2281",
+    "name": "2027 Regular Session",
+    "start": "2027-01-11",
+    "end": "2027-04-29",
+    "bills": 174
+   },
+   {
+    "key": "2026",
+    "ident": "2234",
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-12-31",
+    "bills": 935
+   }
+  ],
+  "texts": {
+   "read": 8,
+   "failed": 0,
+   "left": 0
+  },
+  "via": "legiscan"
+ },
+ "NY": {
+  "tried": "2026-12-28T08:42:53.056Z",
+  "ok": true,
+  "last": "2026-12-28T08:42:53.056Z",
+  "bills": 25800,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2308",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-06",
+    "end": "2028-12-31",
+    "bills": 316
+   },
+   {
+    "key": "2025",
+    "ident": "2188",
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-12-31",
+    "bills": 25484
+   }
+  ],
+  "texts": {
+   "read": 36,
+   "failed": 0,
+   "left": 77
+  },
+  "via": "legiscan"
+ },
+ "PA": {
+  "tried": "2026-12-28T08:42:49.531Z",
+  "ok": false,
+  "note": "2025-2026: stopped after 30 minutes",
+  "bills": 344,
+  "sessions": [
+   {
+    "key": "2025",
+    "ident": "2025-2026",
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-07",
+    "end": "2026-11-30",
+    "bills": 344,
+    "note": "stopped after 30 minutes"
+   },
+   {
+    "key": "2027",
+    "ident": "2027-2028",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-05",
+    "end": "2028-11-30",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 344,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 34
  }
 }
