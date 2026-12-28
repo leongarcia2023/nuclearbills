@@ -29,7 +29,8 @@
   },
   "min": 0,
   "part": true,
-  "lent": true
+  "lent": true,
+  "past": {}
  },
  "TX": {
   "tried": "2026-12-28T07:20:53.282Z",
@@ -51,7 +52,32 @@
    "failed": 0,
    "left": 0
   },
-  "min": 28
+  "min": 28,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-09-01",
+    "years": "2025-26",
+    "bills": 11503
+   },
+   "2025s2": {
+    "name": "2025 2nd Special Session",
+    "start": "2025-01-01",
+    "end": "2025-09-22",
+    "years": "2025 special",
+    "bills": 692,
+    "special": true
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-08-15",
+    "years": "2025 special",
+    "bills": 593,
+    "special": true
+   }
+  }
  },
  "AL": {
   "tried": "2026-12-28T05:54:52.675Z",
@@ -73,6 +99,30 @@
    "read": 0,
    "failed": 0,
    "left": 0
+  },
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-06-06",
+    "years": "2025",
+    "bills": 1449
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-05-08",
+    "years": "2026",
+    "bills": 1531
+   },
+   "2026s1": {
+    "name": "2026 1st Special Session",
+    "start": "2026-01-01",
+    "end": "2026-05-12",
+    "years": "2026 special",
+    "bills": 9,
+    "special": true
+   }
   }
  },
  "AZ": {
@@ -95,7 +145,23 @@
    "failed": 0,
    "left": 0
   },
-  "min": 9
+  "min": 9,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-07-01",
+    "years": "2025",
+    "bills": 1854
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-06-22",
+    "years": "2026",
+    "bills": 2190
+   }
+  }
  },
  "DE": {
   "tried": "2026-12-28T07:20:46.199Z",
@@ -117,7 +183,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 1
+  "min": 1,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-12-31",
+    "years": "2025-26",
+    "bills": 1299
+   }
+  }
  },
  "GA": {
   "tried": "2026-12-28T07:20:44.975Z",
@@ -149,7 +224,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 13
+  "min": 13,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-05-12",
+    "years": "2025-26",
+    "bills": 5480
+   }
+  }
  },
  "IA": {
   "tried": "2026-12-28T07:21:10.326Z",
@@ -171,7 +255,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-10-02",
+    "years": "2025-26",
+    "bills": 4231
+   }
+  }
  },
  "ME": {
   "tried": "2026-12-28T13:09:27.934Z",
@@ -193,7 +286,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 3
+  "min": 3,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-04-29",
+    "years": "2025-26",
+    "bills": 2454
+   }
+  }
  },
  "MA": {
   "tried": "2026-12-28T05:54:47.681Z",
@@ -215,6 +317,15 @@
    "read": 0,
    "failed": 0,
    "left": 0
+  },
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2027-01-05",
+    "years": "2025-26",
+    "bills": 9071
+   }
   }
  },
  "MS": {
@@ -256,7 +367,39 @@
    "failed": 0,
    "left": 0
   },
-  "min": 1
+  "min": 1,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-04-24",
+    "years": "2025",
+    "bills": 3706
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-04-28",
+    "years": "2026",
+    "bills": 4006
+   },
+   "2026s1": {
+    "name": "2026 1st Special Session",
+    "start": "2026-01-01",
+    "end": "2026-07-17",
+    "years": "2026 special",
+    "bills": 8,
+    "special": true
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-06-19",
+    "years": "2025 special",
+    "bills": 106,
+    "special": true
+   }
+  }
  },
  "NH": {
   "tried": "2026-12-28T07:20:56.089Z",
@@ -279,7 +422,23 @@
    "left": 0,
    "error": "no text in the file (https://gc.nh.gov/bill_status/legacy/bs2016/billText.aspx?sy=2027&v=HI&id=1611&txtFormat=pdf)"
   },
-  "min": 12
+  "min": 12,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-09-22",
+    "years": "2025",
+    "bills": 1078
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-10-05",
+    "years": "2026",
+    "bills": 1394
+   }
+  }
  },
  "NC": {
   "tried": "2026-12-28T05:54:44.849Z",
@@ -301,6 +460,22 @@
    "read": 0,
    "failed": 0,
    "left": 0
+  },
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-12-31",
+    "years": "2025-26",
+    "bills": 2343
+   },
+   "2026": {
+    "name": "2026 1st Special Session",
+    "start": "2026-01-01",
+    "end": "2026-10-09",
+    "years": "2026",
+    "bills": 5
+   }
   }
  },
  "ND": {
@@ -323,7 +498,32 @@
    "failed": 0,
    "left": 0
   },
-  "min": 5
+  "min": 5,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-06-11",
+    "years": "2025-26",
+    "bills": 1089
+   },
+   "2026s2": {
+    "name": "2026 2nd Special Session",
+    "start": "2026-01-01",
+    "end": "2026-09-15",
+    "years": "2026 special",
+    "bills": 5,
+    "special": true
+   },
+   "2026s1": {
+    "name": "2026 1st Special Session",
+    "start": "2026-01-01",
+    "end": "2026-01-28",
+    "years": "2026 special",
+    "bills": 12,
+    "special": true
+   }
+  }
  },
  "OK": {
   "tried": "2026-12-28T07:20:46.040Z",
@@ -345,7 +545,23 @@
    "failed": 0,
    "left": 0
   },
-  "min": 5
+  "min": 5,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-06-15",
+    "years": "2025",
+    "bills": 3253
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-06-01",
+    "years": "2026",
+    "bills": 6008
+   }
+  }
  },
  "RI": {
   "tried": "2026-12-28T05:54:55.652Z",
@@ -367,6 +583,22 @@
    "read": 0,
    "failed": 0,
    "left": 0
+  },
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-07-05",
+    "years": "2025",
+    "bills": 2597
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-12-02",
+    "years": "2026",
+    "bills": 3018
+   }
   }
  },
  "SD": {
@@ -389,7 +621,31 @@
    "failed": 0,
    "left": 0
   },
-  "min": 3
+  "min": 3,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-03-31",
+    "years": "2025",
+    "bills": 571
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-03-30",
+    "years": "2026",
+    "bills": 666
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-09-23",
+    "years": "2025 special",
+    "bills": 2,
+    "special": true
+   }
+  }
  },
  "TN": {
   "tried": "2026-12-28T07:21:10.304Z",
@@ -411,7 +667,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 4
+  "min": 4,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-07-30",
+    "years": "2025-26",
+    "bills": 9159
+   }
+  }
  },
  "UT": {
   "tried": "2026-12-28T07:20:50.021Z",
@@ -433,7 +698,39 @@
    "failed": 0,
    "left": 0
   },
-  "min": 16
+  "min": 16,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-04-04",
+    "years": "2025",
+    "bills": 959
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-03-26",
+    "years": "2026",
+    "bills": 1016
+   },
+   "2025s2": {
+    "name": "2025 2nd Special Session",
+    "start": "2025-01-01",
+    "end": "2025-12-11",
+    "years": "2025 special",
+    "bills": 5,
+    "special": true
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-10-14",
+    "years": "2025 special",
+    "bills": 18,
+    "special": true
+   }
+  }
  },
  "VA": {
   "tried": "2026-12-28T08:47:38.004Z",
@@ -456,7 +753,31 @@
    "left": 20
   },
   "min": 1,
-  "lent": true
+  "lent": true,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-05-14",
+    "years": "2025",
+    "bills": 3512
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-05-20",
+    "years": "2026",
+    "bills": 3637
+   },
+   "2026s1": {
+    "name": "2026 1st Special Session",
+    "start": "2026-01-01",
+    "end": "2026-06-29",
+    "years": "2026 special",
+    "bills": 96,
+    "special": true
+   }
+  }
  },
  "WY": {
   "tried": "2026-12-28T07:20:42.683Z",
@@ -478,7 +799,23 @@
    "failed": 0,
    "left": 0
   },
-  "min": 4
+  "min": 4,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-03-21",
+    "years": "2025",
+    "bills": 556
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-03-10",
+    "years": "2026",
+    "bills": 335
+   }
+  }
  },
  "AR": {
   "tried": "2026-12-28T08:42:49.092Z",
@@ -517,7 +854,16 @@
    "failed": 0,
    "left": 0
   },
-  "via": "legiscan"
+  "via": "legiscan",
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-05-07",
+    "years": "2025",
+    "bills": 1928
+   }
+  }
  },
  "DC": {
   "tried": "2026-12-28T08:42:45.965Z",
@@ -548,7 +894,8 @@
    "failed": 0,
    "left": 12
   },
-  "via": "legiscan"
+  "via": "legiscan",
+  "past": {}
  },
  "IL": {
   "tried": "2026-12-28T13:09:20.591Z",
@@ -579,7 +926,8 @@
    "failed": 0,
    "left": 195
   },
-  "via": "legiscan"
+  "via": "legiscan",
+  "past": {}
  },
  "IN": {
   "tried": "2026-12-28T08:42:46.793Z",
@@ -609,7 +957,16 @@
    "failed": 0,
    "left": 0
   },
-  "via": "legiscan"
+  "via": "legiscan",
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-05-06",
+    "years": "2025",
+    "bills": 1489
+   }
+  }
  },
  "NY": {
   "tried": "2026-12-28T08:42:53.056Z",
@@ -639,7 +996,8 @@
    "failed": 0,
    "left": 77
   },
-  "via": "legiscan"
+  "via": "legiscan",
+  "past": {}
  },
  "PA": {
   "tried": "2026-12-28T13:09:28.580Z",
@@ -671,7 +1029,8 @@
    "left": 29
   },
   "min": 0,
-  "part": true
+  "part": true,
+  "past": {}
  },
  "FL": {
   "tried": "2026-12-28T08:55:15.213Z",
@@ -694,7 +1053,71 @@
    "left": 0,
    "error": "HTTP 429 (https://flsenate.gov/Session/Bill/2027/12/BillText/Filed/PDF)"
   },
-  "min": 36
+  "min": 36,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-07-23",
+    "years": "2025",
+    "bills": 1960
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-07-01",
+    "years": "2026",
+    "bills": 1897
+   },
+   "2026s6": {
+    "name": "2026 6th Special Session",
+    "start": "2026-01-01",
+    "end": "2026-07-01",
+    "years": "2026 special",
+    "bills": 5,
+    "special": true
+   },
+   "2026s5": {
+    "name": "2026 5th Special Session",
+    "start": "2026-01-01",
+    "end": "2026-07-01",
+    "years": "2026 special",
+    "bills": 22,
+    "special": true
+   },
+   "2026s4": {
+    "name": "2026 4th Special Session",
+    "start": "2026-01-01",
+    "end": "2026-07-01",
+    "years": "2026 special",
+    "bills": 6,
+    "special": true
+   },
+   "2025s3": {
+    "name": "2025 3rd Special Session",
+    "start": "2025-01-01",
+    "end": "2025-02-14",
+    "years": "2025 special",
+    "bills": 7,
+    "special": true
+   },
+   "2025s2": {
+    "name": "2025 2nd Special Session",
+    "start": "2025-01-01",
+    "end": "2025-07-17",
+    "years": "2025 special",
+    "bills": 2,
+    "special": true
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-01-27",
+    "years": "2025 special",
+    "bills": 22,
+    "special": true
+   }
+  }
  },
  "MT": {
   "tried": "2026-12-28T08:55:17.963Z",
@@ -716,7 +1139,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 49
+  "min": 49,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-07-23",
+    "years": "2025",
+    "bills": 1761
+   }
+  }
  },
  "AK": {
   "tried": "2026-12-28T07:53:35.523Z",
@@ -739,7 +1171,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 40
+  "min": 40,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-09-30",
+    "years": "2025-26",
+    "bills": 848
+   }
+  }
  },
  "CO": {
   "tried": "2026-12-28T07:53:39.656Z",
@@ -762,7 +1203,31 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-06-04",
+    "years": "2025",
+    "bills": 733
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-06-04",
+    "years": "2026",
+    "bills": 714
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-08-28",
+    "years": "2025 special",
+    "bills": 35,
+    "special": true
+   }
+  }
  },
  "CT": {
   "tried": "2026-12-28T07:53:54.112Z",
@@ -785,7 +1250,23 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-11-26",
+    "years": "2025",
+    "bills": 4073
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-06-04",
+    "years": "2026",
+    "bills": 1283
+   }
+  }
  },
  "HI": {
   "tried": "2026-12-28T13:09:25.207Z",
@@ -808,7 +1289,23 @@
    "failed": 0,
    "left": 0
   },
-  "min": 3
+  "min": 3,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-07-09",
+    "years": "2025",
+    "bills": 4058
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-07-16",
+    "years": "2026",
+    "bills": 6132
+   }
+  }
  },
  "ID": {
   "tried": "2026-12-28T07:53:40.496Z",
@@ -831,7 +1328,23 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-04-14",
+    "years": "2025",
+    "bills": 790
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-04-10",
+    "years": "2026",
+    "bills": 817
+   }
+  }
  },
  "KS": {
   "tried": "2026-12-28T07:53:37.615Z",
@@ -854,7 +1367,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-04-10",
+    "years": "2025-26",
+    "bills": 1483
+   }
+  }
  },
  "KY": {
   "tried": "2026-12-28T07:53:38.493Z",
@@ -877,7 +1399,23 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-04-10",
+    "years": "2025",
+    "bills": 1441
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-04-27",
+    "years": "2026",
+    "bills": 1737
+   }
+  }
  },
  "LA": {
   "tried": "2026-12-28T07:53:38.073Z",
@@ -900,7 +1438,31 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-07-01",
+    "years": "2025",
+    "bills": 1695
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-06-25",
+    "years": "2026",
+    "bills": 2616
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-10-30",
+    "years": "2025 special",
+    "bills": 12,
+    "special": true
+   }
+  }
  },
  "MD": {
   "tried": "2026-12-28T07:53:32.693Z",
@@ -923,7 +1485,23 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-05-25",
+    "years": "2025",
+    "bills": 2617
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-08-05",
+    "years": "2026",
+    "bills": 2675
+   }
+  }
  },
  "MN": {
   "tried": "2026-12-28T07:53:31.724Z",
@@ -946,7 +1524,24 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-05-27",
+    "years": "2025-26",
+    "bills": 10590
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-06-14",
+    "years": "2025 special",
+    "bills": 48,
+    "special": true
+   }
+  }
  },
  "MO": {
   "tried": "2026-12-28T07:53:37.732Z",
@@ -968,7 +1563,39 @@
    "failed": 0,
    "left": 0
   },
-  "min": 56
+  "min": 56,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-07-14",
+    "years": "2025",
+    "bills": 2673
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-08-20",
+    "years": "2026",
+    "bills": 3146
+   },
+   "2025s2": {
+    "name": "2025 2nd Special Session",
+    "start": "2025-01-01",
+    "end": "2025-09-29",
+    "years": "2025 special",
+    "bills": 13,
+    "special": true
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-06-16",
+    "years": "2025 special",
+    "bills": 40,
+    "special": true
+   }
+  }
  },
  "NE": {
   "tried": "2026-12-28T07:53:37.664Z",
@@ -991,7 +1618,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-07-08",
+    "years": "2025-26",
+    "bills": 1847
+   }
+  }
  },
  "NJ": {
   "tried": "2026-12-28T07:53:59.810Z",
@@ -1013,7 +1649,8 @@
    "failed": 0,
    "left": 4043
   },
-  "min": 91
+  "min": 91,
+  "past": {}
  },
  "NM": {
   "tried": "2026-12-28T07:53:38.400Z",
@@ -1036,7 +1673,39 @@
    "failed": 0,
    "left": 0
   },
-  "min": 1
+  "min": 1,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-04-11",
+    "years": "2025",
+    "bills": 1328
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-03-11",
+    "years": "2026",
+    "bills": 812
+   },
+   "2025s2": {
+    "name": "2025 2nd Special Session",
+    "start": "2025-01-01",
+    "end": "2025-11-10",
+    "years": "2025 special",
+    "bills": 2,
+    "special": true
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-11-07",
+    "years": "2025 special",
+    "bills": 11,
+    "special": true
+   }
+  }
  },
  "OR": {
   "tried": "2026-12-28T07:53:38.188Z",
@@ -1059,7 +1728,31 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-08-29",
+    "years": "2025",
+    "bills": 3466
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-04-16",
+    "years": "2026",
+    "bills": 304
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-11-13",
+    "years": "2025 special",
+    "bills": 4,
+    "special": true
+   }
+  }
  },
  "SC": {
   "tried": "2026-12-28T07:53:37.544Z",
@@ -1081,7 +1774,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 53
+  "min": 53,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-09-23",
+    "years": "2025-26",
+    "bills": 4035
+   }
+  }
  },
  "VT": {
   "tried": "2026-12-28T07:53:49.806Z",
@@ -1104,7 +1806,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-05-29",
+    "years": "2025-26",
+    "bills": 1717
+   }
+  }
  },
  "WA": {
   "tried": "2026-12-28T07:54:13.837Z",
@@ -1126,7 +1837,16 @@
    "failed": 0,
    "left": 0
   },
-  "min": 26
+  "min": 26,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-04-01",
+    "years": "2025-26",
+    "bills": 3413
+   }
+  }
  },
  "WV": {
   "tried": "2026-12-28T07:53:38.176Z",
@@ -1149,7 +1869,23 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-04-30",
+    "years": "2025",
+    "bills": 2711
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-06-25",
+    "years": "2026",
+    "bills": 2975
+   }
+  }
  },
  "WI": {
   "tried": "2026-12-28T07:53:42.176Z",
@@ -1172,7 +1908,24 @@
    "failed": 0,
    "left": 0
   },
-  "min": 0
+  "min": 0,
+  "past": {
+   "2025": {
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-01",
+    "end": "2026-06-16",
+    "years": "2025-26",
+    "bills": 2749
+   },
+   "2026s1": {
+    "name": "2026 1st Special Session",
+    "start": "2026-01-01",
+    "end": "2026-05-27",
+    "years": "2026 special",
+    "bills": 2,
+    "special": true
+   }
+  }
  },
  "MI": {
   "tried": "2026-12-28T07:54:17.233Z",
@@ -1204,7 +1957,8 @@
    "left": 1765,
    "error": "no text in the file (https://legislature.mi.gov/documents/2025-2026/billintroduced/House/pdf/2026-HIB-6308.pdf)"
   },
-  "min": 132
+  "min": 132,
+  "past": {}
  },
  "NV": {
   "tried": "2026-12-28T07:54:14.003Z",
@@ -1226,7 +1980,24 @@
    "failed": 0,
    "left": 0
   },
-  "min": 146
+  "min": 146,
+  "past": {
+   "2025": {
+    "name": "2025 Regular Session",
+    "start": "2025-01-01",
+    "end": "2025-06-30",
+    "years": "2025",
+    "bills": 1210
+   },
+   "2025s1": {
+    "name": "2025 1st Special Session",
+    "start": "2025-01-01",
+    "end": "2025-12-01",
+    "years": "2025 special",
+    "bills": 27,
+    "special": true
+   }
+  }
  },
  "OH": {
   "tried": "2026-12-28T07:53:41.524Z",
@@ -1258,6 +2029,7 @@
    "failed": 0,
    "left": 0
   },
-  "min": 204
+  "min": 204,
+  "past": {}
  }
 }
