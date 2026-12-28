@@ -35,7 +35,7 @@ const DROPPED = /time(d )?out|ConnectionError|Connection aborted|reset by peer|t
 // The command for one state's scraper, through run.py. California's image has to start its own database first.
 function command(ST, args, ahead) {
   if (ST === 'CA' && args[0] === 'bills') return [image(ST), ...args];
-  return ['-v', `${HERE}:/engine:ro`, ...(ahead ? ['-e', `NB_SESSION=${JSON.stringify(ahead)}`] : []), '--entrypoint', 'python', image(ST), '/engine/run.py', ST.toLowerCase(), ...args];
+  return ['-v', `${HERE}:/engine:ro`, '-v', `${path.resolve('cache')}:/keep`, ...(ahead ? ['-e', `NB_SESSION=${JSON.stringify(ahead)}`] : []), '--entrypoint', 'python', image(ST), '/engine/run.py', ST.toLowerCase(), ...args];
 }
 
 const SESSIONS_PY = `import json,sys
@@ -61,7 +61,7 @@ const readDir = (dir, prefix) => (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
 
 export async function pass(ST, { today = todayUTC(), work = path.resolve('work', ST), log = console.log, scraped = process.env.NB_SCRAPED || '', fetcher = fetchText, sessions: only = process.env.NB_SESSIONS ? process.env.NB_SESSIONS.split(',') : null } = {}) {
   const st = ST.toLowerCase(), t0 = Date.now();
-  fs.mkdirSync(work, { recursive: true });
+  fs.mkdirSync(work, { recursive: true }); fs.mkdirSync('cache', { recursive: true });
   const cache = { seen: {}, hits: {}, fail: {}, ...(readJson(path.join('cache', `${ST}.json`)) || {}) };
   const result = { st: ST, at: new Date().toISOString(), ok: false, note: '', sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } };
 

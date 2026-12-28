@@ -7,8 +7,10 @@ It is their command with three things changed:
 2. Their check that a legislature's list of sessions matches their own is skipped. It is there to nudge their
    maintainers, and it would stop the whole state the day a legislature lists a session nobody has added yet.
 3. Texas publishes its bills on a public FTP server. Their scraper opens a new connection for every folder and every
-   file, and the server starts refusing them partway through. Here it all goes over one connection.
+   file, and the server starts refusing them partway through. Here it all goes over one connection, and a file is
+   only downloaded again when the server's listing says it changed.
 """
+import atexit
 import ftplib
 import importlib
 import json
@@ -63,8 +65,17 @@ def one_connection():
     from tx.bills import TXBillScraper as S
 
     host = S._FTP_ROOT
-    row = re.compile(r"^\d{2}-\d{2}-\d{2}\s+\d{2}:\d{2}[AP]M\s+(<DIR>)?\s+(?:\d+)?\s+(.+?)\s*$")
+    row = re.compile(r"^(\d{2}-\d{2}-\d{2}\s+\d{2}:\d{2}[AP]M)\s+(<DIR>|\d+)\s+(.+?)\s*$")
     held = {"ftp": None}
+    keep = os.path.join(os.environ.get("NB_KEEP", "/keep"), "tx-files")      # last night's files, and their stamps
+    index = os.path.join(keep, "index.json")
+    os.makedirs(keep, exist_ok=True)
+    try:
+        with open(index) as f:
+            had = json.load(f)
+    except (OSError, ValueError):
+        had = {}
+    stamps, count = {}, {"kept": 0, "fetched": 0}
 
     def steady(fn, tries=7):
         """Run fn on the one connection, opening it again if the server hangs up."""
@@ -95,29 +106,63 @@ def one_connection():
             self.info(f"nothing at {path} yet")
             return
         for m in filter(None, map(row.match, lines)):
-            if m[1]:
-                yield from files(self, f"{path}/{m[2]}")
+            name = f"{path}/{m[3]}"
+            if m[2] == "<DIR>":
+                yield from files(self, name)
             else:
-                yield f"ftp://{host}/{path}/{m[2]}"
+                stamps[name] = f"{m[1]} {m[2]}"
+                yield f"ftp://{host}/{name}"
 
     def fetch(ftp, path):
         parts = []
         ftp.retrbinary("RETR /" + path, parts.append)
         return b"".join(parts)
 
+    def kept(path):
+        return os.path.join(keep, path.replace("/", "__"))
+
+    def body(path):
+        if stamps.get(path) and had.get(path) == stamps[path]:
+            try:
+                with open(kept(path), "rb") as f:
+                    data = f.read()
+                count["kept"] += 1
+                return data
+            except OSError:
+                pass
+        data = steady(lambda ftp: fetch(ftp, path))
+        time.sleep(0.05)
+        count["fetched"] += 1
+        with open(kept(path), "wb") as f:
+            f.write(data)
+        if stamps.get(path):
+            had[path] = stamps[path]
+        if count["fetched"] % 200 == 0:
+            done()
+        return data
+
+    def done():
+        with open(index + ".new", "w") as f:
+            json.dump(had, f)
+        os.replace(index + ".new", index)
+
+    def finish():
+        done()
+        print(f"Texas: {count['kept']} files unchanged since last time, {count['fetched']} downloaded")
+
+    atexit.register(finish)
+
     class Page:
-        def __init__(self, body):
-            self.content = body
-            self.text = body.decode("utf-8", "replace")
+        def __init__(self, content):
+            self.content = content
+            self.text = content.decode("utf-8", "replace")
 
     web_get = S.get
 
     def get(self, url, *args, **kwargs):
         if not url.startswith("ftp://"):
             return web_get(self, url, *args, **kwargs)
-        page = Page(steady(lambda ftp: fetch(ftp, url.split(host + "/", 1)[1])))
-        time.sleep(0.05)
-        return page
+        return Page(body(url.split(host + "/", 1)[1]))
 
     S._get_ftp_files = files
     S.get = get

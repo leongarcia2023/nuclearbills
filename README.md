@@ -8,7 +8,7 @@ Built by León Garcia.
 
 Times are UTC.
 
-1. **Scrape** (06:11, `.github/workflows/nightly.yml`). One job per state runs [Open States](https://github.com/openstates/openstates-scrapers)' scraper for each current session, at the pace they set for that legislature. Then it downloads the text of every bill that is new or has a new version (`engine/scrape.mjs`).
+1. **Scrape** (05:07, `.github/workflows/nightly.yml`). One job per state runs [Open States](https://github.com/openstates/openstates-scrapers)' scraper for each current session, at the pace they set for that legislature. Then it downloads the text of every bill that is new or has a new version (`engine/scrape.mjs`).
 2. **Rules** (`engine/rules.mjs`). Keyword rules read all of that text, for free. Anything that names nuclear, or touches the energy law nuclear power lives under, goes on. The rules only ever send a bill on or leave it out for lack of any sign. They never overrule a reading.
 3. **Merge** (`engine/merge.mjs`). Every state's results become one snapshot in `data/`, along with what changed since yesterday. What still needs reading goes to the `queue` branch.
 4. **Read** (about 11:20). A scheduled Claude task on León's plan clones this repository and runs `reader/tonight.mjs`. A light model (Haiku) screens titles and key passages. A stronger one (Sonnet) reads what is left and writes the verdict, headline, summary, effect and quote. The script checks every answer, including that each quote is really in the bill, and sends bad ones back. The results are pushed on a `claude/readings-...` branch.

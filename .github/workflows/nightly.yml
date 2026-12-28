@@ -3,7 +3,9 @@
 name: Nightly
 on:
   schedule:
-    - cron: '11 6 * * *'
+    - cron: '7 5 * * *'
+    # GitHub sometimes starts a scheduled run very late, or not at all. This one does nothing if the first one ran.
+    - cron: '41 7 * * *'
   workflow_dispatch:
     inputs:
       states:
@@ -27,12 +29,16 @@ jobs:
       states: ${{ steps.pick.outputs.states }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - id: pick
         env:
           ONLY: ${{ inputs.states }}
-        run: node -e "import('./engine/states.mjs').then(({CODES})=>{const o=(process.env.ONLY||'').toUpperCase().split(/[\s,]+/).filter(s=>CODES.includes(s));console.log('states='+JSON.stringify(o.length?o:CODES))})" >> "$GITHUB_OUTPUT"
+          SPARE: ${{ github.event.schedule == '41 7 * * *' && '1' || '' }}
+        run: node engine/plan.mjs >> "$GITHUB_OUTPUT"
   state:
     needs: plan
+    if: ${{ needs.plan.outputs.states != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
@@ -80,7 +86,7 @@ jobs:
           retention-days: 5
   merge:
     needs: [plan, state]
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.states != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # one thing at a time writes the data
