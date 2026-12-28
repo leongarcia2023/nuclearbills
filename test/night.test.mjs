@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pass } from '../engine/scrape.mjs';
-import { merge, addChanges, needsReading, linkTwins, carry } from '../engine/merge.mjs';
+import { merge, addChanges, needsReading, linkTwins, carry, newest } from '../engine/merge.mjs';
 import { writeQueue } from '../engine/queue.mjs';
 import { take, accept, retell } from '../engine/readings.mjs';
 import { next } from '../reader/reader.mjs';
@@ -203,4 +203,10 @@ test('in a two-year session\'s last weeks only nuclear bills and passed ones are
   const run = end => merge({ states: { NY: state(end) }, prev: { bills: [], changes: [], status: {}, readings: {} }, today: '2026-12-28' }).queue.map(x => x.id);
   assert.deepEqual(run('2026-12-31'), ['ny-2025-a1', 'ny-2025-a3']);
   assert.equal(run('2027-12-31').length, 4, 'with a year to go, all of them');
+});
+
+test('an older pass that finishes late does not replace a newer one', () => {
+  const status = { NY: { tried: '2026-12-28T08:42:30.000Z' }, NJ: { tried: '2026-12-27T05:10:00.000Z' } };
+  const states = { NY: { at: '2026-12-28T07:53:40.000Z', ok: false, note: 'needs a key' }, NJ: { at: '2026-12-28T07:53:20.000Z', ok: true }, PA: { at: '2026-12-28T07:53:11.000Z', ok: true } };
+  assert.deepEqual(Object.keys(newest(states, status)), ['NJ', 'PA']);
 });

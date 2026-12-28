@@ -51,6 +51,9 @@ export function needsReading(item, sig, reading) {
   return true;
 }
 
+// Two runs can overlap, because one slow state holds up its whole run. A result never replaces one scraped after it.
+export const newest = (states, status) => Object.fromEntries(Object.entries(states).filter(([st, r]) => !(status[st]?.tried > r.at)));
+
 export function merge({ states, prev, today }) {
   const status = { ...prev.status };
   const readings = prev.readings;
@@ -179,9 +182,11 @@ function lastQueue() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const today = todayUTC();
-  const states = {};
-  for (const f of fs.existsSync('out') ? fs.readdirSync('out') : []) if (/^[A-Z]{2}\.json$/.test(f)) states[f.slice(0, 2)] = readJson(path.join('out', f));
-  const prev = load();
+  const all = {};
+  for (const f of fs.existsSync('out') ? fs.readdirSync('out') : []) if (/^[A-Z]{2}\.json$/.test(f)) all[f.slice(0, 2)] = readJson(path.join('out', f));
+  const prev = load(), states = newest(all, prev.status);
+  const late = Object.keys(all).filter(st => !states[st]);
+  if (late.length) console.log(`Left out, because a later pass is already saved: ${late.join(', ')}\n`);
   const { bills, status, queue, events } = merge({ states, prev, today });
   if (prev.bills.length >= 40 && bills.length < prev.bills.length * 0.6 && !process.env.NB_ALLOW_DROP) {
     console.error(`Refusing to publish ${bills.length} bills against ${prev.bills.length} last time.`); process.exit(1);
