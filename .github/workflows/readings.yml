@@ -1,0 +1,16 @@
+# The reading session pushes its answers on a branch named claude/readings-<time>. That starts Publish, on main's own
+# code, which checks the answers and saves them. Nothing on the branch is run except this one line.
+name: Readings arrived
+on:
+  push:
+    branches: ['claude/readings*']
+permissions:
+  actions: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh workflow run publish.yml -R "$GITHUB_REPOSITORY" --ref main -f mail=true
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,7 +1,5 @@
-// Runs one night's reading, a step at a time. The session that reads the bills calls it in a loop:
-//   node reader.mjs next     says which batch files are waiting and where each answer goes, or DONE
-//   node reader.mjs status   how much is left
-// The answers it accepts end up in readings.json, which is the only thing the tracker takes from a reading session.
+// One night's reading, a step at a time: cuts what is waiting into batches, checks the answers that come back, sends
+// the bad ones round again, and keeps the good ones in readings.json. tonight.mjs is the command that drives it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,7 +65,7 @@ function packs(ids, items) {
   return out;
 }
 
-export function next(dir = HERE) {
+export function next(dir) {
   const q = json(path.join(dir, 'queue.json'), null);
   if (!q) throw new Error('queue.json is missing');
   const S = json(path.join(dir, 'state.json'), { triage: {}, readings: {}, tries: {}, batches: {}, notes: {} });
@@ -110,31 +108,18 @@ export function next(dir = HERE) {
   for (const [name, b] of Object.entries(S.batches)) if (!b.done) open.push(name);
   const inFlight = new Set(Object.values(S.batches).filter(b => !b.done).flatMap(b => b.ids));
   const todoT = q.triage.filter(id => S.triage[id] === undefined && !inFlight.has(id));
-  const tHead = fs.readFileSync(file('triage.md'), 'utf8').trim(), rHead = fs.readFileSync(file('read.md'), 'utf8').trim();
+  const tHead = fs.readFileSync(path.join(HERE, 'triage.md'), 'utf8').trim(), rHead = fs.readFileSync(path.join(HERE, 'read.md'), 'utf8').trim();
   for (let i = 0; i < todoT.length; i += TRIAGE_PACK) { const ids = todoT.slice(i, i + TRIAGE_PACK); issue('triage', ids, ids.map(id => triageBlock(q.items[id])).join('\n'), tHead); }
   if (!open.length) {
     const ids = [...q.read, ...q.triage.filter(id => S.triage[id] === 1)].filter(id => !S.readings[id] && !inFlight.has(id));
     for (const p of packs(ids, q.items)) issue('read', p, p.map(id => billBlock(q.items[id]) + (S.notes[id] ? `(Your last answer for this bill was sent back: ${S.notes[id]}.)\n` : '')).join('\n'), rHead);
   }
   put(file('state.json'), JSON.stringify(S));
-  if (!open.length) {
-    const readings = { ...S.readings };
-    for (const id of q.triage) if (S.triage[id] === 0) readings[id] = { v: 'no', c: 'medium', by: 'triage', th: q.items[id].th, from: q.items[id].from, nuc: q.items[id].nuc || 0, ...(q.items[id].sig ? { sig: q.items[id].sig } : {}) };
-    put(file('readings.json'), JSON.stringify({ date: q.date, readings }, null, 0));
-  }
-  return { open: open.map(n => ({ name: n, kind: S.batches[n].kind, bills: S.batches[n].ids.length, batch: file('batches', `${n}.md`), answer: file('answers', `${n}.json`) })), done: !open.length, q, S };
+  // what has been accepted so far, so a session that has to stop early still leaves its work behind
+  const readings = { ...S.readings };
+  for (const id of q.triage) if (S.triage[id] === 0) readings[id] = { v: 'no', c: 'medium', by: 'triage', th: q.items[id].th, from: q.items[id].from, nuc: q.items[id].nuc || 0, ...(q.items[id].sig ? { sig: q.items[id].sig } : {}) };
+  put(file('readings.json'), JSON.stringify({ date: q.date, done: !open.length, readings }));
+  fs.mkdirSync(file('answers'), { recursive: true });
+  return { open: open.map(n => ({ name: n, kind: S.batches[n].kind, bills: S.batches[n].ids.length, batch: file('batches', `${n}.md`), answer: file('answers', `${n}.json`) })), done: !open.length, q, S, readings };
 }
 const it0 = (q, id) => q.items[id] || {};
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const r = next();
-  if (r.done) {
-    const v = Object.values(r.S.readings);
-    const n = k => v.filter(x => x.v === k).length;
-    console.log(`DONE. ${r.q.triage.length} screened, ${v.length} read: ${n('nuclear')} nuclear, ${n('affects')} affect nuclear, ${n('no')} neither, ${n('unsure')} unsure. Results are in ${path.join(HERE, 'readings.json')}.`);
-  } else {
-    fs.mkdirSync(path.join(HERE, 'answers'), { recursive: true });
-    console.log(`${r.open.length} batches are waiting. Give each one to its own agent:`);
-    for (const o of r.open) console.log(`- ${o.kind}, ${o.bills} bills: read ${o.batch} and write the answer to ${o.answer}`);
-  }
-}

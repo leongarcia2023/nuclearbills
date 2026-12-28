@@ -110,3 +110,11 @@ jobs:
           git diff --cached --quiet || git commit -qm "Bills for $day"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
           cd queue && git init -q -b queue && git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "To read, $day" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" queue
+  publish:
+    needs: merge
+    if: ${{ !cancelled() && needs.merge.result == 'success' }}
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish.yml

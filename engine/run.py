@@ -29,9 +29,10 @@ def add_session(state, juris):
     juris.legislative_sessions.append(ahead)
     sid = ahead["identifier"]
     if state == "al":
-        ids = juris.get_scraper_ids
-        year = sid[:4]
-        juris.get_scraper_ids = lambda s: {"session_year": year, "session_type": ahead["name"]} if s == sid else ids(s)
+        cls = type(juris)
+        ids = cls.get_scraper_ids
+        mine = {"session_year": sid[:4], "session_type": ahead["name"]}
+        cls.get_scraper_ids = lambda self, s: mine if s == sid else ids(self, s)
     elif state == "or":
         importlib.import_module("or.utils").SESSION_KEYS.setdefault(sid, sid)
     elif state == "wi":

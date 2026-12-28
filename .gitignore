@@ -7,3 +7,5 @@ _site/
 .wrangler/
 __pycache__/
 *.log
+tonight/
+/readings.json

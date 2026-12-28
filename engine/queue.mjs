@@ -1,4 +1,4 @@
-// What is waiting to be read, laid out for the reader (reader/reader.mjs). It goes to its own branch, replaced every
+// What is waiting to be read, for the reading session (reader/tonight.mjs). It goes to its own branch, replaced every
 // night, so none of it piles up in the repository's history.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +20,5 @@ export function writeQueue(queue, records, today, dir = 'queue') {
   const items = Object.fromEntries([...read, ...triage].map(q => [q.id, q]));
   writeJson(path.join(dir, 'queue.json'), { date: today, waiting: all.length, read: read.map(q => q.id), triage: triage.map(q => q.id), items });
   writeJson(path.join(dir, 'records.json'), Object.fromEntries(Object.keys(items).filter(id => records[id]).map(id => [id, records[id]])));
-  for (const f of ['reader.mjs', 'read.md', 'triage.md']) if (fs.existsSync(path.join('reader', f))) fs.copyFileSync(path.join('reader', f), path.join(dir, f));
   return { read: read.length, triage: triage.length, waiting: all.length };
 }

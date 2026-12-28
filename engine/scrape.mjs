@@ -96,7 +96,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     }
     const raw = readDir(dir, 'bill_');
     const early = s.start && daysBetween(s.start, today) <= 10;      // not begun, or in its first days
-    const waiting = early && !raw.length && (r.code === 0 || NOT_OPEN.test(lastLine(r.out)));
+    const waiting = early && !raw.length && (r.code === 0 || NOT_OPEN.test(lastLine(r.out)) || (s.ident === ahead?.identifier && s.start > today));
     const ok = (r.code === 0 && raw.length > 0) || waiting;
     const note = waiting ? (s.start > today ? 'not open yet' : 'no bills yet') : ok ? '' : r.timedOut ? `stopped after ${Math.round((Date.now() - started) / MIN)} minutes` : raw.length ? `ended early: ${lastLine(r.out)}` : lastLine(r.out) || 'no bills found';
     result.sessions.push({ ...s, bills: raw.length, ok, ...(note ? { note } : {}) });

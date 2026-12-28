@@ -1,0 +1,51 @@
+// The reading session's one command. The scheduled task that reads the bills runs it from the repository's root:
+//   node reader/tonight.mjs start    fetches what tonight's scrape left to read
+//   node reader/tonight.mjs next     takes in the answers so far and hands out the next batches, until it says DONE
+//   node reader/tonight.mjs push     sends the results back, on a branch of their own
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { next } from './reader.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIR = path.join(ROOT, 'tonight');
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 512e6, stdio: ['ignore', 'pipe', 'inherit'] });
+
+function show() {
+  const r = next(DIR);
+  if (r.done) {
+    const v = Object.entries(r.readings), n = k => v.filter(([, x]) => x.v === k).length;
+    console.log(`DONE. ${r.q.triage.length} bills screened and ${v.filter(([, x]) => x.by !== 'triage').length} read: ${n('nuclear')} about nuclear, ${n('affects')} affect it, ${v.filter(([, x]) => x.v === 'no' && x.by !== 'triage').length} neither.`);
+    const best = v.filter(([, x]) => x.i === 3).slice(0, 8);
+    if (best.length) console.log(`High stakes: ${best.map(([id, x]) => `${r.q.items[id].st} ${r.q.items[id].num}: ${x.h}`).join('. ')}.`);
+    console.log('Now run: node reader/tonight.mjs push');
+    return;
+  }
+  console.log(`${r.open.length} ${r.open.length === 1 ? 'batch is' : 'batches are'} waiting. Start a separate agent for each one, up to 8 at the same time, with exactly the message shown. When they have all finished, run: node reader/tonight.mjs next\n`);
+  for (const o of r.open) console.log(`Read the file ${o.batch} and follow the instructions at its top. Write your answer, JSON only, to ${o.answer}. Use only what is in that file. Do nothing else, and reply with the word done.\n`);
+}
+
+const cmd = process.argv[2];
+if (cmd === 'start') {
+  git('fetch', '-q', '--depth', '1', 'origin', 'queue');
+  fs.rmSync(DIR, { recursive: true, force: true });
+  fs.mkdirSync(DIR, { recursive: true });
+  for (const f of ['queue.json']) fs.writeFileSync(path.join(DIR, f), git('show', `FETCH_HEAD:${f}`));
+  const q = JSON.parse(fs.readFileSync(path.join(DIR, 'queue.json'), 'utf8'));
+  console.log(`Scraped ${q.date}: ${q.triage.length} bills to screen, ${q.read.length} to read${q.waiting > q.triage.length + q.read.length ? `, ${q.waiting - q.triage.length - q.read.length} more for another night` : ''}.\n`);
+  show();
+} else if (cmd === 'next') show();
+else if (cmd === 'push') {
+  const f = path.join(DIR, 'readings.json');
+  const got = Object.keys(JSON.parse(fs.readFileSync(f, 'utf8')).readings).length;
+  if (!got) { console.log('Nothing was read, so there is nothing to send.'); process.exit(0); }
+  const branch = `claude/readings-${new Date().toISOString().slice(0, 16).replace(/\D/g, '')}`;
+  git('fetch', '-q', '--depth', '1', 'origin', 'main');
+  git('checkout', '-q', '-B', branch, 'FETCH_HEAD');
+  fs.copyFileSync(f, path.join(ROOT, 'readings.json'));
+  git('add', '-f', 'readings.json');
+  git('-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'commit', '-qm', `${got} readings`);
+  git('push', '-q', 'origin', `HEAD:refs/heads/${branch}`);
+  console.log(`Sent ${got} readings on ${branch}. The site takes them from here.`);
+} else { console.error('node reader/tonight.mjs start | next | push'); process.exit(2); }

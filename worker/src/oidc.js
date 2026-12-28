@@ -25,7 +25,7 @@ export async function fromActions(token, { repository, ownerId }, { get = fetch,
     if (head.alg !== 'RS256' || claims.iss !== ISSUER || claims.aud !== AUDIENCE) return false;
     if (claims.exp * 1000 < now || (claims.nbf || 0) * 1000 > now + 60e3) return false;
     if (claims.repository !== repository || String(claims.repository_owner_id) !== String(ownerId)) return false;
-    if (!['schedule', 'workflow_dispatch', 'push'].includes(claims.event_name)) return false;
+    if (!['schedule', 'workflow_dispatch', 'push', 'workflow_run'].includes(claims.event_name)) return false;
     const jwk = await keyFor(head.kid, get);
     if (!jwk) return false;
     const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);

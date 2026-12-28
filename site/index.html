@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The page loads its own files, and talks to the alerts Worker and the site's visit counter. The Worker's address is filled in from engine/config.mjs. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' %WORKER% https://script.google.com https://script.googleusercontent.com https://get.geojs.io; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="nb-api" content="%API%">
+<title>State Nuclear Bills | León Garcia</title>
+<meta name="description" content="Every bill in the state legislatures that is about nuclear power or would change conditions for it. Checked every night, read by Claude, with what each one would do and who it helps. Follow the ones you care about.">
+<meta property="og:title" content="State Nuclear Bills">
+<meta property="og:description" content="Every bill in the state legislatures that is about nuclear power or would change conditions for it, checked every night. Follow the ones you care about.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://leonmgarcia.com/nuclearbills/">
+<meta property="og:site_name" content="León Garcia">
+<meta property="og:image" content="https://leonmgarcia.com/nuclearbills/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="The title State Nuclear Bills beside a tile map of the fifty states.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://leonmgarcia.com/nuclearbills/">
+<link rel="alternate" type="application/rss+xml" title="State Nuclear Bills" href="feed.xml">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 5 5%22 shape-rendering=%22crispEdges%22%3E%3Crect y=%220%22 width=%225%22 height=%221%22 fill=%22%23E0A23C%22/%3E%3Crect y=%221%22 width=%225%22 height=%221%22 fill=%22%231FA89C%22/%3E%3Crect y=%222%22 width=%225%22 height=%221%22 fill=%22%23C65A2E%22/%3E%3Crect y=%223%22 width=%225%22 height=%221%22 fill=%22%236A4C93%22/%3E%3Crect y=%224%22 width=%225%22 height=%221%22 fill=%22%233D6B9E%22/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/cmu-serif-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="data/bills.json" as="fetch" type="application/json" crossorigin>
+<link rel="stylesheet" href="assets/nb.css">
+<script src="assets/night.js"></script>
+<script src="assets/nb.js" defer></script>
+<script src="/t.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="wide">
+    <a class="home" href="/">leonmgarcia.com</a>
+    <button class="sky" id="night" type="button" aria-label="Night mode" aria-pressed="false" title="Night"><img alt="" width="22" height="22"></button>
+  </div>
+</header>
+<main>
+  <div class="wide intro">
+    <h1>State Nuclear Bills</h1>
+    <p class="sub">Every bill in the state legislatures that is about nuclear power, or would change conditions for it without saying so. The full text of every new bill is checked each night, and Claude reads the ones that could matter.</p>
+    <div class="counters" id="counters" aria-live="polite"></div>
+    <p class="notice" id="notice" hidden></p>
+  </div>
+
+  <section class="wide atlas" aria-label="Bills by state">
+    <div class="mapwrap">
+      <div class="tiles" id="tiles" role="group" aria-label="States"></div>
+      <div class="key" id="key" aria-hidden="true"></div>
+    </div>
+    <div class="side" id="side"></div>
+  </section>
+
+  <section class="wide finder" id="finder" aria-label="Bills">
+    <div class="filters">
+      <label class="vh" for="q">Search</label>
+      <input id="q" class="field search" type="search" placeholder="Search by number, word or sponsor" autocomplete="off" spellcheck="false">
+      <label class="vh" for="statepick">State</label>
+      <select id="statepick" class="field"></select>
+      <label class="vh" for="sort">Sort</label>
+      <select id="sort" class="field">
+        <option value="latest">Latest action first</option>
+        <option value="newest">Newest bills first</option>
+        <option value="stakes">Highest stakes first</option>
+        <option value="state">By state</option>
+      </select>
+    </div>
+    <div class="filters second">
+      <div class="seg" role="group" aria-label="What the bill is about" id="tiers"></div>
+      <div class="seg" role="group" aria-label="Where the bill stands" id="stages"></div>
+      <div class="seg" role="group" aria-label="What it would do to nuclear power" id="effects"></div>
+    </div>
+    <div class="chips" id="topics" role="group" aria-label="Topics"></div>
+    <div class="listhead">
+      <p id="showing" aria-live="polite"></p>
+      <p class="take" id="take"></p>
+    </div>
+    <p class="banner" id="banner" role="status" hidden></p>
+    <ol class="bills" id="bills"></ol>
+    <div class="more"><button type="button" class="btn" id="more" hidden>Show more</button></div>
+  </section>
+
+  <section class="wide how" aria-labelledby="how-h">
+    <h2 id="how-h">How this works</h2>
+    <p>Every night a script visits each legislature’s own website with <a href="https://github.com/openstates/openstates-scrapers">Open States</a>’ public scrapers, collects every bill in the current session, and downloads the text of each one that is new or has changed. A set of keyword rules reads all of it for anything nuclear, and for the parts of energy law nuclear power lives under: clean energy definitions, siting, resource planning, cost recovery, large loads, generation taxes.</p>
+    <p>Claude, Anthropic’s AI model, then looks at everything the rules caught. It decides whether each one is a nuclear bill, a bill that affects nuclear power, or neither, and writes the headline, the summary and the effect you see here. When it quotes a bill, a script checks that the words are in the text. These are still judgments, and it can misread a bill, so check the text before relying on one.</p>
+    <p>“High stakes” means the bill could decide whether a plant gets built or stays open in that state. “Helps” and “hurts” are about nuclear power’s prospects, not whether the bill is a good idea. “Passed one chamber” means one house voted it through, and “died at adjournment” means the session ended first. Bills in Congress aren’t included.</p>
+    <p id="mailhow" hidden>Alerts go out early each morning, Eastern time. You get one email on a morning when a bill you follow has moved, or when a new nuclear bill or a new nuclear law turns up in a state you chose, and none otherwise. You can have one on Mondays instead. Your address is used for these emails and nothing else, and every email has a link to change them or stop them.</p>
+    <details class="cover" id="cover">
+      <summary>What is checked, state by state</summary>
+      <div id="coverBody"></div>
+    </details>
+    <p>Take the data: <a href="nuclear-bills.csv" download>spreadsheet</a>, <a href="feed.xml">RSS feed</a>, <a href="hearings.ics">hearings calendar</a>, <a href="data/bills.json">JSON</a>. There is an RSS feed for each state too, in the panel beside the map. The code is <a href="%REPO%">on GitHub</a>.</p>
+    <p class="credits">Built by León Garcia. Bill data from the legislatures’ public sites, collected with Open States’ scrapers. Summaries by Claude.</p>
+  </section>
+</main>
+
+<div class="bar" id="bar" hidden>
+  <div class="wide barin">
+    <p id="barText"></p>
+    <div class="baracts">
+      <button type="button" class="btn small" id="onlyMine" aria-pressed="false">Show only these</button>
+      <button type="button" class="btn small" id="undo" hidden>Undo changes</button>
+      <button type="button" class="btn small primary" id="alerts" hidden>Email me when they move</button>
+    </div>
+  </div>
+</div>
+
+<dialog class="dlg" id="dlg" aria-labelledby="dlg-h">
+  <form id="dlgForm" novalidate>
+    <button type="button" class="x" id="dlgX" aria-label="Close">&times;</button>
+    <h2 id="dlg-h">Email alerts</h2>
+    <div id="dlgBody"></div>
+  </form>
+</dialog>
+
+<noscript><p class="wide">This page needs JavaScript to load the bills. The same bills are in <a href="nuclear-bills.csv">a spreadsheet</a>.</p></noscript>
+</body>
+</html>
