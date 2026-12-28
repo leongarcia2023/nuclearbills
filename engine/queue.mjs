@@ -18,7 +18,7 @@ export function writeQueue(queue, records, today, dir = 'queue') {
   const read = all.filter(q => q.to === 'read').slice(0, CAPS.read);
   const triage = all.filter(q => q.to === 'triage').slice(0, CAPS.triage);
   const items = Object.fromEntries([...read, ...triage].map(q => [q.id, q]));
-  writeJson(path.join(dir, 'queue.json'), { date: today, waiting: all.length, read: read.map(q => q.id), triage: triage.map(q => q.id), items });
+  writeJson(path.join(dir, 'queue.json'), { date: today, waiting: all.length, later: all.length - read.length - triage.length, read: read.map(q => q.id), triage: triage.map(q => q.id), items });
   writeJson(path.join(dir, 'records.json'), Object.fromEntries(Object.keys(items).filter(id => records[id]).map(id => [id, records[id]])));
   return { read: read.length, triage: triage.length, waiting: all.length };
 }

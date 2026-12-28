@@ -31,9 +31,14 @@ if (cmd === 'start') {
   git('fetch', '-q', '--depth', '1', 'origin', 'queue');
   fs.rmSync(DIR, { recursive: true, force: true });
   fs.mkdirSync(DIR, { recursive: true });
-  for (const f of ['queue.json']) fs.writeFileSync(path.join(DIR, f), git('show', `FETCH_HEAD:${f}`));
-  const q = JSON.parse(fs.readFileSync(path.join(DIR, 'queue.json'), 'utf8'));
-  console.log(`Scraped ${q.date}: ${q.triage.length} bills to screen, ${q.read.length} to read${q.waiting > q.triage.length + q.read.length ? `, ${q.waiting - q.triage.length - q.read.length} more for another night` : ''}.\n`);
+  const q = JSON.parse(git('show', 'FETCH_HEAD:queue.json'));
+  // anything read since the queue was made (an earlier run today) isn't read twice
+  let have = {};
+  try { have = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'readings.json'), 'utf8')); } catch { /* none yet */ }
+  const fresh = id => have[id]?.th !== q.items[id].th;
+  q.read = q.read.filter(fresh); q.triage = q.triage.filter(fresh);
+  fs.writeFileSync(path.join(DIR, 'queue.json'), JSON.stringify(q));
+  console.log(`Scraped ${q.date}: ${q.triage.length} bills to screen, ${q.read.length} to read${q.later ? `, ${q.later} more for another night` : ''}.\n`);
   show();
 } else if (cmd === 'next') show();
 else if (cmd === 'push') {
