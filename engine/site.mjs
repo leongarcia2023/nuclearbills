@@ -35,7 +35,7 @@ export function coverage(status, bills, today) {
     else if (last && daysBetween(last, today) > 3) is = 'late';
     else if (!s.bills) is = 'soon';                                                 // checked every night, nothing filed yet
     const why = is !== 'off' ? '' : s.waiting ? 'key' : /\b(403|401|refused|forbidden)\b/i.test(s.note || '') ? 'blocked' : 'down';
-    out[st] = { is, ...(why ? { why } : {}), ...(last ? { last } : {}), bills: s.bills || 0, sessions: open.length ? sessions : sessions.slice(0, 2), ...(next ? { opens: next.start } : {}), tracked: bills.filter(b => b.st === st).length };
+    out[st] = { is, ...(why ? { why } : {}), ...(s.via ? { via: s.via } : {}), ...(last ? { last } : {}), bills: s.bills || 0, sessions: open.length ? sessions : sessions.slice(0, 2), ...(next ? { opens: next.start } : {}), tracked: bills.filter(b => b.st === st).length };
   }
   return out;
 }
