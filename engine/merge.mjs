@@ -6,6 +6,7 @@
 // data/status.json    when each state was last checked, and how it went
 // data/readings.json  Claude's verdict on every bill it has read, including the ones it ruled out
 // queue/              what is waiting to be read, for the reader (pushed to its own branch, not kept in history)
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -161,6 +162,16 @@ export function addChanges(old, events, today) {
   return out.sort((a, b) => (a.on === b.on ? (a.id < b.id ? -1 : 1) : a.on < b.on ? 1 : -1));
 }
 
+// A run that covers only some states, or in which one fails, must not push the other states' unread bills off the list.
+export function carry(before, states, queue, readings) {
+  const have = new Set(queue.map(q => q.id));
+  return Object.values(before?.items || {}).filter(q => !have.has(q.id) && !states[q.st]?.ok && needsReading(q, q.sig, readings[q.id] && !readings[q.id].stale ? readings[q.id] : null));
+}
+function lastQueue() {
+  const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+  try { git('fetch', '-q', '--depth', '1', 'origin', 'queue'); return { queue: JSON.parse(git('show', 'FETCH_HEAD:queue.json')), records: JSON.parse(git('show', 'FETCH_HEAD:records.json')) }; } catch { return {}; }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const today = todayUTC();
   const states = {};
@@ -171,10 +182,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(`Refusing to publish ${bills.length} bills against ${prev.bills.length} last time.`); process.exit(1);
   }
   save({ bills, changes: addChanges(prev.changes, events, today), status, readings: prev.readings });
-  writeQueue(queue, Object.fromEntries(Object.values(states).flatMap(s => (s.bills || []).map(b => [b.id, b]))), today);
+  const before = lastQueue(), kept = carry(before.queue, states, queue, prev.readings);
+  writeQueue([...queue, ...kept], { ...before.records, ...Object.fromEntries(Object.values(states).flatMap(s => (s.bills || []).map(b => [b.id, b]))) }, today);
   const ok = Object.values(states).filter(s => s.ok).length;
   const lines = [
-    `## ${today}`, '', `${ok} of ${Object.keys(states).length} states finished. ${Object.values(states).reduce((n, s) => n + (s.total || 0), 0).toLocaleString('en-US')} bills scraped, ${Object.values(states).reduce((n, s) => n + (s.texts?.read || 0), 0).toLocaleString('en-US')} new texts scanned, ${bills.length} tracked, ${queue.length} waiting to be read, ${events.length} changes.`, '',
+    `## ${today}`, '', `${ok} of ${Object.keys(states).length} states finished. ${Object.values(states).reduce((n, s) => n + (s.total || 0), 0).toLocaleString('en-US')} bills scraped, ${Object.values(states).reduce((n, s) => n + (s.texts?.read || 0), 0).toLocaleString('en-US')} new texts scanned, ${bills.length} tracked, ${queue.length + kept.length} waiting to be read${kept.length ? ` (${kept.length} from before)` : ''}, ${events.length} changes.`, '',
     '| State | Bills | Texts | Left | Caught | |', '| --- | ---: | ---: | ---: | ---: | --- |',
     ...CODES.map(c => { const s = states[c]; return s ? `| ${STATES[c]} | ${s.total || 0} | ${s.texts?.read || 0} | ${s.texts?.left || 0} | ${(s.bills || []).length} | ${s.ok ? s.note || '' : `**${s.note || 'failed'}**`}${s.texts?.failed ? ` ${s.texts.failed} texts failed: ${s.texts.error}` : ''} |` : `| ${STATES[c]} | | | | | no result |`; }),
   ];

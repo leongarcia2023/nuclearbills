@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pass } from '../engine/scrape.mjs';
-import { merge, addChanges, needsReading, linkTwins } from '../engine/merge.mjs';
+import { merge, addChanges, needsReading, linkTwins, carry } from '../engine/merge.mjs';
 import { writeQueue } from '../engine/queue.mjs';
 import { take, accept, retell } from '../engine/readings.mjs';
 import { next } from '../reader/reader.mjs';
@@ -184,4 +184,13 @@ test('a download that drops is asked for again, one that is not there is not', a
     assert.deepEqual([r.texts.read, r.texts.failed, r.texts.left], [2, 2, 0]);
     assert.equal(r.bills.find(b => b.num === 'HB 14').src, 'text');
   } finally { process.chdir(was); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('unread bills keep their place when a run leaves their state out, or their state fails', () => {
+  const q = (id, st) => ({ id, st, th: 'x', p: 2, from: 'text' });
+  const before = { items: { a: q('a', 'OH'), b: q('b', 'TX'), c: q('c', 'VA'), d: q('d', 'MI'), e: q('e', 'OH') } };
+  const readings = { e: { v: 'no', th: 'x', from: 'text' } };                  // read since
+  const states = { TX: { ok: true }, MI: { ok: false } };                      // Texas ran and no longer lists b
+  assert.deepEqual(carry(before, states, [q('c', 'VA')], readings).map(x => x.id), ['a', 'd']);
+  assert.deepEqual(carry(undefined, states, [], readings), []);
 });
