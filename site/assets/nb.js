@@ -35,7 +35,7 @@
   const SPANS = [['all', 'Since 2025'], ['now', 'Current sessions'], ['old', 'Finished']];
   const EFFECTS = [['all', 'Any effect'], ['helps', 'Helps'], ['hurts', 'Hurts'], ['high', 'High stakes']];
   const EFFECT = { helps: 'Helps nuclear', hurts: 'Hurts nuclear', mixed: 'Cuts both ways' };
-  const LEVELS = [1, 3, 6, 12, 24];
+  const LEVELS = [1, 4, 8, 16, 32];
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const PAGE = 40, PANEL = 7;
 
