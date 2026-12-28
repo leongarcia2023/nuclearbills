@@ -91,6 +91,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -99,17 +101,26 @@ jobs:
           pattern: out-*
           path: out
           merge-multiple: true
-      - run: node engine/merge.mjs
-      - name: Save the data, and the queue on its own branch
+      - name: Merge, save the data, and put the queue on its own branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           day=$(date -u +%F)
-          git add data
-          git diff --cached --quiet || git commit -qm "Bills for $day"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+          saved=
+          # A run takes hours, and other things are saved meanwhile. So merge into the data as it is now, and if
+          # someone else saves first, start again from theirs.
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node engine/merge.mjs
+            git add data
+            if git diff --cached --quiet; then saved=1; break; fi
+            git commit -qm "Bills for $day"
+            if git push -q origin HEAD:main; then saved=1; break; fi
+            sleep 5
+          done
+          [ -n "$saved" ] || { echo "Couldn't save the data"; exit 1; }
           cd queue && git init -q -b queue && git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "To read, $day" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" queue
   publish:
     needs: merge
