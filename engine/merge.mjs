@@ -45,7 +45,7 @@ export function tierOf(item, reading) {
 // Does the bill need reading (again)? A new version whose wording is nearly the same keeps the reading it has.
 export function needsReading(item, sig, reading) {
   if (!reading) return true;
-  if (reading.th === item.th) return item.len > LONG && (reading.v !== 'no' || item.nuc > 0) && (item.xv || 1) > (reading.xv || 1);      // the same text, but better passages from it
+  if (reading.th === item.th) return item.len > LONG && (reading.v !== 'no' || item.p <= 2) && (item.xv || 1) > (reading.xv || 1);      // the same text, but better passages from it
   if (reading.from === 'summary' && item.from === 'text') return reading.v !== 'no' || item.p <= 2;
   if (reading.from === 'text' && item.from === 'summary') return false;
   if (item.from === 'text' && reading.sig && sig && similarity(reading.sig, sig) >= 0.88 && (reading.nuc || 0) === (item.nuc || 0)) return false;
