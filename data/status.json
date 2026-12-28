@@ -720,5 +720,461 @@
    "left": 0
   },
   "min": 49
+ },
+ "AK": {
+  "tried": "2026-12-28T07:53:35.523Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:35.523Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "35",
+    "name": "35th Legislature (2027-2028)",
+    "start": "2027-01-19",
+    "end": "2028-05-17",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 40
+ },
+ "CO": {
+  "tried": "2026-12-28T07:53:39.656Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:39.656Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027A",
+    "name": "2027 Regular Session",
+    "start": "2027-01-11",
+    "end": "2027-05-10",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "CT": {
+  "tried": "2026-12-28T07:53:54.112Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:54.112Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "2027 Regular Session",
+    "start": "2027-01-06",
+    "end": "2027-06-09",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "HI": {
+  "tried": "2026-12-28T07:54:06.539Z",
+  "ok": false,
+  "note": "2027: requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='data.capitol.hawaii.gov', port=443): Max retries exceeded with url: /legislature/committees.aspx?chamber=all (Caused by ConnectTimeoutError(<HTTPSConnection(host='data.capitol.ha",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "2027 Regular Session",
+    "start": "2027-01-20",
+    "end": "2027-05-07",
+    "bills": 0,
+    "note": "requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='data.capitol.hawaii.gov', port=443): Max retries exceeded with url: /legislature/committees.aspx?chamber=all (Caused by ConnectTimeoutError(<HTTPSConnection(host='data.capitol.ha"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 37
+ },
+ "ID": {
+  "tried": "2026-12-28T07:53:40.496Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:40.496Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "69th Legislature, 1st Regular Session (2027)",
+    "start": "2027-01-11",
+    "end": "2027-04-02",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "KS": {
+  "tried": "2026-12-28T07:53:37.615Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:37.615Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027-2028",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-11",
+    "end": "2028-04-30",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "KY": {
+  "tried": "2026-12-28T07:53:38.493Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:38.493Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027RS",
+    "name": "2027 Regular Session",
+    "start": "2027-01-05",
+    "end": "2027-03-30",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "LA": {
+  "tried": "2026-12-28T07:53:38.073Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:38.073Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "2027 Regular Session",
+    "start": "2027-04-12",
+    "end": "2027-06-10",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "MD": {
+  "tried": "2026-12-28T07:53:32.693Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:32.693Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "2027 Regular Session",
+    "start": "2027-01-13",
+    "end": "2027-04-12",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "MN": {
+  "tried": "2026-12-28T07:53:31.724Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:31.724Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027-2028",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-12",
+    "end": "2028-05-01",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "MO": {
+  "tried": "2026-12-28T07:53:37.732Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:37.732Z",
+  "bills": 1359,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "2027 Regular Session",
+    "start": "2027-01-06",
+    "end": "2027-05-14",
+    "bills": 1359
+   }
+  ],
+  "texts": {
+   "read": 1347,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 56
+ },
+ "NE": {
+  "tried": "2026-12-28T07:53:37.664Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:37.664Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "110",
+    "name": "110th Legislature (2027-2028)",
+    "start": "2027-01-06",
+    "end": "2028-04-20",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "NJ": {
+  "tried": "2026-12-28T07:53:59.810Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:59.810Z",
+  "bills": 11872,
+  "sessions": [
+   {
+    "key": "2026",
+    "ident": "222",
+    "name": "2026-2027 Regular Session",
+    "start": "2026-01-13",
+    "end": "2027-12-31",
+    "bills": 11872
+   }
+  ],
+  "texts": {
+   "read": 7715,
+   "failed": 0,
+   "left": 4043
+  },
+  "min": 91
+ },
+ "NM": {
+  "tried": "2026-12-28T07:53:38.400Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:38.400Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "2027 Regular Session",
+    "start": "2027-01-19",
+    "end": "2027-03-20",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 1
+ },
+ "OR": {
+  "tried": "2026-12-28T07:53:38.188Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:38.188Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027R1",
+    "name": "2027 Regular Session",
+    "start": "2027-01-11",
+    "end": "2027-06-19",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "SC": {
+  "tried": "2026-12-28T07:53:37.544Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:37.544Z",
+  "bills": 1024,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027-2028",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-12",
+    "end": "2027-05-13",
+    "bills": 1024
+   }
+  ],
+  "texts": {
+   "read": 1024,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 53
+ },
+ "VT": {
+  "tried": "2026-12-28T07:53:49.806Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:49.806Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027-2028",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-06",
+    "end": "2028-05-26",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "WA": {
+  "tried": "2026-12-28T07:54:13.837Z",
+  "ok": true,
+  "last": "2026-12-28T07:54:13.837Z",
+  "bills": 326,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027-2028",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-11",
+    "end": "2028-04-26",
+    "bills": 326
+   }
+  ],
+  "texts": {
+   "read": 317,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 26
+ },
+ "WV": {
+  "tried": "2026-12-28T07:53:38.176Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:38.176Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "2027 Regular Session",
+    "start": "2027-01-13",
+    "end": "2027-03-13",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
+ },
+ "WI": {
+  "tried": "2026-12-28T07:53:42.176Z",
+  "ok": true,
+  "last": "2026-12-28T07:53:42.176Z",
+  "bills": 0,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-04",
+    "end": "2028-03-31",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 0,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 0
  }
 }
