@@ -42,9 +42,8 @@ def add_session(state, juris):
         util = importlib.import_module("ga.util")
         listed = util.backoff(util.get_client("Session").service.GetSessions)["Session"]
         number = next((x["Id"] for x in listed if x["Description"].strip() == ahead["_scraped_name"]), None)
-        if number is None:
-            raise SystemExit(f"{ahead['name']} is not available yet")
-        util.SESSION_SITE_IDS.setdefault(sid, number)
+        if number is not None:      # without it their scraper stops with a KeyError, which reads as "not open yet"
+            util.SESSION_SITE_IDS.setdefault(sid, number)
 
 
 get_jurisdiction = update.get_jurisdiction

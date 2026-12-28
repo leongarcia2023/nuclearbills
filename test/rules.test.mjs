@@ -34,3 +34,9 @@ test('topics', () => {
   assert.ok(topicsOf({ title: 'Data center power', desc: 'Large load tariffs for data centers' }).includes('loads'));
   assert.deepEqual(topicsOf({ title: 'Supporting nuclear energy', resolution: true }), ['resolution', 'general']);
 });
+
+test('a summary needs less than a full text to be looked at', () => {
+  const say = 'Requires the State Corporation Commission to review electric utility rates annually. Electric utilities may petition for relief.';
+  assert.equal(route({ title: 'Electric utilities; rate review.', scan: scanText(say) }), null);
+  assert.equal(route({ title: 'Electric utilities; rate review.', scan: scanText(say), brief: true }).to, 'triage');
+});

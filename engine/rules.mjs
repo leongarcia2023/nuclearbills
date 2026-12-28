@@ -340,14 +340,15 @@ export function scanText(text) {
 }
 
 // Where a bill goes: 'read' (Claude reads the text), 'triage' (Claude looks at the title and passages first), or null.
-// p orders the queue, 1 first.
-export function route({ title, desc = '', scan = null }) {
+// p orders the queue, 1 first. brief says the scan was of an official summary, not the bill: a summary leaves things
+// out, so less is enough.
+export function route({ title, desc = '', scan = null, brief = !scan }) {
   if (isNuclear(title, desc)) return { to: 'read', p: 1, why: 'its title or summary names nuclear' };
   const s = scan || scanText(joined(title, desc));   // no text to be had: the title and summary have to do
   if (s.nuc >= 3) return { to: 'read', p: 2, why: `its text mentions nuclear ${s.nuc} times` };
   if (s.nuc >= 1) return { to: 'triage', p: 3, why: 'its text mentions nuclear' };
-  const enough = scan ? s.score >= 3 || (s.gen >= 1 && s.gen + s.use >= 2) || s.gen >= 2 : s.score >= 1 || s.gen >= 1 || s.use >= 2;
+  const enough = brief ? s.score >= 1 || s.gen >= 1 || s.use >= 2 : s.score >= 3 || (s.gen >= 1 && s.gen + s.use >= 2) || s.gen >= 2;
   if (enough) return { to: 'triage', p: 4, why: s.hooks.slice(0, 3).join(', ') || 'it is about electric power' };
-  if (!scan && s.weak) return { to: 'triage', p: 4, why: 'its summary mentions radiation' };
+  if (brief && s.weak) return { to: 'triage', p: 4, why: 'its summary mentions radiation' };
   return null;
 }

@@ -91,7 +91,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
       const label = s.key;
       dir = path.join(work, 'data', label, st);
       const left = Math.max(5, LIMITS.scrape - (Date.now() - t0) / MIN);
-      r = await docker(['-v', `${work}:/w`, ...env, ...command(ST, [SCRAPER[ST] || 'bills', `session=${s.ident}`, '--scrape', '--datadir', `/w/data/${label}`, '--cachedir', '/w/cache'], ahead)],
+      r = await docker(['-v', `${work}:/w`, ...env, ...command(ST, [SCRAPER[ST] || 'bills', `session=${s.ident}`, '--scrape', '--datadir', `/w/data/${label}`, '--cachedir', '/w/cache'], s.ident === ahead?.identifier ? ahead : null)],
         { minutes: left, name: `nb-${st}-${label}`, log: path.join(work, `${label}.log`) });
     }
     const raw = readDir(dir, 'bill_');
@@ -160,7 +160,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     if (!hit || (hit.h !== r._h && cache.seen[r.id] === r._h)) {   // no text, or not scanned yet: the title and summary decide for now
       const full = r._abs || '';
       const s = scanText(`${r.title}. ${full}`);
-      const way = route({ title: r.title, desc: r.desc, scan: full.length > 700 ? s : null });
+      const way = route({ title: r.title, desc: r.desc, scan: s, brief: true });
       if (!way) { if (!hit) continue; } else {
         hit = { h: r._h, ...way, nuc: s.nuc, snips: s.snips, ex: excerpt(full, { maxChars: 7000 }) || r.title, th: sha(`${r.title}|${full}`), sig: full.length > 600 ? signature(full) : '', len: full.length, from: 'summary', v: r._v?.note || '' };
       }
