@@ -13,11 +13,11 @@ async function search(state, query, tag, pages = 8) {
     if (page >= Number(sr.summary?.page_total || 0)) break;
   }
 }
-await search('ALL', 'nuclear AND "construction work in progress"', 'early');
-await search('ALL', 'nuclear AND ("early site permit" OR "preconstruction costs" OR "pre-construction costs" OR "preconstruction" OR "project development costs" OR "combined operating license" OR "combined license")', 'early');
-await search('ALL', '"small modular" OR "advanced nuclear" OR "advanced reactor" OR "advanced reactors" OR "nuclear reactors" OR "microreactor" OR "nuclear energy development"', 'new');
-await search('ALL', '"nuclear power plant" AND ("cost recovery" OR "recovery of costs" OR "recover costs" OR "recover the costs")', 'early', 5);
-for (const st of CODES) await search(st, `nuclear AND ${CLEAN}`, 'clean', 1).catch(e => { if (e.spent) throw e; console.log('SEARCH', st, e.message); });
+const go = (st, q, tag, pages) => search(st, q, tag, pages).catch(e => { if (e.spent) throw e; console.log('SEARCH FAILED', st, q.slice(0, 60), e.message); });
+await go('ALL', 'nuclear AND "construction work in progress"', 'early');
+for (const p of ['early site permit', 'preconstruction costs', 'pre-construction costs', 'project development costs', 'combined operating license', 'advance recovery', 'baseload generating']) await go('ALL', `nuclear AND "${p}"`, 'early', 3);
+for (const p of ['small modular reactor', 'small modular reactors', 'small modular nuclear', 'advanced nuclear', 'advanced reactor', 'advanced reactors', 'microreactor', 'nuclear energy development', 'nuclear power plant construction']) await go('ALL', `"${p}"`, 'new', 3);
+for (const st of CODES) for (const p of ['"clean energy"', '("carbon-free" OR "zero-carbon")']) await go(st, `nuclear AND ${p}`, 'clean', 1);
 // the clean energy laws themselves, some of which never say nuclear
 const KNOWN = { CA: ['SB100 2018'], CO: ['SB236 2019'], CT: ['SB10 2022', 'HB5202 2022'], IL: ['SB2408 2021', 'HB2473 2023'], MA: ['S9 2021'], MD: ['SB528 2022'], ME: ['LD1494 2019'], MI: ['SB271 2023'], MN: ['SF4 2023', 'HF7 2023'], MT: ['HB273 2021'], NC: ['H951 2021', 'S678 2023'], NM: ['SB489 2019'], NV: ['SB358 2019'], NY: ['S06599 2019'], OR: ['HB2021 2021'], VA: ['SB851 2020', 'SB454 2024', 'HB1491 2024'], WA: ['SB5116 2019'], WV: ['SB4 2022'], KY: ['SB11 2017', 'SB198 2024'], WI: ['AB384 2015'], IN: ['SB271 2022', 'SB176 2023'], WY: ['HB0131 2022'], AK: ['SB177 2022'], NE: ['LB1100 2022'], TN: ['HB946 2023', 'SB2091 2024'], UT: ['HB0241 2024'], ID: ['H0096 2023'], OH: ['HB308 2023', 'HB33 2023'], MO: ['HB1804 2024'], GA: ['SB31 2009'], NH: ['HB543 2022'], RI: ['H7585 2024'] };
 for (const [st, list] of Object.entries(KNOWN)) for (const x of list) {
