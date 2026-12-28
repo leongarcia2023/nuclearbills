@@ -1,6 +1,7 @@
-# The alerts Worker. Cloudflare builds and deploys this folder by itself whenever it changes on main (Workers Builds,
-# connected in the Cloudflare dashboard). The Worker makes its own tables in the database the first time it runs.
-# The only thing set by hand is one secret, RESEND_API_KEY.
+# The alerts Worker's settings. It runs on Cloudflare as the Pages project nuclearbills (nuclearbills.pages.dev). To update it,
+# run npm run build here and upload dist/nuclearbills.zip in the dashboard: Workers & Pages, nuclearbills, Create deployment.
+# The Worker makes its own tables in the database the first time it runs. Set in the dashboard, once: the D1 binding DB and
+# the secret RESEND_API_KEY. A change to either takes effect with the next upload.
 name = "nuclearbills"
 main = "src/index.js"
 compatibility_date = "2026-08-01"

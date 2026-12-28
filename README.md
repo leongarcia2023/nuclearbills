@@ -47,7 +47,7 @@ node reader/tonight.mjs next     # until it says DONE
 node reader/tonight.mjs push
 ```
 
-The alerts Worker deploys itself from `worker/` when it changes. It needs one secret, `RESEND_API_KEY`, set in the Cloudflare dashboard. It makes its own tables and its own signing key.
+The alerts Worker runs on Cloudflare as [nuclearbills.pages.dev](https://nuclearbills.pages.dev/api/health). To update it, run `npm run build` in `worker/` and upload `dist/nuclearbills.zip` in the Cloudflare dashboard (Workers & Pages, nuclearbills, Create deployment). It has two settings there: the D1 binding `DB` and the secret `RESEND_API_KEY`. It makes its own tables and its own signing key.
 
 ## Using the data
 

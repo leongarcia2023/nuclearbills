@@ -9,10 +9,11 @@ export const SITE = 'https://leonmgarcia.com/nuclearbills/';
 export const ORIGIN = 'https://leonmgarcia.com';
 
 export async function worker(vars = {}, options = {}) {
+  const packed = Boolean(process.env.PACKED);      // the one file that goes to Cloudflare, with the settings it carries
   const mf = new Miniflare({
-    modules: true, scriptPath: path.join(DIR, 'src/index.js'), modulesRoot: DIR, modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
+    modules: true, scriptPath: path.join(DIR, packed ? 'dist/_worker.js' : 'src/index.js'), modulesRoot: DIR, modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
     compatibilityDate: '2026-08-01', d1Databases: ['DB'],
-    bindings: { SITE_URL: SITE, ALLOWED_ORIGINS: ORIGIN, MAIL_FROM: 'Nuclear Bills <bills@leonmgarcia.com>', EMAIL_MODE: 'log', TEST_TOKEN: TOKEN, REPOSITORY: 'leongarcia2023/nuclearbills', REPOSITORY_OWNER_ID: '216680026', ...vars },
+    bindings: { ...(packed ? {} : { SITE_URL: SITE, ALLOWED_ORIGINS: ORIGIN, MAIL_FROM: 'Nuclear Bills <bills@leonmgarcia.com>', REPOSITORY: 'leongarcia2023/nuclearbills', REPOSITORY_OWNER_ID: '216680026' }), EMAIL_MODE: 'log', TEST_TOKEN: TOKEN, ...vars },
     ...options,
   });
   const url = String(await mf.ready).replace(/\/$/, '');

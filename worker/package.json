@@ -2,6 +2,6 @@
   "name": "nuclearbills-worker",
   "private": true,
   "type": "module",
-  "scripts": { "deploy": "wrangler deploy", "test": "node --test test/*.test.mjs" },
-  "devDependencies": { "miniflare": "^4.0.0", "wrangler": "^4.45.0" }
+  "scripts": { "build": "node build.mjs", "test": "node --test test/*.test.mjs" },
+  "devDependencies": { "esbuild": "^0.28.0", "miniflare": "^4.0.0" }
 }
