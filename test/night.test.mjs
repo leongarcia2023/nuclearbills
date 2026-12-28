@@ -226,6 +226,20 @@ test('an older pass that finishes late does not replace a newer good one', () =>
   assert.deepEqual(Object.keys(newest({ NY: { at: early, ok: true } }, status)), []);
 });
 
+test('a borrowed bill is found in another state though most of it was rewritten, the closest first', async () => {
+  const { signature } = await import('../engine/texts.mjs');
+  // words no other state uses, never the same five in a row
+  const word = k => { let w = ''; for (k += 9000; k; k = Math.floor(k / 26)) w += String.fromCharCode(97 + (k % 26)); return w; };
+  const own = (st, n) => Array.from({ length: n * 12 }, (_, i) => word({ york: 1, missouri: 2, ohio: 3, utah: 4 }[st] * 100000 + i * 7)).join(' ');
+  const law = Array.from({ length: 60 }, (_, i) => `The advanced nuclear energy office shall award reimbursement grants for phase ${'abcdefghijklmnopqrstuvwxyz'[i % 26]}${'abcdefghijklmnopqrstuvwxyz'[(i * 11) % 26]}ing of a reactor project whose developer holds a construction permit.`).join(' ');
+  const mk = (id, text) => ({ id, st: id.slice(0, 2).toUpperCase(), ses: '2027', sig: signature(text) });
+  const bills = [mk('tx-2027-hb14', law), mk('ny-2027-a1', `${law} ${own('york', 30)}`), mk('mo-2027-hb7', `${law} ${own('missouri', 5)}`), mk('oh-2027-hb9', `${own('ohio', 200)} "Construction permit" means a permit issued by the regulatory commission that authorizes construction of a nuclear facility.`), mk('ut-2027-sb3', `${own('utah', 200)} "Construction permit" means a permit issued by the regulatory commission that authorizes construction of a nuclear facility.`)];
+  linkTwins(bills);
+  assert.deepEqual(bills[0].like, ['mo-2027-hb7', 'ny-2027-a1']);
+  assert.ok(bills[1].like.includes('tx-2027-hb14'));
+  assert.deepEqual([bills[3].like, bills[4].like], [undefined, undefined], 'one stock definition in common is not a copy');
+});
+
 test('a law Claude couldn\'t judge gets a second reading, and is never just dropped', () => {
   const unsure = { v: 'unsure', c: 'low', from: 'text', th: 'a', nuc: 1, h: 'Revises rules for large power buyers', s: 'It is unclear whether nuclear counts.', e: 'neutral', i: 1 };
   const item = { th: 'a', from: 'text', nuc: 1, p: 3, to: 'triage', stage: 'enacted' };

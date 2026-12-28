@@ -16,6 +16,8 @@ Times are UTC.
 
 Nothing here calls the Claude API, and there is no API key. A bill is read once, and again only when its text really changes. Of a very long one, Claude reads the passages that matter most (`excerpt` in `engine/texts.mjs`): a limit on new reactors being lifted or added, then what the law does about nuclear, then what it does to the power business around it. Of a state budget it reads only the lines that name nuclear, and who gets the money.
 
+Bills that share wording with one in another state are linked to it (`linkTwins` in `engine/merge.mjs`). That compares whole texts, so a page or two borrowed inside a long bill can still go unseen.
+
 ## Sessions that are over
 
 Most legislatures sit for a few months, so for much of the year a state has nothing filed. `engine/past.mjs` (`.github/workflows/look-back.yml`, by hand and on the 9th of each month) goes back over every session since January 2025 by way of LegiScan. It keeps every bill whose title or summary names nuclear, the laws whose text touches it, and, a dozen more for each state every time it runs, the energy bills that died with nuclear in their text. The map can show those sessions, the current ones, or both. In a state whose next session hasn't opened it shows the day it does, so a 0 means the bills were searched and none matters.

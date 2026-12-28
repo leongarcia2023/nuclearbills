@@ -156,19 +156,25 @@ export function addPast({ states, prev, today }) {
 
 const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
-// Near-copies. In the same state it's a companion bill in the other chamber. In another state it's model legislation
-// on the move, which is worth knowing early.
+// Near-copies. In the same state it's a companion bill in the other chamber. In another state it's language on the move,
+// model legislation or one legislature borrowing another's law, which is worth knowing early. A borrowed bill gets
+// rewritten on the way, so it takes far less to count: New York's A 10027 shares 19% of its wording with Texas's HB 14 and
+// has every definition in it. Of all the pairs read by December 2026, the seven above 10% each shared whole sentences.
+// Below that it was a stock definition or nothing. The closest come first.
+const TWIN = 0.72, LIKE = 0.1;
 export function linkTwins(bills) {
-  const withSig = bills.filter(b => b.sig);
+  const withSig = bills.filter(b => b.sig), like = new Map();
   for (const b of bills) { delete b.twins; delete b.like; }
+  const add = (a, b, s) => like.set(a, [...(like.get(a) || []), { id: b.id, s }]);
   for (let i = 0; i < withSig.length; i++) {
     for (let j = i + 1; j < withSig.length; j++) {
       const a = withSig[i], b = withSig[j];
+      if (a.st === b.st && a.ses !== b.ses) continue;
       const s = similarity(a.sig, b.sig);
-      if (a.st === b.st && a.ses === b.ses && s >= 0.72) { (a.twins ||= []).push(b.id); (b.twins ||= []).push(a.id); }
-      else if (a.st !== b.st && s >= 0.45) { (a.like ||= []).push(b.id); (b.like ||= []).push(a.id); }
+      if (a.st === b.st) { if (s >= TWIN) { (a.twins ||= []).push(b.id); (b.twins ||= []).push(a.id); } } else if (s >= LIKE) { add(a, b, s); add(b, a, s); }
     }
   }
+  for (const [b, found] of like) b.like = found.sort((x, y) => y.s - x.s).map(x => x.id);
 }
 
 // Applying a night's readings to the snapshot, without a new scrape.
