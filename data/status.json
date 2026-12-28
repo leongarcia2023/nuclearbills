@@ -1176,5 +1176,91 @@
    "left": 0
   },
   "min": 0
+ },
+ "MI": {
+  "tried": "2026-12-28T07:54:17.233Z",
+  "ok": true,
+  "last": "2026-12-28T07:54:17.233Z",
+  "bills": 4525,
+  "sessions": [
+   {
+    "key": "2025",
+    "ident": "2025-2026",
+    "name": "2025-2026 Regular Session",
+    "start": "2025-01-08",
+    "end": "2026-12-31",
+    "bills": 4525
+   },
+   {
+    "key": "2027",
+    "ident": "2027-2028",
+    "name": "2027-2028 Regular Session",
+    "start": "2027-01-13",
+    "end": "2028-12-31",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 2759,
+   "failed": 1,
+   "left": 1765,
+   "error": "no text in the file (https://legislature.mi.gov/documents/2025-2026/billintroduced/House/pdf/2026-HIB-6308.pdf)"
+  },
+  "min": 132
+ },
+ "NV": {
+  "tried": "2026-12-28T07:54:14.003Z",
+  "ok": true,
+  "last": "2026-12-28T07:54:14.003Z",
+  "bills": 1029,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "84",
+    "name": "2027 Regular Session",
+    "start": "2027-02-01",
+    "end": "2027-05-31",
+    "bills": 1029
+   }
+  ],
+  "texts": {
+   "read": 226,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 146
+ },
+ "OH": {
+  "tried": "2026-12-28T07:53:41.524Z",
+  "ok": false,
+  "note": "136: stopped after 170 minutes",
+  "bills": 2571,
+  "sessions": [
+   {
+    "key": "2025",
+    "ident": "136",
+    "name": "136th Legislature (2025-2026)",
+    "start": "2025-01-06",
+    "end": "2026-12-31",
+    "bills": 2571,
+    "note": "stopped after 170 minutes"
+   },
+   {
+    "key": "2027",
+    "ident": "137",
+    "name": "137th Legislature (2027-2028)",
+    "start": "2027-01-04",
+    "end": "2028-12-31",
+    "bills": 0,
+    "note": "not open yet"
+   }
+  ],
+  "texts": {
+   "read": 2571,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 204
  }
 }
