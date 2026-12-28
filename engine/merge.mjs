@@ -67,6 +67,8 @@ export function merge({ states, prev, today }) {
       texts: r.texts,
     };
     const items = new Map((r.queue || []).map(q => [q.id, q]));
+    // On a state's first night everything is new to the tracker. An undated bill found then isn't called new.
+    if (!was.last) for (const b of r.bills || []) if (!b.intro) b.first = true;
     const found = new Set();
     for (const b of r.bills || []) {
       const item = items.get(b.id);
@@ -76,7 +78,7 @@ export function merge({ states, prev, today }) {
       if (!tier) continue;
       found.add(b.id);
       const p = before.get(b.id);
-      const rec = { ...b, tier, seen: p?.seen || today };
+      const rec = { ...b, tier, seen: p?.seen || today, ...(p?.first && !b.intro ? { first: true } : {}) };
       if (reading) { rec.read = shown(reading); if (reading.t?.length) rec.topics = [...new Set([...(b.res ? ['resolution'] : []), ...reading.t])]; }
       if (rec.hear && rec.hear.at.slice(0, 10) < today) delete rec.hear;
       next.set(b.id, clean(rec));

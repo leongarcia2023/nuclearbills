@@ -74,3 +74,12 @@ test('a committee draft gives way to the bill it became', () => {
   assert.deepEqual(out.map(x => x.num), ['SF 11', '27LSO-0359']);
   assert.deepEqual(out[0].drafts, ['wy-2027-27lso0181']);
 });
+
+test('a bill with no actions yet is dated by its text, and a holdover is not called prefiled', () => {
+  const s = { ident: '2027', key: '2027', name: '2027', start: '2027-01-13', end: '2027-02-27' };
+  const b = fromScrape(scraped({ actions: [], versions: [{ note: 'HJ323', date: '2026-12-23', links: [{ url: 'https://x.example/t' }] }] }), { st: 'VA', session: s, today: '2026-12-28' });
+  assert.deepEqual([b.intro, b.last, b.stage], ['2026-12-23', { d: '2026-12-23', a: 'Filed' }, 'prefiled']);
+  const old = fromScrape(scraped({ actions: [{ date: '2026-01-12', description: 'Prefiled', classification: ['filing'], organization_id: '' }, { date: '2026-02-12', description: 'Continued to next session', classification: [], organization_id: '' }] }), { st: 'VA', session: s, today: '2026-12-28' });
+  assert.equal(old.stage, 'introduced');
+  assert.equal(diff([b], [b, { ...b, id: 'wy-2027-27lso1', intro: '', first: true }], '2026-12-28').length, 0);
+});

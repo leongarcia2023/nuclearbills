@@ -146,7 +146,7 @@
     for (const b of d.bills) {
       b.when = (b.last && b.last.d) || b.intro || b.seen || '';
       b.born = b.intro || b.seen || '';
-      b.isNew = !!b.born && days(b.born, d.date) <= 7;
+      b.isNew = !!b.born && days(b.born, d.date) <= 7 && !(b.first && !b.intro);
       const r = b.read || {};
       b.hay = [b.st, NAME[b.st], b.num, b.num.replace(/\s+/g, ''), b.title, b.desc || '', (b.sponsors || []).join(' '), b.committee || '', r.h || '', r.s || '', r.w || ''].join(' ').toLowerCase();
       d.byId.set(b.id, b);
@@ -286,7 +286,7 @@
     let day = '';
     for (const e of events) {
       if (e.on !== day) { day = e.on; const ago = days(day, DATA.date); out.push(h('li', { class: 'dayhead', text: ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : fmtDay(day, DATA.date) })); }
-      const unseen = lastSeen && e.on > lastSeen;
+      const unseen = lastSeen && (e.found || e.on) > lastSeen;
       out.push(h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(e.id) },
         h('span', { class: 'meta' }, h('span', null, unseen ? h('span', { class: 'unseen', title: 'Since your last visit' }) : null, h('span', { class: 'num', text: `${e.st} ${e.num}` })), h('span', { text: happened(e) })),
         e.h || e.title)));

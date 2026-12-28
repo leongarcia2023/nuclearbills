@@ -98,7 +98,10 @@ export function build({ out = '_site', data = load(), today = todayUTC(), now = 
   const newest = CODES.map(c => data.status[c]?.tried || '').sort().pop() || new Date(now).toISOString();
   const read = Object.values(data.readings).filter(r => r.by !== 'triage').length;
   writeJson(path.join(out, 'data/bills.json'), { date: today, checked: newest, topics: TOPICS.map(({ id, label }) => ({ id, label })), states: coverage(data.status, bills, today), law: LAW, lawSource: LAW_SOURCE, read, screened: Object.keys(data.readings).length, bills: bills.map(slim) });
-  writeJson(path.join(out, 'data/changes.json'), changes);
+  // The page lists a new bill under the day it was filed, which can be before the day it was found.
+  const intro = new Map(bills.map(b => [b.id, b.intro]));
+  const shown = changes.map(e => { const d = e.kind === 'new' && intro.get(e.id); return d && d < e.on ? { ...e, on: d, found: e.on } : e; }).filter(e => e.on >= addDays(today, -45)).sort((a, b) => (a.on === b.on ? 0 : a.on < b.on ? 1 : -1));
+  writeJson(path.join(out, 'data/changes.json'), shown);
   fs.writeFileSync(path.join(out, 'nuclear-bills.csv'), csv(bills));
   const about = 'New state bills on nuclear power, and what happens to them. Checked every night.';
   fs.writeFileSync(path.join(out, 'feed.xml'), rss(changes, { title: 'State Nuclear Bills', self: `${SITE}feed.xml`, about, now }));

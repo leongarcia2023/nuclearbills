@@ -65,7 +65,8 @@ export function stageOf(actions, { session, today, resolution, unicameral }) {
   if (both) return 'passed_both';
   if (session.end && daysBetween(session.end, today) > 0) return 'died';
   if (passed.size) return 'passed_one';
-  if (session.start && today < session.start && (filedOnly || !actions.length || actions.every(a => a.d < session.start))) return 'prefiled';
+  const carried = actions.length && session.start && daysBetween(actions[0].d, session.start) > 300;      // held over from last year
+  if (session.start && today < session.start && !carried && (filedOnly || !actions.length || actions.every(a => a.d < session.start))) return 'prefiled';
   return stage;
 }
 
@@ -88,11 +89,14 @@ export function fromScrape(b, { st, session, today }) {
   }).find(Boolean) || '';
   const sponsors = (b.sponsorships || []).slice().sort((x, y) => Number(Boolean(y.primary)) - Number(Boolean(x.primary))).map(s => jurisdictionless(s.name)).filter(Boolean);
   const v = newestVersion(b);
-  const last = actions[actions.length - 1];
+  // Some legislatures list a new bill before they list anything happening to it. Its text still has a date.
+  const written = (b.versions || []).map(x => day(x.date)).filter(d => d && d <= today).sort()[0] || '';
+  const intro = actions[0]?.d || written;
+  const last = actions[actions.length - 1] || (intro && { d: intro, a: 'Filed' });
   const page = ((b.sources || []).map(s => s.url).filter(u => /^https?:/.test(u || '') && !/\/api|api\.|\.csv|\.xml|\.json|ftp|leg-databases/i.test(u)))[0] || (b.sources || []).map(s => s.url).find(u => /^https?:/.test(u || '')) || '';
   return {
     id: billId(st, session.key, b.identifier), st, ses: session.key, num, title, ...(desc ? { desc } : {}),
-    res: resolution || undefined, intro: actions[0]?.d || '', last: last ? { d: last.d, a: last.a } : null, stage,
+    res: resolution || undefined, intro, last: last ? { d: last.d, a: last.a } : null, stage,
     acts: actions.slice(-14).reverse().map(({ d, a, c }) => (c ? { d, a, c } : { d, a })),
     sponsors: sponsors.slice(0, 5), nsp: sponsors.length || undefined, committee: committee || undefined,
     links: { page, ...(v ? { text: v.url } : {}) }, ver: v ? { n: v.note, d: v.date } : undefined, _v: v, _abs: abs.toLowerCase() !== title.toLowerCase() ? (b.abstracts || []).map(a => String(a.abstract || '')).sort((x, y) => y.length - x.length)[0] || '' : '',
@@ -128,6 +132,7 @@ export function diff(prev, next, today) {
     const p = before.get(b.id);
     if (!p) {
       const born = b.intro || b.seen || '';
+      if (b.first && !b.intro) continue;
       if (!born || daysBetween(born, today) <= 21) out.push(event(b, 'new', { acts: (b.acts || []).slice(0, 2) }));
       continue;
     }
