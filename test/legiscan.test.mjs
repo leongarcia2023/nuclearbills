@@ -163,4 +163,10 @@ test('a stand-in\'s thinner record doesn\'t replace the site\'s, and the same ac
   const back = night(moved.now, { ...b, stage: 'passed_one', last: { d: '2027-01-28', a: 'Report adopted; Passed Third Reading.' }, acts: [{ d: '2027-01-28', a: 'Report adopted; Passed Third Reading.' }, ...b.acts] }, '2027-01-30');
   assert.deepEqual([back.news.length, back.now.acts[0].a], [0, 'Report adopted; Passed Third Reading.']);
   assert.deepEqual(diff([{ ...b, stage: 'died' }], [b], '2027-01-30'), [], 'out of died is a correction');
+  // California's last session, seen for the first time after it ended
+  const old = (stage, d) => ({ ...b, id: `ca-2025-${stage}`, ls: true, intro: '', seen: '2027-01-30', stage, last: { d, a: 'x' }, acts: [{ d, a: 'x' }] });
+  assert.deepEqual(diff([b], [b, old('enacted', '2027-01-25'), old('died', '2026-08-31'), old('introduced', '2026-02-01'), old('prefiled', '2027-01-28')], '2027-01-30').map(e => [e.id, e.kind]), [['ca-2025-prefiled', 'new']]);
+  // its full record arrives a night later, with that day's other actions
+  const thin = old('introduced', '2027-01-25'), full = { ...thin, intro: '2026-02-01', acts: [{ d: '2027-01-25', a: 'Added Co-Sponsor' }, { d: '2027-01-25', a: 'X' }, { d: '2026-02-01', a: 'Filed' }] };
+  assert.deepEqual(diff([thin], [full], '2027-01-30'), []);
 });

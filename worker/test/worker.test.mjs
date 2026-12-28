@@ -105,6 +105,12 @@ test('watching every state, weekly mail on Mondays, and nothing lost when a morn
     assert.match(week.subject, /^This week: TX HB 14: Passed the House/);
     assert.match(week.text, /Passed one chamber, was introduced/);
     assert.match(week.text, /Dec 3: Passed the House\nDec 2: Referred to State Affairs/);
+    // A mistake corrected between the night's run and the morning's email never reaches anyone.
+    const real = ev('mo-2027-sb601', 'SB 601', 'new', 'prefiled', [{ d: '2026-12-08', a: 'Prefiled' }]), wrong = ev('ca-2025-sb80', 'SB 80', 'new', 'enacted', [{ d: '2025-10-01', a: 'Chaptered' }]);
+    await w.internal('/internal/publish', { date: '2026-12-08', events: [real, wrong] });
+    await w.internal('/internal/publish', { date: '2026-12-08', events: [real] });
+    assert.equal((await w.internal('/internal/digest', { date: '2026-12-08' })).data.sent, 1);
+    assert.equal((await w.outbox()).at(-1).subject, 'New nuclear bill in Missouri: Relating to SB 601.');
   } finally { await w.close(); }
 });
 

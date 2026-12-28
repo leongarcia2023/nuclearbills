@@ -133,14 +133,16 @@ export function diff(prev, next, today) {
   for (const b of next) {
     const p = before.get(b.id);
     if (!p) {
-      const born = b.intro || b.seen || '';
-      if (b.first && !b.intro) continue;
+      // LegiScan's list doesn't say when a bill was introduced. Its last action does for one that hasn't moved, and one
+      // that has moved, or died, isn't new.
+      const born = b.intro || b.acts?.at(-1)?.d || b.last?.d || b.seen || '';
+      if (!b.intro && (b.first || !['prefiled', 'introduced'].includes(b.stage))) continue;
       if (!born || daysBetween(born, today) <= 21) out.push(event(b, 'new', { acts: (b.acts || []).slice(0, 2) }));
       continue;
     }
     const seen = new Set((p.acts || []).map(key));
-    const since = p.last?.d || '', words = p.ls || p.acts?.[0]?.ls;      // LegiScan had it, in other words
-    const acts = (b.acts || []).filter(h => !seen.has(key(h)) && (words && !b.ls ? h.d > since : h.d >= since));
+    const since = p.last?.d || '', words = p.acts?.[0]?.ls || (p.ls && (!b.ls || !p.intro));      // the same action, once from LegiScan's list and once in other words
+    const acts = (b.acts || []).filter(h => !seen.has(key(h)) && (words ? h.d > since : h.d >= since));
     const extra = {};
     if (p.stage !== b.stage && p.stage !== 'died') extra.was = p.stage;      // out of "died" is a correction, not news
     if (b.ver && p.ver && (b.ver.n !== p.ver.n || b.ver.d !== p.ver.d) && b.links.text !== p.links?.text) extra.text = b.ver.n || 'New version';

@@ -208,6 +208,14 @@ async function publish(env, body) {
   const up = env.DB.prepare(`INSERT INTO events (date, bill_id, state, kind, data) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT (date, bill_id, kind) DO UPDATE SET data = excluded.data WHERE events.data IS NOT excluded.data AND events.id > (SELECT COALESCE(MAX(last_event), 0) FROM subscribers)`);
   for (let i = 0; i < events.length; i += 50) await env.DB.batch(events.slice(i, i + 50).map(e => up.bind(e.on || date, e.id, e.st, e.kind, JSON.stringify(e))));
+  // The run sends whole days. What a day no longer lists was a mistake since corrected, so it goes, unless someone has
+  // already been sent it.
+  if (events.length) {
+    const listed = new Set(events.map(e => `${e.on || date}|${e.id}|${e.kind}`)), days = new Set(events.map(e => e.on || date));
+    const unsent = (await env.DB.prepare('SELECT id, date, bill_id, kind FROM events WHERE date >= ? AND id > (SELECT COALESCE(MAX(last_event), 0) FROM subscribers)').bind(addDays(date, -3)).all()).results;
+    const gone = unsent.filter(r => days.has(r.date) && !listed.has(`${r.date}|${r.bill_id}|${r.kind}`));
+    for (let i = 0; i < gone.length; i += 50) await env.DB.batch(gone.slice(i, i + 50).map(r => env.DB.prepare('DELETE FROM events WHERE id = ?').bind(r.id)));
+  }
   const now = iso();
   await env.DB.batch([
     env.DB.prepare('DELETE FROM events WHERE date < ?').bind(addDays(date, -30)),
