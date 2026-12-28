@@ -1,8 +1,9 @@
 node_modules/
-.wrangler/
-.dev.vars
 out/
 cache/
 work/
 queue/
 _site/
+.wrangler/
+__pycache__/
+*.log

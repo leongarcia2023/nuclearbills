@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SCRAPER, NEEDS, CODES } from './states.mjs';
+import { SCRAPER, NEEDS, CODES, aheadSession } from './states.mjs';
 import { sha, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
 import { currentSessions, fromScrape, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
@@ -29,12 +29,10 @@ const NO_TEXT = new Set(['VA', 'CA']);
 // A session that starts later may have nothing yet. These are what the scrapers say then. Anything else is a failure.
 const NOT_OPEN = /no objects returned|\b404\b|KeyError|IndexError|not (yet )?(available|found)/i;
 
-// The command for one state's scraper. California's image starts its database first. Texas goes through tx.py.
-function command(ST, args) {
-  const st = ST.toLowerCase();
+// The command for one state's scraper, through run.py. California's image has to start its own database first.
+function command(ST, args, ahead) {
   if (ST === 'CA' && args[0] === 'bills') return [image(ST), ...args];
-  if (ST === 'TX' && args[0] === 'bills') return ['-v', `${HERE}:/engine:ro`, '--entrypoint', 'python', image(ST), '/engine/tx.py', st, ...args];
-  return ['--entrypoint', 'os-update', image(ST), st, ...args];
+  return ['-v', `${HERE}:/engine:ro`, ...(ahead ? ['-e', `NB_SESSION=${JSON.stringify(ahead)}`] : []), '--entrypoint', 'python', image(ST), '/engine/run.py', ST.toLowerCase(), ...args];
 }
 
 const SESSIONS_PY = `import json,sys
@@ -76,6 +74,8 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     if (!m) return { ...result, note: `couldn't list sessions: ${lastLine(r.out)}` };
     list = JSON.parse(m[1]).sessions;
   }
+  const extra = aheadSession(ST), ahead = extra && !list.some(s => s.identifier === extra.identifier) ? extra : null;
+  if (ahead && !scraped) list = [...list, ahead];
   const chosen = only ? list.filter(s => only.includes(s.identifier)).map(toSession) : currentSessions(list, today);
   log(`${ST}: sessions ${chosen.map(s => s.ident).join(', ') || 'none current'}`);
   if (!chosen.length) return { ...result, ok: true, note: 'between sessions' };
@@ -91,14 +91,14 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
       const label = s.key;
       dir = path.join(work, 'data', label, st);
       const left = Math.max(5, LIMITS.scrape - (Date.now() - t0) / MIN);
-      r = await docker(['-v', `${work}:/w`, ...env, ...command(ST, [SCRAPER[ST] || 'bills', `session=${s.ident}`, '--scrape', '--datadir', `/w/data/${label}`, '--cachedir', '/w/cache'])],
+      r = await docker(['-v', `${work}:/w`, ...env, ...command(ST, [SCRAPER[ST] || 'bills', `session=${s.ident}`, '--scrape', '--datadir', `/w/data/${label}`, '--cachedir', '/w/cache'], ahead)],
         { minutes: left, name: `nb-${st}-${label}`, log: path.join(work, `${label}.log`) });
     }
     const raw = readDir(dir, 'bill_');
-    const future = s.start && s.start > today;
-    const waiting = future && !raw.length && (r.code === 0 || NOT_OPEN.test(lastLine(r.out)));
+    const early = s.start && daysBetween(s.start, today) <= 10;      // not begun, or in its first days
+    const waiting = early && !raw.length && (r.code === 0 || NOT_OPEN.test(lastLine(r.out)));
     const ok = (r.code === 0 && raw.length > 0) || waiting;
-    const note = waiting ? 'not open yet' : ok ? '' : r.timedOut ? `stopped after ${Math.round((Date.now() - started) / MIN)} minutes` : raw.length ? `ended early: ${lastLine(r.out)}` : lastLine(r.out) || 'no bills found';
+    const note = waiting ? (s.start > today ? 'not open yet' : 'no bills yet') : ok ? '' : r.timedOut ? `stopped after ${Math.round((Date.now() - started) / MIN)} minutes` : raw.length ? `ended early: ${lastLine(r.out)}` : lastLine(r.out) || 'no bills found';
     result.sessions.push({ ...s, bills: raw.length, ok, ...(note ? { note } : {}) });
     log(`${ST} ${s.ident}: ${raw.length} bills in ${((Date.now() - started) / MIN).toFixed(1)} min${note ? ` (${note})` : ''}`);
     for (const b of raw) {
@@ -106,12 +106,12 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     }
   }
   result.total = records.length;
-  result.ok = result.sessions.every(s => s.ok) && (records.length > 0 || result.sessions.every(s => s.note === 'not open yet'));
+  result.ok = result.sessions.every(s => s.ok) && (records.length > 0 || result.sessions.every(s => /^(not open|no bills) yet$/.test(s.note || '')));
   if (!result.ok) result.note = result.sessions.filter(s => !s.ok).map(s => `${s.ident}: ${s.note}`).join('; ');
 
   // ---- hearings
   if (!scraped && records.length) {
-    const r = await docker(['-v', `${work}:/w`, ...env, ...command(ST, [ST === 'CA' ? 'events_web' : 'events', '--scrape', '--datadir', '/w/data/events', '--cachedir', '/w/cache'])], { minutes: LIMITS.events, name: `nb-${st}-events`, log: path.join(work, 'events.log') });
+    const r = await docker(['-v', `${work}:/w`, ...env, ...command(ST, [ST === 'CA' ? 'events_web' : 'events', '--scrape', '--datadir', '/w/data/events', '--cachedir', '/w/cache'], ahead)], { minutes: LIMITS.events, name: `nb-${st}-events`, log: path.join(work, 'events.log') });
     if (r.code !== 0) log(`${ST}: hearings: ${r.timedOut ? 'stopped at the time limit' : lastLine(r.out)}`);
   }
   const hearings = hearingsOf(readDir(scraped ? path.join(scraped, 'events') : path.join(work, 'data', 'events', st), 'event_'), today);

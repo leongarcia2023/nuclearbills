@@ -8,16 +8,20 @@ export const STAGES = ['prefiled', 'introduced', 'passed_one', 'passed_both', 'e
 // ---- sessions
 
 // A session goes by the year most of it happens in: Texas's 90th (January 2027) is 2027, and so is Maine's 133rd,
-// which convenes for a day in December 2026. Special sessions get the year and a letter-number tail.
+// which convenes for a day in December 2026. Special sessions get the year and a number: 2026s2.
 export function sessionKey(s) {
-  const start = day(s.start_date);
+  const start = day(s.start_date), special = isSpecial(s);
   let y = start ? Number(start.slice(0, 4)) : Number((String(s.identifier).match(/20\d\d/) || [])[0]) || 0;
-  if (start && Number(start.slice(5, 7)) >= 11 && s.classification !== 'special') y += 1;
-  if (!isSpecial(s)) return String(y);
-  const n = (String(s.identifier).match(/(?:S|SS|E|spcl|special)[a-z_ ]*?(\d+|[IVX]+)?$/i) || [])[1];
-  return `${y}s${n ? roman(n) : 1}`;
+  if (start && Number(start.slice(5, 7)) >= 11 && !special) y += 1;
+  return special ? `${y}s${specialNumber(String(s.identifier))}` : String(y);
 }
-const roman = n => (/^\d+$/.test(n) ? Number(n) : { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 }[n.toUpperCase()] || 1);
+// Every state numbers its specials its own way: 2025S1, 20262E, 892 (the 89th's second), 2026D (Florida's fourth).
+function specialNumber(id) {
+  const m = /^20\d\d(\d)[A-Z]$/i.exec(id) || /^\d\d(\d)$/.exec(id) || /(?:S|SS|E|spcl|special)[a-z_ ]*?(\d+|[IVX]+)$/i.exec(id);
+  if (m) return /^\d+$/.test(m[1]) ? Number(m[1]) : { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 }[m[1].toUpperCase()] || 1;
+  const letter = /^20\d\d([A-Z])$/i.exec(id);
+  return letter ? letter[1].toUpperCase().charCodeAt(0) - 64 : 1;
+}
 export const isSpecial = s => s.classification === 'special' || /special|extra(ordinary)?|\d[SE]\d|S\d$|_ss$/i.test(`${s.name || ''} ${s.identifier || ''}`);
 
 // Which of a state's sessions to scrape today: any that is under way, ended in the last month and a half (governors

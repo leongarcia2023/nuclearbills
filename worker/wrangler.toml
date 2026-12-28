@@ -1,0 +1,23 @@
+# The alerts Worker. Cloudflare builds and deploys this folder by itself whenever it changes on main (Workers Builds,
+# connected in the Cloudflare dashboard). The database is made on the first deploy.
+# The only thing set by hand is one secret, RESEND_API_KEY.
+name = "nuclearbills"
+main = "src/index.js"
+compatibility_date = "2026-08-01"
+workers_dev = true
+
+[vars]
+SITE_URL = "https://leonmgarcia.com/nuclearbills/"
+ALLOWED_ORIGINS = "https://leonmgarcia.com"
+MAIL_FROM = "Nuclear Bills <bills@leonmgarcia.com>"
+DAILY_SIGNUP_CAP = "80"
+# Whose GitHub Actions runs may publish events and send the emails.
+REPOSITORY = "leongarcia2023/nuclearbills"
+REPOSITORY_OWNER_ID = "216680026"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nuclearbills"
+
+[observability]
+enabled = true
