@@ -32,6 +32,7 @@
   };
   const GROUPS = [['all', 'Any stage'], ['moving', 'Moving'], ['enacted', 'Enacted'], ['stopped', 'Stopped']];
   const TIERS = [['all', 'All'], ['core', 'About nuclear'], ['indirect', 'Affects nuclear']];
+  const SPANS = [['all', 'Since 2025'], ['now', 'Current sessions'], ['old', 'Finished']];
   const EFFECTS = [['all', 'Any effect'], ['helps', 'Helps'], ['hurts', 'Hurts'], ['high', 'High stakes']];
   const EFFECT = { helps: 'Helps nuclear', hurts: 'Hurts nuclear', mixed: 'Cuts both ways' };
   const LEVELS = [1, 3, 6, 12, 24];
@@ -52,6 +53,8 @@
     for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
     return e;
   }
+  // a label with a shorter form for a phone
+  const both = (long, short) => [h('span', { class: 'lg', text: long }), h('span', { class: 'sm', text: short })];
   const store = {
     get(k, d) { try { const v = localStorage.getItem('nuclearbills.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('nuclearbills.' + k, JSON.stringify(v)); } catch (e) { /* private mode: keep it for this visit */ } },
@@ -87,8 +90,8 @@
 
   let DATA = null, CHANGES = [];
   let mailOn = false;
-  const F = { states: new Set(), topics: new Set(), group: 'all', tier: 'all', effect: 'all', q: '', sort: 'latest', mine: false, shown: PAGE };
-  const P = { tab: ['stakes', 'changes', 'hearings'].includes(store.get('tab', '')) ? store.get('tab', '') : 'stakes', all: false };
+  const F = { states: new Set(), topics: new Set(), span: 'all', group: 'all', tier: 'all', effect: 'all', q: '', sort: 'latest', mine: false, shown: PAGE };
+  const P = { tab: ['stakes', 'laws', 'changes', 'hearings'].includes(store.get('tab', '')) ? store.get('tab', '') : 'stakes', all: false };
   const keep = new Set((store.get('follow', []) || []).filter(x => typeof x === 'string'));
   let follow = keep;
   let watch = new Set(store.get('watch', []));
@@ -128,7 +131,7 @@
     render();
     const names = f => STATES.filter(([code]) => f((DATA.states || {})[code] || {})).map(s => s[1]).sort();
     const via = names(s => s.via === 'legiscan'), part = names(s => s.part), lent = names(s => s.lent);
-    const owed = [via.length && joinAnd(via), part.length && `some of the bills for ${joinAnd(part)}`, lent.length && `the bill texts for ${joinAnd(lent)}`].filter(Boolean);
+    const owed = [via.length && joinAnd(via), part.length && `some of the bills for ${joinAnd(part)}`, lent.length && `the bill texts for ${joinAnd(lent)}`, names(s => s.past).length && 'the finished sessions'].filter(Boolean);
     if (owed.length) $('#via').replaceChildren(cap(owed.length > 1 ? `${owed.slice(0, -1).join(', ')}, and ${owed[owed.length - 1]},` : owed[0]) + ' come from ', h('a', { href: 'https://legiscan.com/', rel: 'noopener', text: 'LegiScan' }), ', under a ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', rel: 'noopener', text: 'Creative Commons license' }), '. ');
     openFromHash();
     store.set('seen', DATA.date);
@@ -150,7 +153,7 @@
     for (const b of d.bills) {
       b.when = (b.last && b.last.d) || b.intro || b.seen || '';
       b.born = b.intro || b.seen || '';
-      b.isNew = !!b.born && days(b.born, d.date) <= 7 && !(b.first && !b.intro);
+      b.isNew = !!b.born && !b.old && days(b.born, d.date) <= 7 && (!!b.intro || (!b.first && ['prefiled', 'introduced'].includes(b.stage)));
       const r = b.read || {};
       b.hay = [b.st, NAME[b.st], b.num, b.num.replace(/\s+/g, ''), b.title, b.desc || '', (b.sponsors || []).join(' '), b.committee || '', r.h || '', r.s || '', r.w || ''].join(' ').toLowerCase();
       d.byId.set(b.id, b);
@@ -170,6 +173,7 @@
   function passes(b, skip) {
     if (F.mine && !follow.has(b.id)) return false;
     if (skip !== 'state' && F.states.size && !F.states.has(b.st)) return false;
+    if (F.span !== 'all' && !!b.old !== (F.span === 'old')) return false;
     if (skip !== 'tier' && F.tier !== 'all' && b.tier !== F.tier) return false;
     if (skip !== 'group' && F.group !== 'all' && STAGE[b.stage].group !== F.group) return false;
     if (skip !== 'effect' && F.effect !== 'all' && !fits(b, F.effect)) return false;
@@ -186,27 +190,34 @@
     state: byNumber,
   };
   const visible = () => DATA.bills.filter(b => passes(b)).sort(SORTS[F.sort]);
-  const anyFilter = () => F.states.size || F.topics.size || F.group !== 'all' || F.tier !== 'all' || F.effect !== 'all' || F.q || F.mine;
+  const anyFilter = () => F.states.size || F.topics.size || F.span !== 'all' || F.group !== 'all' || F.tier !== 'all' || F.effect !== 'all' || F.q || F.mine;
   const refilter = () => { F.shown = PAGE; render(); };
 
   // ---------- drawing
 
   function render() {
     if (!DATA) return;
-    counters(); tiles(); stand(); side(); segs(); topics(); list(); bar(); coverage();
+    counters(); spans(); tiles(); stand(); side(); segs(); topics(); list(); bar(); coverage();
   }
 
   function counters() {
     const n = t => DATA.bills.filter(b => b.tier === t).length;
     const box = (v, label) => h('div', null, h('b', { text: typeof v === 'number' ? num(v) : v }), label);
     const hearings = DATA.bills.filter(b => b.hear).length;
-    const checked = Object.values(DATA.states || {}).filter(s => s.is === 'on' || s.is === 'soon').length;
+    const taking = STATES.filter(([code]) => ['on', 'late'].includes(((DATA.states || {})[code] || {}).is)).length;
     $('#counters').replaceChildren(
       box(n('core'), 'about nuclear'), box(n('indirect'), 'affect nuclear'),
+      box(DATA.bills.filter(isLaw).length, 'signed since 2025'),
+      box(DATA.bills.filter(b => !b.old && STAGE[b.stage].group === 'moving').length, 'still moving'),
       box(DATA.bills.filter(b => b.isNew).length, 'new this week'),
       ...(hearings ? [box(hearings, hearings === 1 ? 'hearing ahead' : 'hearings ahead')] : []),
-      box(checked, 'states checked'), box(fmtDay(DATA.date, DATA.date), 'last updated'),
+      box(`${taking} of ${STATES.length}`, 'legislatures taking bills'), box(fmtDay(DATA.date, DATA.date), 'last updated'),
     );
+  }
+  const isLaw = b => b.stage === 'enacted' && !b.res;
+
+  function spans() {
+    $('#spans').replaceChildren(...SPANS.map(([id, label]) => h('button', { type: 'button', 'aria-pressed': F.span === id ? 'true' : 'false', text: label, onclick: () => { F.span = id; P.all = false; refilter(); } })));
   }
 
   function tiles() {
@@ -222,15 +233,18 @@
       const missing = s.is === 'off' && !n;
       if (missing) off.push(code);
       const law = (DATA.law || {})[code];
-      const say = (missing ? 'not checked yet' : n ? plural(n, 'bill') : s.is === 'soon' ? 'nothing filed yet' : 'no nuclear bills yet') + (law ? '. State law restricts new reactors' : '');
+      // Where nothing has been filed there is nothing to count, so the tile says when that changes.
+      const wait = !n && F.span === 'now' && s.is === 'soon' ? (s.opens ? soon(s.opens) : 'soon') : '';
+      const say = (missing ? 'not checked yet' : n ? plural(n, 'bill') : wait ? `nothing filed yet, opens ${wait}` : 'none that matter to nuclear power') + (law ? '. State law restricts new reactors' : '');
       return h('button', {
         type: 'button', class: `tile l${LEVELS.filter(t => n >= t).length}${missing ? ' off' : ''}${law ? ' law' : ''}`, style: `grid-column:${col + 1};grid-row:${row + 1}`,
         'aria-pressed': F.states.has(code) ? 'true' : 'false', 'aria-label': `${name}, ${say}`, title: `${name}: ${say}`,
-        onclick: () => { F.states.has(code) ? F.states.delete(code) : F.states.add(code); P.all = false; writeHash(); refilter(); },
-      }, h('span', { text: code }), h('span', { class: 'n', text: n || '' }), fresh[code] ? h('span', { class: 'fresh' }) : null);
+        onclick: () => { F.states.has(code) ? F.states.delete(code) : F.states.add(code); P.all = false; writeHash(); P.asked = false; refilter(); },
+      }, h('span', { text: code }), h('span', { class: wait ? 'n opens' : 'n' }, missing ? null : !wait ? String(n) : s.opens ? both(wait, `${Number(s.opens.slice(5, 7))}/${Number(s.opens.slice(8, 10))}`) : wait), fresh[code] ? h('span', { class: 'fresh' }) : null);
     }));
     $('#key').replaceChildren(...[
       h('span', null, 'Bills', h('span', { class: 'ramp' }, ...[0, 1, 2, 3, 4, 5].map(l => h('span', { style: `background:var(--t${l})` }))), `0 to ${LEVELS[4]}+`),
+      F.span === 'now' ? h('span', null, 'A date is when that session opens') : null,
       h('span', null, h('span', { class: 'gold' }), 'A bill filed this week'),
       h('span', null, h('span', { class: 'bans' }), 'State law restricts new reactors'),
       off.length ? h('span', null, h('span', { class: 'tile off', style: 'display:inline-block;width:14px;height:14px;aspect-ratio:auto;padding:0;margin-right:6px;vertical-align:middle' }), 'Not checked yet') : null,
@@ -245,9 +259,13 @@
     const cur = (s.sessions || []).filter(x => !/^((not open|no bills) yet|over)$/.test(x.note || '')), next = (s.sessions || []).find(x => x.start > DATA.date);
     const opens = next ? `The ${next.name} opens ${soon(next.start)}.` : '';
     if (s.is === 'off') return `Not checked yet. ${WHY[s.why] || ''} ${opens}`.trim();
-    if (s.is === 'soon') return `${opens} ${next && next.special ? '' : 'Nothing is filed yet.'} It’s checked every night.`.replace(/\s+/g, ' ').trim();
+    // what came of the last ones
+    const back = s.past || [], mine = DATA.bills.filter(b => b.st === st && b.old), laws = mine.filter(isLaw).length;
+    const years = joinAnd([...new Set(back.filter(x => !x.special).map(x => x.years))].sort());
+    const then = !back.length ? '' : `Its ${years} ${/ and /.test(years) ? 'sessions' : 'session'} took up ${num(back.reduce((t, x) => t + x.bills, 0))} bills. ${mine.length ? `${num(mine.length)} of them ${mine.length === 1 ? 'was' : 'were'} about nuclear power or affected it, and ${laws || 'none'} became law.` : 'None was about nuclear power.'}`;
+    if (s.is === 'soon') return `${opens} ${next && next.special ? '' : 'Nothing is filed for it yet.'} ${then}`.replace(/\s+/g, ' ').trim();
     const n = cur.reduce((t, x) => t + (x.bills || 0), 0);
-    return `${opens} ${plural(n, 'bill')} checked${cur.length === 1 && !next ? ` in the ${cur[0].name}` : ''}${s.is === 'late' ? `. Last reached on ${fmtDay(s.last, DATA.date)}` : ''}.`.trim();
+    return `${opens} ${plural(n, 'bill')} checked${cur.length === 1 && !next ? ` in the ${cur[0].name}` : ''}${s.is === 'late' ? `. Last reached on ${fmtDay(s.last, DATA.date)}` : ''}. ${then}`.trim();
   }
 
   function side() {
@@ -261,22 +279,26 @@
     const changes = CHANGES.filter(e => inPick(e) && DATA.byId.has(e.id));
     const hearings = DATA.bills.filter(b => b.hear && inPick(b)).sort((a, b) => (a.hear.at < b.hear.at ? -1 : 1));
     // the bills that could decide a project, or where there are few of those, the next most serious ones
-    const live = DATA.bills.filter(b => inPick(b) && b.read && b.read.i && (STAGE[b.stage] || {}).group !== 'stopped').sort(SORTS.stakes);
+    const live = DATA.bills.filter(b => inPick(b) && !b.old && b.read && b.read.i && (STAGE[b.stage] || {}).group === 'moving').sort(SORTS.stakes);
     const top = live.filter(b => b.read.i === 3), stakes = top.length > 3 ? top : live.filter(b => b.read.i > 1).slice(0, 6);
-    const tabs = [['stakes', 'Most at stake'], ['changes', 'What changed'], ['hearings', `Hearings${hearings.length ? ` (${hearings.length})` : ''}`]];
-    out.push(h('div', { class: 'seg tabs', role: 'group', 'aria-label': 'Panel' }, ...tabs.map(([id, label]) =>
-      h('button', { type: 'button', 'aria-pressed': P.tab === id ? 'true' : 'false', text: label, onclick: () => { P.tab = id; P.all = false; store.set('tab', id); side(); } }))));
-    const items = { stakes, changes, hearings }[P.tab];
+    const laws = DATA.bills.filter(b => inPick(b) && isLaw(b)).sort(SORTS.stakes);
+    const tabs = [['stakes', 'Most at stake', 'At stake'], ['laws', 'Signed since 2025', 'Signed'], ['changes', 'What changed', 'Changes'], ['hearings', `Hearings${hearings.length ? ` (${hearings.length})` : ''}`]];
+    const lists = { stakes, laws, changes, hearings };
+    // a state with nothing moving opens on what it has signed, unless you ask for the other
+    const tab = one && !P.asked && !lists[P.tab].length && laws.length ? 'laws' : P.tab, items = lists[tab];
+    out.push(h('div', { class: 'seg tabs', role: 'group', 'aria-label': 'Panel' }, ...tabs.map(([id, label, short]) =>
+      h('button', { type: 'button', 'aria-pressed': tab === id ? 'true' : 'false', onclick: () => { P.tab = id; P.asked = true; P.all = false; store.set('tab', id); side(); } }, short ? both(label, short) : label))));
     // across all states, no state takes more than two of the first places
-    const each = {}, first = pick.length || P.tab !== 'stakes' ? items : items.filter(b => (each[b.st] = (each[b.st] || 0) + 1) <= 2);
+    const each = {}, first = pick.length || !['stakes', 'laws'].includes(tab) ? items : items.filter(b => (each[b.st] = (each[b.st] || 0) + 1) <= 2);
     const show = P.all ? items : (first.length >= Math.min(items.length, PANEL) ? first : [...first, ...items.filter(b => !first.includes(b))]).slice(0, PANEL);
-    if (P.tab === 'changes') out.push(h('ol', { class: 'log' }, ...(show.length ? byDay(show) : [h('li', { class: 'none', text: one ? 'Nothing new in the last month and a half.' : 'Nothing yet.' })])));
-    else if (P.tab === 'stakes') out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(stakeRow) : [h('li', { class: 'none', text: one ? 'No bill here would change much for a nuclear plant so far.' : 'Nothing yet.' })])));
+    if (tab === 'changes') out.push(h('ol', { class: 'log' }, ...(show.length ? byDay(show) : [h('li', { class: 'none', text: one ? 'Nothing new in the last month and a half.' : 'Nothing yet.' })])));
+    else if (tab === 'stakes') out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(stakeRow) : [h('li', { class: 'none', text: !one ? 'Nothing yet.' : ((DATA.states || {})[one] || {}).is === 'soon' ? 'Nothing is moving here until the session opens.' : 'None of the bills moving here now would change much for a nuclear plant.' })])));
+    else if (tab === 'laws') out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(lawRow) : [h('li', { class: 'none', text: one ? 'Nothing on nuclear power has been signed here since January 2025.' : 'Nothing yet.' })])));
     else out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(hearingRow) : [h('li', { class: 'none', text: 'No hearings are on the calendar for these bills.' })])));
     const foot = h('div', { class: 'foot' },
       items.length > PANEL ? h('button', { type: 'button', class: 'link', text: P.all ? 'Show fewer' : `Show all ${items.length}`, onclick: () => { P.all = !P.all; side(); } }) : null,
-      P.tab === 'hearings' && hearings.length ? h('a', { href: 'hearings.ics', text: 'Add them to your calendar' }) : null,
-      P.tab === 'changes' ? h('a', { href: one ? `feeds/${one.toLowerCase()}.xml` : 'feed.xml', text: 'RSS feed' }) : null,
+      tab === 'hearings' && hearings.length ? h('a', { href: 'hearings.ics', text: 'Add them to your calendar' }) : null,
+      tab === 'changes' ? h('a', { href: one ? `feeds/${one.toLowerCase()}.xml` : 'feed.xml', text: 'RSS feed' }) : null,
       mailOn && pick.length < 2 && !(one ? watch.has(one) || watch.has(ALL) : watch.has(ALL)) ? h('button', { type: 'button', class: 'btn small', text: one ? `Email me about new bills in ${NAME[one]}` : 'Email me about every new bill', onclick: () => { watch.add(one || ALL); save(); dialog(token && server ? 'settings' : 'signup'); } }) : null,
     );
     if (foot.childNodes.length) out.push(foot);
@@ -306,6 +328,9 @@
   const stakeRow = b => h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(b.id) },
     h('span', { class: 'meta' }, h('span', { class: 'num', text: `${b.st} ${b.num}` }), EFFECT[b.read.e] ? h('span', { class: `eff ${b.read.e}`, text: EFFECT[b.read.e] }) : null, h('span', { text: stageText(b) })),
     b.read.h || b.title));
+  const lawRow = b => h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(b.id) },
+    h('span', { class: 'meta' }, h('span', { class: 'num', text: `${b.st} ${b.num}` }), b.read && EFFECT[b.read.e] ? h('span', { class: `eff ${b.read.e}`, text: EFFECT[b.read.e] }) : null, h('span', { text: b.last ? b.last.d.slice(0, 4) : b.yrs || '' })),
+    (b.read && b.read.h) || b.title));
   const hearingRow = b => h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(b.id) },
     h('span', { class: 'meta' }, h('span', { class: 'num', text: `${b.st} ${b.num}` }), h('span', { text: [soon(b.hear.at), !b.hear.day && fmtClock(b.hear.at)].filter(Boolean).join(', ') }), h('span', { text: b.hear.what })),
     (b.read && b.read.h) || b.title));
@@ -355,6 +380,7 @@
     const parts = [];
     if (F.mine) parts.push('that you follow');
     if (F.states.size) parts.push('in ' + listOf([...F.states].map(s => NAME[s]), 3));
+    if (F.span !== 'all') parts.push(F.span === 'now' ? 'in current sessions' : 'in finished sessions');
     if (F.topics.size) parts.push('on ' + listOf([...F.topics].map(t => DATA.topicLabel[t].toLowerCase()), 2));
     const what = `${plural(all.length, 'bill')}${parts.length ? ' ' + parts.join(' ') : ''}`;
     $('#showing').replaceChildren(...[
@@ -388,6 +414,7 @@
           r.i === 3 ? h('span', { class: 'tag high', text: 'High stakes', title: 'Could decide whether a plant gets built or stays open there' }) : null,
           b.isNew ? h('span', { class: 'tag new', text: 'New' }) : null,
           b.tier === 'indirect' ? h('span', { class: 'tag indirect', text: 'Affects nuclear', title: 'Not a nuclear bill, but it would change conditions for nuclear power' }) : null,
+          b.old ? h('span', { class: 'tag past', text: `${b.yrs} session` }) : null,
         ),
         h('button', { type: 'button', class: 'title', 'aria-expanded': isOpen ? 'true' : 'false', text: r.h || b.title, onclick: () => { isOpen ? opened.delete(b.id) : opened.add(b.id); li.replaceWith(row(b)); } }),
         r.h ? h('p', { class: 'official', text: isOpen ? b.title : clip(b.title, 230) }) : null,
@@ -409,7 +436,7 @@
 
   function detail(b) {
     const r = b.read;
-    const s = (((DATA.states || {})[b.st] || {}).sessions || []).find(x => x.key === b.ses);
+    const own = (DATA.states || {})[b.st] || {}, s = [...(own.sessions || []), ...(own.past || [])].find(x => x.key === b.ses);
     const sp = b.sponsors || [], extra = (b.nsp || sp.length) - sp.length;
     return h('div', { class: 'detail' },
       r && r.s ? h('p', { text: r.s }) : b.desc ? h('p', { text: b.desc }) : null,
@@ -452,8 +479,8 @@
       return s.opens ? `Opens ${soon(s.opens)}, taking early bills` : 'In session';
     };
     body.append(h('div', { class: 'scroll' }, h('table', null,
-      h('thead', null, h('tr', null, h('th', { text: 'State' }), h('th', { class: 'n', text: 'Bills checked' }), h('th', { class: 'n', text: 'On this page' }), h('th', { text: 'Last checked' }), h('th', { text: 'Where it stands' }))),
-      h('tbody', null, ...STATES.slice().sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(([st, name]) => { const s = DATA.states[st] || {}; return h('tr', null, h('td', { text: name }), h('td', { class: 'n', text: num(s.bills || 0) }), h('td', { class: 'n', text: num(s.tracked || 0) }), h('td', { text: s.last ? fmtDay(s.last, DATA.date) : '' }), h('td', null, say(st, s))); })))));
+      h('thead', null, h('tr', null, h('th', { text: 'State' }), h('th', { class: 'n', text: 'Bills this session' }), h('th', { class: 'n', text: 'Finished sessions' }), h('th', { class: 'n', text: 'On this page' }), h('th', { text: 'Last checked' }), h('th', { text: 'Where it stands' }))),
+      h('tbody', null, ...STATES.slice().sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(([st, name]) => { const s = DATA.states[st] || {}; return h('tr', null, h('td', { text: name }), h('td', { class: 'n', text: num(s.bills || 0) }), h('td', { class: 'n', text: num((s.past || []).reduce((t, x) => t + x.bills, 0)) }), h('td', { class: 'n', text: num(s.tracked || 0) }), h('td', { text: s.last ? fmtDay(s.last, DATA.date) : '' }), h('td', null, say(st, s))); })))));
   }
 
   // ---------- following and alerts
@@ -636,7 +663,7 @@
   }
 
   function clearFilters() {
-    Object.assign(F, { states: new Set(), topics: new Set(), group: 'all', tier: 'all', effect: 'all', q: '', mine: false, shown: PAGE });
+    Object.assign(F, { states: new Set(), topics: new Set(), span: 'all', group: 'all', tier: 'all', effect: 'all', q: '', mine: false, shown: PAGE });
     $('#q').value = '';
     writeHash(); render();
   }

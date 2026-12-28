@@ -48,6 +48,9 @@ h2 { font-size: 26px; line-height: 1.2; margin: 0 0 10px; }
 .tiles { position: relative; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; }
 .tile { aspect-ratio: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 3px 4px; border: 0; background: var(--t0); color: var(--muted); cursor: pointer; text-align: left; font-size: 13px; line-height: 1; position: relative; }
 .tile .n { align-self: flex-end; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tile .n.opens { font-size: 11px; letter-spacing: -.01em; white-space: nowrap; }
+.seg.spans { margin: 0 0 12px; }
+.sm { display: none; }
 .tile.l1 { background: var(--t1); color: var(--ink); }
 .tile.l2 { background: var(--t2); color: var(--ink); }
 .tile.l3 { background: var(--t3); color: #fff; }
@@ -138,6 +141,7 @@ html.night .eff.helps { color: #5FD0C5; } html.night .eff.mixed { color: #B9A3DD
 .tag { font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border: 1.5px solid currentColor; white-space: nowrap; }
 .tag.new { color: #9A6A10; } html.night .tag.new { color: var(--gold); }
 .tag.indirect { color: var(--slate); }
+.tag.past { color: var(--muted); }
 .tag.high { background: var(--navy); border-color: var(--navy); color: var(--paper); }
 .title { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 3px 0 0; margin: 0; cursor: pointer; font-size: 19px; line-height: 1.35; color: var(--ink); }
 .title:hover { color: var(--rust); }
@@ -206,6 +210,7 @@ html.night .eff.helps { color: #5FD0C5; } html.night .eff.mixed { color: #B9A3DD
   .sub { font-size: 18.5px; }
   .counters b { font-size: 25px; }
   .tiles { gap: 2px; }
+  .lg { display: none; } .sm { display: inline; }
   .stand { font-size: 15px; column-gap: 12px; }
   .stand b { min-width: 1.5em; }
   .tile { font-size: 11px; padding: 2px 3px; }

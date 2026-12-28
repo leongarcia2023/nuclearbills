@@ -10,7 +10,7 @@
 import path from 'node:path';
 import { sha, tidy, day, sleep, todayUTC, readJson, writeJson, fmtNumber, billId, daysBetween } from './util.mjs';
 import { isNuclear, isResolution, route, scanText, topicsOf } from './rules.mjs';
-import { excerpt, signature, toText, unmark } from './texts.mjs';
+import { excerpt, signature, toText, unmark, EXCERPT_V, LONG } from './texts.mjs';
 
 // Which states, how many queries each may spend a night, and when their next session runs. With LENDS that is 270 a night.
 // Any other state whose site is down for the night, or didn't get through its list, gets SPARE queries: enough for the
@@ -96,9 +96,12 @@ export function fromBill(ST, b, session, today, over) {
   };
 }
 
+// A long bill whose passages were picked the old way.
+export const outdated = c => c?.hit?.from === 'text' && c.hit.len > LONG && (c.hit.xv || 1) < EXCERPT_V;
+
 // only: the keys of the sessions to cover, when the state's own site has given the rest.
 export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, today = todayUTC(), log = console.log, get, gapMs, cacheDir = 'cache', readings = readJson('data/readings.json', {}) } = {}) {
-  const L = client({ key, limit: own.nightly, get, gapMs });
+  const L = client({ key, limit: Number(process.env.NB_QUERIES) || own.nightly, get, gapMs });      // NB_QUERIES: a run by hand, with the month's leftovers
   const file = path.join(cacheDir, `${ST}.json`);
   const cache = { ls: {}, ...(readJson(file) || {}) };
   const result = { st: ST, at: new Date().toISOString(), ok: false, note: '', via: 'legiscan', sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } };
@@ -138,16 +141,16 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, to
   for (const w of wanted) {
     const id = w.rec.id;
     let c = cache.ls[id];
-    if (w.matters && !spent && c?.hash !== w.m.change_hash) {
+    if (w.matters && !spent && (c?.hash !== w.m.change_hash || (outdated(c) && !dead(w)))) {
       try {
         const got = fromBill(ST, (await L.call('getBill', { id: w.m.bill_id })).bill, w.session, today, w.over);
         const next = { hash: w.m.change_hash, rec: got.rec, doc: got.doc?.id || 0, hit: c?.hit };
-        if (got.doc && got.doc.id !== c?.doc) {
+        if (got.doc && (got.doc.id !== c?.doc || outdated(c))) {
           const t = (await L.call('getBillText', { id: got.doc.id })).text || {};
           const text = t.doc ? await toText(Buffer.from(t.doc, 'base64'), String(t.mime || '').toLowerCase()).catch(() => null) : null;
           if (text && text.length > 200) {
             const plain = unmark(text), scan = scanText(`${got.rec.title}\n${plain}`);
-            next.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text), th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note };
+            next.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text), xv: EXCERPT_V, th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note };
             result.texts.read++;
           } else { result.texts.failed++; result.texts.error = `no text in LegiScan's copy of ${w.rec.num}`; next.doc = 0; }
         }
@@ -160,7 +163,7 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, to
     const hit = c?.hit || cache.hits?.[id] || { nuc: s.nuc, snips: s.snips, ex: excerpt(full, { maxChars: 7000 }), th: sha(full), sig: '', len: full.length, from: 'summary', v: '' };
     if (rec.hear && rec.hear.at.slice(0, 10) < today) delete rec.hear;
     result.bills.push({ ...rec, ...(hit.sig ? { sig: hit.sig } : {}), nuc: hit.nuc || undefined, src: hit.from });
-    result.queue.push({ id: rec.id, ...w.way, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len });
+    result.queue.push({ id: rec.id, ...w.way, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len, ...(hit.xv ? { xv: hit.xv } : {}) });
   }
   for (const id of Object.keys(cache.ls)) if (/^[a-z]{2}-/.test(id) && !live.has(id)) delete cache.ls[id];
   writeJson(file, cache);

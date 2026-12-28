@@ -20,7 +20,7 @@ const json = s => { try { return JSON.parse(s); } catch { return null; } };
 export function accept(id, o, item) {
   if (!ID.test(id) || !o || typeof o !== 'object' || o.failed) return null;
   const same = item && item.th === o.th;
-  const about = { th: String(o.th || '').slice(0, 40), from: o.from === 'summary' ? 'summary' : 'text', nuc: Number(o.nuc) || 0, sig: typeof o.sig === 'string' ? o.sig.slice(0, 600) : '', v: String(o.ver || '').slice(0, 80), ex: same ? item.ex : '' };
+  const about = { th: String(o.th || '').slice(0, 40), from: o.from === 'summary' ? 'summary' : 'text', nuc: Number(o.nuc) || 0, sig: typeof o.sig === 'string' ? o.sig.slice(0, 600) : '', v: String(o.ver || '').slice(0, 80), ...(Number(o.xv) ? { xv: Number(o.xv) } : {}), ex: same ? item.ex : '' };
   if (!about.th) return null;
   const { reading } = checkReading(o, about);      // a quote that can't be found in the text is dropped
   return reading ? { ...reading, ...(o.by === 'triage' ? { by: 'triage' } : {}) } : null;

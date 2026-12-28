@@ -53,3 +53,11 @@ test('a web page keeps what the bill adds and what it strikes', () => {
 test('a web page becomes plain lines', () => {
   assert.equal(htmlToText('<html><head><title>x</title></head><body><p>AN&nbsp;ACT</p><p>relating to <b>nuclear</b> energy.</p></body></html>'), 'AN ACT\n\nrelating to nuclear energy.');
 });
+
+test('in a very long bill, the ban being struck comes before pages of old law', () => {
+  const old = Array.from({ length: 400 }, (_, i) => `(${i}) "Zero emission facility" means a facility fueled by nuclear power that is interconnected with the regional transmission organization, and nuclear facility ${i} shall report its nuclear output, nuclear fuel costs and nuclear operating costs to the Agency.`);
+  const ban = '(c) {-No construction shall commence on any new nuclear power plant to be located within this State until the Director finds a demonstrable technology for the disposal of high level nuclear waste.-}';
+  const ex = excerpt([...old.slice(0, 300), ban, ...old.slice(300)].join('\n\n'), { maxChars: 5000 });
+  assert.match(ex, /No construction shall commence on any new nuclear power plant/);
+});
+

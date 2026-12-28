@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const TRIAGE_PACK = 45, READ_CHARS = 52000, READ_MAX = 9, TRIES = 3;
+const TRIAGE_PACK = 45, READ_CHARS = 52000, READ_MAX = 9, SHORT_CHARS = 20000, SHORT_MAX = 18, TRIES = 3;      // more to a batch when all there is of them is a summary
 const TOPICS = new Set(['moratorium', 'advanced', 'siting', 'utilities', 'standards', 'funding', 'workforce', 'studies', 'fuel', 'waste', 'plants', 'loads', 'fusion', 'safety', 'general']);
 const json = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const squash = s => String(s || '').toLowerCase().replace(/[\u2018\u2019\u201c\u201d'"`]/g, '').replace(/[\u2010-\u2015-]/g, ' ').replace(/[^a-z0-9$%.]+/g, ' ').trim();
@@ -36,7 +36,7 @@ export function checkReading(o, item) {
   const v = String(o.v || '').toLowerCase();
   if (!['nuclear', 'affects', 'no', 'unsure'].includes(v)) return { error: `"v" is ${JSON.stringify(o.v)}` };
   const c = ['high', 'medium', 'low'].includes(o.c) ? o.c : 'medium';
-  const base = { v, c, th: item.th, from: item.from, nuc: item.nuc || 0, ...(item.sig ? { sig: item.sig } : {}), ...(item.v ? { ver: item.v } : {}) };
+  const base = { v, c, th: item.th, from: item.from, nuc: item.nuc || 0, ...(item.sig ? { sig: item.sig } : {}), ...(item.v ? { ver: item.v } : {}), ...(item.xv ? { xv: item.xv } : {}) };
   if (v === 'no' || (v === 'unsure' && !o.s)) return { reading: base };
   const h = tidy(o.h, 110).replace(/\.$/, ''), s = outward(tidy(o.s, 520)), w = outward(tidy(o.w, 320));
   if (h.length < 8 || s.length < 20) return { error: '"h" or "s" is missing' };
@@ -64,7 +64,7 @@ function packs(ids, items) {
   let cur = [], size = 0;
   for (const id of ids) {
     const n = billBlock(items[id]).length;
-    if (cur.length && (size + n > READ_CHARS || cur.length >= READ_MAX)) { out.push(cur); cur = []; size = 0; }
+    if (cur.length && (size + n > READ_CHARS || (cur.length >= READ_MAX && (size + n > SHORT_CHARS || cur.length >= SHORT_MAX)))) { out.push(cur); cur = []; size = 0; }
     cur.push(id); size += n;
   }
   if (cur.length) out.push(cur);

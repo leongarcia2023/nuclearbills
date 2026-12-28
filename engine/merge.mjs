@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { CODES, STATES } from './states.mjs';
 import { todayUTC, readJson, writeJson, writeLines, daysBetween, addDays } from './util.mjs';
 import { diff, event, sortBills } from './bills.mjs';
-import { similarity } from './texts.mjs';
+import { similarity, LONG } from './texts.mjs';
 import { TOPICS } from './rules.mjs';
 import { writeQueue } from './queue.mjs';
 
@@ -36,7 +36,7 @@ export function tierOf(item, reading) {
   if (reading) {
     if (reading.v === 'nuclear') return 'core';
     if (reading.v === 'affects') return reading.e === 'neutral' && reading.i === 1 && reading.c === 'low' ? null : 'indirect';      // a shrug isn't worth a reader's time
-    if (reading.v === 'unsure') return item.p === 1 ? 'core' : null;
+    if (reading.v === 'unsure') return item.p === 1 && !['enacted', 'vetoed', 'failed', 'died'].includes(item.stage) ? 'core' : null;      // worth showing only while it can still turn out to matter
     return null;
   }
   return item.p === 1 ? 'core' : null;
@@ -45,7 +45,7 @@ export function tierOf(item, reading) {
 // Does the bill need reading (again)? A new version whose wording is nearly the same keeps the reading it has.
 export function needsReading(item, sig, reading) {
   if (!reading) return true;
-  if (reading.th === item.th) return false;
+  if (reading.th === item.th) return item.len > LONG && reading.v !== 'no' && (item.xv || 1) > (reading.xv || 1);      // the same text, but better passages from it
   if (reading.from === 'summary' && item.from === 'text') return reading.v !== 'no' || item.p <= 2;
   if (reading.from === 'text' && item.from === 'summary') return false;
   if (item.from === 'text' && reading.sig && sig && similarity(reading.sig, sig) >= 0.88 && (reading.nuc || 0) === (item.nuc || 0)) return false;

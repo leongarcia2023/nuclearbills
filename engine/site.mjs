@@ -35,9 +35,23 @@ export function coverage(status, bills, today) {
     else if (last && daysBetween(last, today) > 3) is = 'late';
     else if (!s.bills) is = 'soon';                                                 // checked every night, nothing filed yet
     const why = is !== 'off' ? '' : s.waiting ? 'key' : /\b(403|401|refused|forbidden)\b/i.test(s.note || '') ? 'blocked' : 'down';
-    out[st] = { is, ...(why ? { why } : {}), ...(s.via ? { via: s.via } : {}), ...(s.part ? { part: true } : {}), ...(s.lent ? { lent: true } : {}), ...(last ? { last } : {}), bills: s.bills || 0, sessions: open.length ? sessions : sessions.slice(0, 2), ...(next ? { opens: next.start } : {}), tracked: bills.filter(b => b.st === st).length };
+    out[st] = { is, ...(why ? { why } : {}), ...(s.via ? { via: s.via } : {}), ...(s.part ? { part: true } : {}), ...(s.lent ? { lent: true } : {}), ...(last ? { last } : {}), bills: s.bills || 0, sessions: open.length ? sessions : sessions.slice(0, 2), ...(next ? { opens: next.start } : {}), ...(s.past ? { past: Object.entries(s.past).map(([key, x]) => ({ key, name: x.name, years: span(x), bills: x.bills, ...(x.special ? { special: true } : {}) })) } : {}), tracked: bills.filter(b => b.st === st).length };
   }
   return out;
+}
+
+// A bill whose session is over says so, with the years it sat. Whatever hadn't passed by then has died.
+const span = s => { const a = s.start.slice(0, 4), b = s.end.slice(0, 4); return s.years || `${a}${b > a ? `-${b.slice(2)}` : ''}${s.special ? ' special' : ''}`; };
+export function aged(b, status, today) {
+  const s = status[b.st]?.past?.[b.ses] || (status[b.st]?.sessions || []).find(x => x.key === b.ses);
+  if (s && !(s.end && s.end < today)) return b;
+  return { ...b, old: true, yrs: s ? span(s) : b.ses.slice(0, 4), ...(['prefiled', 'introduced', 'passed_one'].includes(b.stage) ? { stage: 'died' } : {}) };
+}
+
+// A bill carried into its legislature's second year is listed in both. The later record has the whole story.
+export function once(bills) {
+  const at = new Map(bills.map(b => [`${b.st} ${b.num} ${b.ses}`, b]));
+  return bills.filter(b => { const next = /^\d{4}$/.test(b.ses) && at.get(`${b.st} ${b.num} ${Number(b.ses) + 1}`); return !next || next.title.toLowerCase() !== b.title.toLowerCase(); });
 }
 
 // What the page needs of a bill, and no more.
@@ -93,7 +107,7 @@ export function build({ out = '_site', data = load(), today = todayUTC(), now = 
   let html = fs.readFileSync(file, 'utf8').replaceAll(' %WORKER%', WORKER ? ` ${WORKER}` : '').replaceAll('%API%', WORKER).replaceAll('%REPO%', REPO);
   html = html.replace(/(assets\/[\w.-]+\.(?:css|js))\b/g, f => `${f}?v=${sha(fs.readFileSync(path.join(out, f)), 8)}`).replace(/<!--(?!\[)[\s\S]*?-->\s*/g, '');
   fs.writeFileSync(file, html);
-  const bills = data.bills.filter(b => !b.gone);
+  const bills = once(data.bills.filter(b => !b.gone)).map(b => aged(b, data.status, today));
   const changes = data.changes.filter(e => e.on >= addDays(today, -45));
   const newest = CODES.map(c => data.status[c]?.tried || '').sort().pop() || new Date(now).toISOString();
   const read = Object.values(data.readings).filter(r => r.by !== 'triage').length;

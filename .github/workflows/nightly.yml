@@ -17,6 +17,9 @@ on:
       text_min:
         description: 'Minutes for downloading texts'
         default: '90'
+      queries:
+        description: 'LegiScan queries each state may spend (blank for the usual few)'
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -67,6 +70,7 @@ jobs:
           AR_FTP_USER: ${{ secrets.AR_FTP_USER }}
           AR_FTP_PASSWORD: ${{ secrets.AR_FTP_PASSWORD }}
           LEGISCAN_API_KEY: ${{ secrets.LEGISCAN_API_KEY }}
+          NB_QUERIES: ${{ inputs.queries }}
         run: |
           docker pull -q openstates/scrapers${{ matrix.st == 'CA' && '-california' || '' }}:latest
           node engine/scrape.mjs ${{ matrix.st }}

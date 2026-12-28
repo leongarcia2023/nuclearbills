@@ -139,7 +139,15 @@ export function cleanLines(t) {
 const STRONG = /\b(nuclear|reactors?|uranium|fission\w*|fusion (energy|power|machines?|devices?)|radioactive|radiological|spent fuel|SMRs?|micro-?reactors?|HALEU|thorium|decommission\w*|isotopes?)\b/gi;
 const ENERGY = /\b(clean energy|zero[- ](carbon|emissions?)|carbon[- ]free|renewable|portfolio standard|baseload|dispatchable|firm (power|capacity|resources?)|resource adequacy|capacity|integrated resource|data cent(er|re)s?|large (electric )?loads?|co-?locat\w*|behind[- ]the[- ]meter|interconnection|transmission|generators?|generat(ing|ion) (facility|facilities|unit|units|resource|resources|stations?)|power plants?|electric (utility|utilities|generation|company|companies)|public utilit\w*|cost recovery|rate ?payers?|siting|certificate of (public )?(convenience|need)|emissions?|greenhouse|electricity)\b/gi;
 const DEFINITION = /["\u201c'\u2018][^"\u201d'\u2019]{2,80}["\u201d'\u2019]\s+(means|includes|shall mean)\b/i;
-const score = p => (p.match(STRONG) || []).length * 6 + (p.match(ENERGY) || []).length * 2 + (DEFINITION.test(p) && (p.match(ENERGY) || p.match(STRONG)) ? 5 : 0);
+// A ban on new reactors, or the words of one being lifted.
+const BAN = /\b(moratorium|no (?:construction|certificate|permit|license|person|new|electric|utility|site)\b[^.]{0,200}\bnuclear|nuclear[^.]{0,240}\b(?:shall not|may not|until|prohibited)\b|demonstrable technology|disposal of high[- ]level)/i;
+const nuclearIn = s => (s.match(STRONG) || []).length;
+// In a thousand-page bill, pages of old law mention nuclear more often than the one paragraph being changed. So what
+// is added or struck counts for more than what is only reprinted, and a ban for more than a definition.
+const changed = p => Math.min(3, [...p.matchAll(/\{\+([\s\S]*?)(?:\+\}|$)|\{-([\s\S]*?)(?:-\}|$)/g)].filter(m => nuclearIn(m[1] || m[2] || '')).length);
+const score = p => nuclearIn(p) * 6 + (p.match(ENERGY) || []).length * 2 + (DEFINITION.test(p) && (p.match(ENERGY) || nuclearIn(p)) ? 5 : 0) + changed(p) * 30 + (nuclearIn(p) && BAN.test(p) ? 40 : 0);
+// How passages are picked. Raise it when that changes, and long bills already read are cut and read again (LONG).
+export const EXCERPT_V = 2, LONG = 60000;
 
 // The passages worth a reader's tokens: the opening (title and enacting clause), then the paragraphs that most
 // concern nuclear and power, with their neighbors for context, in the bill's own order.
