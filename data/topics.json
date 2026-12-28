@@ -1,0 +1,66 @@
+[
+ {
+  "id": "moratorium",
+  "label": "Moratoria and bans"
+ },
+ {
+  "id": "advanced",
+  "label": "Advanced reactors and SMRs"
+ },
+ {
+  "id": "siting",
+  "label": "Siting and licensing"
+ },
+ {
+  "id": "utilities",
+  "label": "Utilities and cost recovery"
+ },
+ {
+  "id": "standards",
+  "label": "Energy standards and definitions"
+ },
+ {
+  "id": "funding",
+  "label": "Incentives and funding"
+ },
+ {
+  "id": "workforce",
+  "label": "Workforce and education"
+ },
+ {
+  "id": "studies",
+  "label": "Studies and task forces"
+ },
+ {
+  "id": "fuel",
+  "label": "Fuel and uranium"
+ },
+ {
+  "id": "waste",
+  "label": "Waste and decommissioning"
+ },
+ {
+  "id": "plants",
+  "label": "Existing plants"
+ },
+ {
+  "id": "loads",
+  "label": "Data centers and large loads"
+ },
+ {
+  "id": "fusion",
+  "label": "Fusion"
+ },
+ {
+  "id": "safety",
+  "label": "Safety and emergency planning"
+ },
+ {
+  "id": "resolution",
+  "label": "Resolutions"
+ },
+ {
+  "id": "general",
+  "label": "Nuclear energy, general"
+ }
+]
