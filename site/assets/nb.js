@@ -447,6 +447,7 @@
       sp.length ? h('p', null, h('span', { class: 'k', text: sp.length + extra === 1 ? 'Sponsor: ' : 'Sponsors: ' }), joinAnd(extra > 0 ? [...sp, `${extra} more`] : sp)) : null,
       b.committee ? h('p', null, h('span', { class: 'k', text: 'Committee: ' }), b.committee) : null,
       others('Nearly the same bill in this legislature: ', b.twins),
+      others('Different changes to the same law: ', b.kin),
       others('Shares wording with bills in other states: ', b.like),
       (b.acts || []).length ? h('ol', { class: 'history' }, ...b.acts.map(x => h('li', null, h('time', { datetime: x.d, text: fmtDay(x.d, '') }), h('span', { text: x.a })))) : null,
       h('p', { class: 'k', style: 'font-size:15px', text: r ? `Read by Claude on ${fmtDay(r.at, '')}${r.from === 'summary' ? ', from the official summary only' : ', from the bill’s text'}${r.c === 'low' ? '. It wasn’t sure about this one' : ''}. It can misread a bill, so check the text.` : 'Claude hasn’t read this one yet. It will by tomorrow morning.' }),

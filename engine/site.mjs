@@ -58,8 +58,8 @@ export function once(bills) {
 
 // What the page needs of a bill, and no more.
 export function slim(b) {
-  const { sig, nuc, src, ls, gone, ver, twins, like, ...x } = b;
-  return { ...x, acts: (b.acts || []).slice(0, 10), ...(ver?.n ? { ver: ver.n } : {}), ...(twins?.length ? { twins: twins.slice(0, 6) } : {}), ...(like?.length ? { like: like.slice(0, 8) } : {}) };
+  const { sig, nuc, src, ls, gone, ver, twins, kin, like, ...x } = b;
+  return { ...x, acts: (b.acts || []).slice(0, 10), ...(ver?.n ? { ver: ver.n } : {}), ...(twins?.length ? { twins: twins.slice(0, 6) } : {}), ...(kin?.length ? { kin: kin.slice(0, 6) } : {}), ...(like?.length ? { like: like.slice(0, 8) } : {}) };
 }
 
 export function csv(bills) {

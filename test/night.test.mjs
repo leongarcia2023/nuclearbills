@@ -145,7 +145,7 @@ test('a state that fails keeps its bills, and one that shrinks is not trusted bl
 test('companion bills and copies in other states find each other', () => {
   const text = i => `${'The commission shall approve the construction of an advanced nuclear reactor upon a finding of public convenience and necessity and shall allow recovery of prudently incurred costs during construction '.repeat(3)} section ${i}`;
   return import('../engine/texts.mjs').then(({ signature }) => {
-    const mk = (id, st, t) => ({ id, st, ses: '2027', sig: signature(t) });
+    const mk = (id, st, t) => ({ id, st, ses: '2027', title: 'Advanced reactor certificates', sig: signature(t) });
     const bills = [mk('tx-2027-hb1', 'TX', text(1)), mk('tx-2027-sb1', 'TX', text(1)), mk('ut-2027-hb5', 'UT', text(2)), mk('va-2027-sb9', 'VA', 'Barbers shall be licensed by the board and shall pay an annual fee set by rule after a hearing. '.repeat(6))];
     linkTwins(bills);
     assert.deepEqual(bills[0].twins, ['tx-2027-sb1']);
@@ -224,6 +224,24 @@ test('an older pass that finishes late does not replace a newer good one', () =>
   const states = { NY: { at: early, ok: false }, NJ: { at: early, ok: true }, PA: { at: early, ok: true }, ME: { at: early, ok: false }, MD: { at: early, ok: true } };
   assert.deepEqual(Object.keys(newest(states, status)), ['NJ', 'PA', 'MD']);     // PA's later pass failed, so this one counts
   assert.deepEqual(Object.keys(newest({ NY: { at: early, ok: true } }, status)), []);
+});
+
+test('two bills that only reprint the same section of law are not called the same bill', async () => {
+  const { signature } = await import('../engine/texts.mjs');
+  const law = Array.from({ length: 90 }, (_, i) => `(${i}) Each utility shall petition the commission for approval of rider ${'abcdefghijklmnopqrstuvwxyz'[i % 26]}${'abcdefghijklmnopqrstuvwxyz'[(i * 7) % 26]}x and shall recover the costs of ${['wind', 'solar', 'storage', 'grid', 'fuel'][i % 5]} project number ${i} from its customers.`).join(' ');
+  const mk = (id, title, h, change, more = {}) => ({ id, st: 'VA', ses: '2027', title, intro: '2027-01-13', sig: signature(`${law} ${change}`), read: { h, q: change }, ...more });
+  const uprate = 'A large customer may contract for the added output of a reactor uprate.', delay = 'Every deadline for the retirement of a fossil plant is delayed by twenty years.', money = 'Item 7. For the nuclear service center, two million dollars.';
+  const bills = [
+    mk('va-2027-hb1', 'Electric utilities; portfolio standard program', 'Lets large customers buy power from reactor uprates', uprate),
+    mk('va-2027-sb1', 'Electric utilities; portfolio standard program', 'Lets big customers buy the power of reactor uprates', uprate),
+    mk('va-2027-sb2', 'Air Pollution Control Board regulations', 'Delays fossil plant retirement by twenty years', delay),
+    mk('va-2027-hb3', 'Budget Bill; making appropriations for the support of government', 'Funds the nuclear service center', money),
+    mk('va-2027-hb4', 'Budget Bill; making appropriations for the support of government', 'Funds the nuclear service center', money, { intro: '2028-01-12' }),
+  ];
+  linkTwins(bills);
+  assert.deepEqual([bills[0].twins, bills[1].twins, bills[2].twins], [['va-2027-sb1'], ['va-2027-hb1'], undefined]);
+  assert.ok(bills[0].kin.includes('va-2027-sb2') && bills[2].kin.includes('va-2027-hb1'), 'but it says that they change the same law');
+  assert.ok(![...(bills[3].twins || []), ...(bills[3].kin || [])].includes('va-2027-hb4'), "two years' budgets are neither");
 });
 
 test('a borrowed bill is found in another state though most of it was rewritten, the closest first', async () => {

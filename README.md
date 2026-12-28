@@ -16,7 +16,7 @@ Times are UTC.
 
 Nothing here calls the Claude API, and there is no API key. A bill is read once, and again only when its text really changes. Of a very long one, Claude reads the passages that matter most (`excerpt` in `engine/texts.mjs`): a limit on new reactors being lifted or added, then what the law does about nuclear, then what it does to the power business around it. Of a state budget it reads only the lines that name nuclear, and who gets the money.
 
-Bills that share wording with one in another state are linked to it (`linkTwins` in `engine/merge.mjs`). That compares whole texts, so a page or two borrowed inside a long bill can still go unseen.
+Bills that share wording with one in another state are linked to it (`linkTwins` in `engine/merge.mjs`). That compares whole texts, so a page or two borrowed inside a long bill can still go unseen. Within a state, two bills count as nearly the same only if two of three agree: their titles, their wording, and what Claude says they do. Otherwise they are shown as different changes to the same law.
 
 ## Sessions that are over
 

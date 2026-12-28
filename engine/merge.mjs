@@ -15,7 +15,7 @@ import { CODES, STATES } from './states.mjs';
 import { todayUTC, readJson, writeJson, writeLines, daysBetween, addDays } from './util.mjs';
 import { diff, event, sortBills } from './bills.mjs';
 import { similarity, LONG } from './texts.mjs';
-import { TOPICS, route } from './rules.mjs';
+import { TOPICS, route, titledBudget } from './rules.mjs';
 import { reread, writeQueue, LAWS } from './queue.mjs';
 
 export const KEEP_DAYS = 45;          // changes kept on the page
@@ -65,7 +65,7 @@ const waiting = (item, b) => item && { ...item, ...(item.again ? { to: 'read' } 
 // the record from the site stays, and only what has happened since is added.
 const RANK = { prefiled: 0, introduced: 1, passed_one: 2, passed_both: 3, enacted: 4, vetoed: 4, failed: 4, died: 4 };
 export function settle(p, b) {
-  const { tier, seen, read, twins, like, gone, ...old } = p;
+  const { tier, seen, read, twins, kin, like, gone, ...old } = p;
   return { ...old, ...(RANK[b.stage] > RANK[p.stage] ? { stage: b.stage } : {}), ...(b.last?.d > (p.last?.d || '') ? { last: b.last, acts: [{ ...b.last, ls: true }, ...(p.acts || [])].slice(0, 14) } : {}), ...(b.hear ? { hear: b.hear } : {}) };
 }
 
@@ -156,7 +156,21 @@ export function addPast({ states, prev, today }) {
 
 const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
-// Near-copies. In the same state it's a companion bill in the other chamber. In another state it's language on the move,
+// Two bills in one legislature that share most of their wording can be the same bill, as a companion in the other chamber
+// is. Or they reprint the same long section of law, each with a change of its own: Virginia's HB 1175 and HB 503 share 94%
+// of their words and have nothing to do with each other, and HB 369 and HB 565 even have the same title. So two of three
+// have to agree: the titles, the wording, and what Claude says they do. In December 2026 that sorted all 148 pairs rightly
+// but one, two years' budgets, which are never the same bill.
+const PLAIN = /^(the|and|for|relating|act|bill|concerning|certain|provides?|provisions|with|that|other|state)$/;
+const plainWords = s => new Set((String(s || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(w => !PLAIN.test(w)));
+function alike(a, b) {
+  const x = plainWords(a), y = plainWords(b), n = [...x].filter(w => y.has(w)).length;
+  return n ? n / (x.size + y.size - n) : 0;
+}
+const sameBill = (a, b, s) => [alike(a.title, b.title) >= 0.6, s >= 0.85, alike(a.read?.h, b.read?.h) >= 0.4 || alike(a.read?.q, b.read?.q) >= 0.7].filter(Boolean).length > 1;
+const yearOf = b => (b.intro || b.last?.d || '').slice(0, 4);
+
+// Near-copies: the same bill (twins), a change to the same law (kin). In another state it's language on the move,
 // model legislation or one legislature borrowing another's law, which is worth knowing early. A borrowed bill gets
 // rewritten on the way, so it takes far less to count: New York's A 10027 shares 19% of its wording with Texas's HB 14 and
 // has every definition in it. Of all the pairs read by December 2026, the seven above 10% each shared whole sentences.
@@ -164,14 +178,17 @@ const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== 
 const TWIN = 0.72, LIKE = 0.1;
 export function linkTwins(bills) {
   const withSig = bills.filter(b => b.sig), like = new Map();
-  for (const b of bills) { delete b.twins; delete b.like; }
+  for (const b of bills) { delete b.twins; delete b.kin; delete b.like; }
   const add = (a, b, s) => like.set(a, [...(like.get(a) || []), { id: b.id, s }]);
   for (let i = 0; i < withSig.length; i++) {
     for (let j = i + 1; j < withSig.length; j++) {
       const a = withSig[i], b = withSig[j];
       if (a.st === b.st && a.ses !== b.ses) continue;
       const s = similarity(a.sig, b.sig);
-      if (a.st === b.st) { if (s >= TWIN) { (a.twins ||= []).push(b.id); (b.twins ||= []).push(a.id); } } else if (s >= LIKE) { add(a, b, s); add(b, a, s); }
+      if (a.st !== b.st) { if (s >= LIKE) { add(a, b, s); add(b, a, s); } continue; }
+      if (s < TWIN || (titledBudget(a.title) && yearOf(a) !== yearOf(b))) continue;
+      const kind = sameBill(a, b, s) ? 'twins' : 'kin';
+      (a[kind] ||= []).push(b.id); (b[kind] ||= []).push(a.id);
     }
   }
   for (const [b, found] of like) b.like = found.sort((x, y) => y.s - x.s).map(x => x.id);
