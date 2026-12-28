@@ -868,6 +868,21 @@
     "end": "2025-05-07",
     "years": "2025",
     "bills": 1928
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-05-01",
+    "years": "2026",
+    "bills": 279
+   },
+   "2026s1": {
+    "name": "2026 1st Special Session",
+    "start": "2026-01-01",
+    "end": "2026-05-06",
+    "years": "2026 special",
+    "bills": 2,
+    "special": true
    }
   }
  },
@@ -972,6 +987,13 @@
     "end": "2025-05-06",
     "years": "2025",
     "bills": 1489
+   },
+   "2026": {
+    "name": "2026 Regular Session",
+    "start": "2026-01-01",
+    "end": "2026-03-12",
+    "years": "2026",
+    "bills": 935
    }
   }
  },
