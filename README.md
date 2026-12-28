@@ -29,7 +29,7 @@ Nothing here calls the Claude API, and there is no API key. A bill is read once,
 
 ## States that need help
 
-Four legislatures give out their bills only with a key (New York, Indiana, DC, Arkansas), and Illinois turns away automated visits. A free [LegiScan](https://legiscan.com/legiscan) key covers all five, and stands in for any other state on a night its site doesn't answer (`engine/legiscan.mjs`). Add it as a repository secret named `LEGISCAN_API_KEY`. Without it those states show as "not checked yet".
+Four legislatures give out their bills only with a key (New York, Indiana, DC, Arkansas), and Illinois turns away automated visits. A free [LegiScan](https://legiscan.com/legiscan) key covers all five. It also fills in for the others: everything on a night a site doesn't answer, the rest of the list when a scraper runs out of time, and a regular session once it is over (`engine/legiscan.mjs`, and `complete` in `engine/scrape.mjs`). Add it as a repository secret named `LEGISCAN_API_KEY`. Without it those states show as "not checked yet".
 
 Virginia and California don't allow their texts to be downloaded, so their bills are first judged from the legislature's own summary, and LegiScan lends the texts of the ones that matter (`borrowTexts`).
 

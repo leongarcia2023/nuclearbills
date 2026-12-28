@@ -65,7 +65,7 @@ export function lastSessions(raw, s) {
 
 const readDir = (dir, prefix) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(f => f.startsWith(prefix) && f.endsWith('.json')).map(f => readJson(path.join(dir, f))).filter(Boolean);
 
-export async function pass(ST, { today = todayUTC(), work = path.resolve('work', ST), log = console.log, scraped = process.env.NB_SCRAPED || '', fetcher = fetchText, pauseMs = 20000, borrow = process.env.LEGISCAN_API_KEY ? { key: process.env.LEGISCAN_API_KEY } : null, sessions: only = process.env.NB_SESSIONS ? process.env.NB_SESSIONS.split(',') : null } = {}) {
+export async function pass(ST, { today = todayUTC(), work = path.resolve('work', ST), log = console.log, scraped = process.env.NB_SCRAPED || '', fetcher = fetchText, pauseMs = 20000, borrow = process.env.LEGISCAN_API_KEY ? { key: process.env.LEGISCAN_API_KEY } : null, leave = false, sessions: only = process.env.NB_SESSIONS ? process.env.NB_SESSIONS.split(',') : null } = {}) {
   const st = ST.toLowerCase(), t0 = Date.now();
   fs.mkdirSync(work, { recursive: true }); fs.mkdirSync('cache', { recursive: true });
   const cache = { seen: {}, hits: {}, fail: {}, ...(readJson(path.join('cache', `${ST}.json`)) || {}) };
@@ -86,7 +86,10 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
   }
   const extra = aheadSession(ST), ahead = extra && !list.some(s => s.identifier === extra.identifier) ? extra : null;
   if (ahead && !scraped) list = [...list, ahead];
-  const chosen = only ? list.filter(s => only.includes(s.identifier)).map(toSession) : currentSessions(list, today);
+  // The newest session first: it is the one that moves, and a long list of last year's bills mustn't use up its time.
+  // With leave, a regular session that has ended isn't scraped at all. LegiScan lists it in one query (complete, below).
+  const chosen = (only ? list.filter(s => only.includes(s.identifier)).map(toSession) : currentSessions(list, today)).sort((a, b) => (a.start < b.start ? 1 : -1));
+  const left = s => leave && !s.special && s.end && s.end < today;
   log(`${ST}: sessions ${chosen.map(s => s.ident).join(', ') || 'none current'}`);
   if (!chosen.length) return { ...result, ok: true, note: 'between sessions' };
 
@@ -94,6 +97,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
   const env = (NEEDS[ST] || []).flatMap(k => ['-e', k]);
   let records = [];
   for (const s of chosen) {
+    if (left(s)) { result.sessions.push({ ...s, bills: 0, ok: true, left: true, note: 'over' }); continue; }
     let dir, r = { code: 0, out: '', timedOut: false };
     const started = Date.now();
     if (scraped) dir = path.join(scraped, s.key);
@@ -124,7 +128,8 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     }
   }
   records = settleDrafts(records);
-  result.total = records.length;
+  result.sessions.sort((a, b) => (a.start < b.start ? -1 : 1));
+  result.total = records.length; result.ids = records.map(r => r.id);
   result.ok = result.sessions.every(s => s.ok) && (records.length > 0 || result.sessions.every(s => /^((not open|no bills) yet|over)$/.test(s.note || '')));
   if (!result.ok) result.note = result.sessions.filter(s => !s.ok).map(s => `${s.ident}: ${s.note}`).join('; ');
 
@@ -214,7 +219,8 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     result.bills.push({ ...rec, sig: hit.sig || undefined, nuc: hit.nuc || undefined, src: hit.from });
     result.queue.push({ id: r.id, to: hit.to, p: hit.p, why: hit.why, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len });
   }
-  for (const k of ['seen', 'hits', 'fail']) for (const id of Object.keys(cache[k])) if (!live.has(id) && result.ok) delete cache[k][id];
+  const over = new Set(result.sessions.filter(s => s.left).map(s => s.key));      // LegiScan's list of these still uses the texts already scanned
+  for (const k of ['seen', 'hits', 'fail']) for (const id of Object.keys(cache[k])) if (!live.has(id) && result.ok && !over.has(id.split('-')[1])) delete cache[k][id];
   writeJson(path.join('cache', `${ST}.json`), cache);
   result.minutes = Math.round((Date.now() - t0) / MIN);
   log(`${ST}: ${records.length} bills, ${result.texts.read} texts scanned (${result.texts.failed} failed, ${result.texts.left} left), ${result.bills.length} caught by the rules, ${hearings.size} bills with hearings ahead, ${result.minutes} min`);
@@ -242,6 +248,33 @@ export function hearingsOf(events, today) {
   return out;
 }
 
+// What the state's own site didn't give tonight, from LegiScan: everything if it couldn't be reached, the rest if the
+// scraper ran out of time or was cut off, and any regular session that is over. r is null for a state that has no
+// other way in.
+export async function complete(ST, r, { key, today = todayUTC(), status = readJson('data/status.json', {}), log = console.log, ...how }) {
+  const none = !(r?.ok || r?.total), gaps = none ? null : r.sessions.filter(s => s.left || !s.ok).map(s => s.key);
+  if (gaps && !gaps.length) return r;
+  const listed = r ? (r.sessions.length ? r.sessions : status[ST]?.sessions || []).filter(s => !s.special && s.start && s.end) : [];
+  const next = listed.filter(s => s.end >= today).sort((a, b) => (a.start < b.start ? 1 : -1))[0], year = today.slice(0, 4);
+  const set = LEGISCAN[ST] || { nightly: SPARE, start: next?.start || `${year}-01-01`, end: next?.end || `${year}-12-31` };
+  const own = { ...set, dates: { ...Object.fromEntries(listed.map(s => [s.key, { start: s.start, end: s.end }])), ...set.dates } };
+  let ls;
+  try { ls = await viaLegiscan(ST, { key, own, only: gaps, today, log, ...how }); } catch (e) {
+    if (!r) throw e;
+    log(`${ST}: LegiScan couldn't help: ${tidy(e.message).slice(0, 160)}`); return r;
+  }
+  if (none) return r ? { ...ls, standIn: true, note: `LegiScan stood in: ${r.note}`.slice(0, 300) } : ls;
+  const had = new Set(r.ids), more = new Set(ls.ids.filter(id => !had.has(id)));
+  const sessions = r.sessions.map(({ left, ...s }) => {
+    if (!gaps.includes(s.key)) return s;
+    const got = ls.sessions.find(x => x.key === s.key && !x.special && x.note !== 'over'), { note, ...rest } = s;
+    return got?.bills ? { ...rest, ok: true, bills: Math.max(s.bills, got.bills) } : s;
+  });
+  const ok = sessions.every(s => s.ok);
+  return { ...r, ok, sessions, total: r.total + more.size, bills: [...r.bills, ...ls.bills.filter(b => more.has(b.id))], queue: [...r.queue, ...ls.queue.filter(q => more.has(q.id))],
+    note: r.note ? `${ok ? `LegiScan filled in ${more.size}` : 'incomplete'}: ${r.note}`.slice(0, 300) : '', ...(more.size ? { filled: gaps } : {}), texts: { ...r.texts, read: r.texts.read + ls.texts.read, left: r.texts.left + ls.texts.left } };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const ST = String(process.argv[2] || '').toUpperCase();
   if (!CODES.includes(ST)) { console.error('Which state? node engine/scrape.mjs TX'); process.exit(2); }
@@ -249,16 +282,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const key = process.env.LEGISCAN_API_KEY;
   const nobody = (NEEDS[ST] || []).some(k => !process.env[k]) || REFUSES.includes(ST);      // no way in but LegiScan
   try {
-    r = nobody && key && LEGISCAN[ST] ? null : await pass(ST);
-    if (key && !(r?.ok || r?.total)) {      // the site can't be reached tonight, so LegiScan stands in
-      const known = (readJson('data/status.json', {})[ST]?.sessions || []).filter(s => !s.special && s.end >= todayUTC()).sort((a, b) => (a.start < b.start ? 1 : -1))[0];
-      const why = r?.note, year = todayUTC().slice(0, 4);
-      try {
-        r = await viaLegiscan(ST, { key, own: LEGISCAN[ST] || { nightly: SPARE, start: known?.start || `${year}-01-01`, end: known?.end || `${year}-12-31` } });
-        if (!LEGISCAN[ST]) Object.assign(r, { standIn: true, note: `LegiScan stood in: ${why}`.slice(0, 300) });
-      } catch (e) { if (!r) throw e; console.log(`${ST}: LegiScan couldn't stand in: ${tidy(e.message).slice(0, 160)}`); }
-    }
+    r = nobody && key && LEGISCAN[ST] ? null : await pass(ST, { leave: Boolean(key) });
+    if (key) r = await complete(ST, r, { key });
   } catch (e) { console.error(e); r = { st: ST, at: new Date().toISOString(), ok: false, note: `crashed: ${tidy(e.message).slice(0, 200)}`, sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } }; }
+  delete r.ids;
   writeJson(path.join('out', `${ST}.json`), r);
   console.log(`${ST}: ${r.ok ? 'ok' : 'NOT OK'} ${r.note || ''}`);
 }

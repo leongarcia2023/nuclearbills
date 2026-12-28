@@ -35,14 +35,14 @@ export function coverage(status, bills, today) {
     else if (last && daysBetween(last, today) > 3) is = 'late';
     else if (!s.bills) is = 'soon';                                                 // checked every night, nothing filed yet
     const why = is !== 'off' ? '' : s.waiting ? 'key' : /\b(403|401|refused|forbidden)\b/i.test(s.note || '') ? 'blocked' : 'down';
-    out[st] = { is, ...(why ? { why } : {}), ...(s.via ? { via: s.via } : {}), ...(s.lent ? { lent: true } : {}), ...(last ? { last } : {}), bills: s.bills || 0, sessions: open.length ? sessions : sessions.slice(0, 2), ...(next ? { opens: next.start } : {}), tracked: bills.filter(b => b.st === st).length };
+    out[st] = { is, ...(why ? { why } : {}), ...(s.via ? { via: s.via } : {}), ...(s.part ? { part: true } : {}), ...(s.lent ? { lent: true } : {}), ...(last ? { last } : {}), bills: s.bills || 0, sessions: open.length ? sessions : sessions.slice(0, 2), ...(next ? { opens: next.start } : {}), tracked: bills.filter(b => b.st === st).length };
   }
   return out;
 }
 
 // What the page needs of a bill, and no more.
 export function slim(b) {
-  const { sig, nuc, src, gone, ver, twins, like, ...x } = b;
+  const { sig, nuc, src, ls, gone, ver, twins, like, ...x } = b;
   return { ...x, acts: (b.acts || []).slice(0, 10), ...(ver?.n ? { ver: ver.n } : {}), ...(twins?.length ? { twins: twins.slice(0, 6) } : {}), ...(like?.length ? { like: like.slice(0, 8) } : {}) };
 }
 

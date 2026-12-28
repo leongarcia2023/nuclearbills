@@ -13,9 +13,11 @@ import { isNuclear, isResolution, route, scanText, topicsOf } from './rules.mjs'
 import { excerpt, signature, toText, unmark } from './texts.mjs';
 
 // Which states, how many queries each may spend a night, and when their next session runs. With LENDS that is 270 a night.
-// Any other state whose site is down for the night gets SPARE queries, enough for its list and what mentions nuclear.
+// Any other state whose site is down for the night, or didn't get through its list, gets SPARE queries: enough for the
+// list and what mentions nuclear. dates: a session whose real dates differ from the calendar years LegiScan gives. Illinois'
+// ends the day the next one is sworn in, and the last days in January are when it passes things.
 export const LEGISCAN = {
-  NY: { nightly: 60, start: '2027-01-06', end: '2028-12-31' }, IL: { nightly: 40, start: '2027-01-13', end: '2028-12-31' },
+  NY: { nightly: 60, start: '2027-01-06', end: '2028-12-31' }, IL: { nightly: 40, start: '2027-01-13', end: '2029-01-09', dates: { 2025: { start: '2025-01-08', end: '2027-01-12' } } },
   PA: { nightly: 30, start: '2027-01-05', end: '2028-11-30' }, IN: { nightly: 20, start: '2027-01-11', end: '2027-04-29' },
   AR: { nightly: 15, start: '2027-01-11', end: '2027-04-28' }, GA: { nightly: 15, start: '2027-01-11', end: '2028-04-04' },
   DC: { nightly: 10, start: '2027-01-02', end: '2028-12-31' },
@@ -57,14 +59,14 @@ export function client({ key, limit, get = fetch, gapMs = 250 }) {
 
 function sessionOf(s, own) {
   const y = n(s.year_start), special = n(s.special) === 1, name = tidy(s.session_title || s.session_name || s.name);
-  const mine = !special && own && own.start.startsWith(String(y));
+  const known = special ? null : own?.dates?.[y] || (own?.start.startsWith(String(y)) ? own : null);
   const ord = (/(\d+)(?:st|nd|rd|th)/i.exec(`${s.session_tag} ${name}`) || [])[1] || 1;
-  return { id: n(s.session_id), ident: String(s.session_id), key: special ? `${y}s${ord}` : String(y), name, start: mine ? own.start : `${y}-01-01`, end: mine ? own.end : `${n(s.year_end) || y}-12-31`, special };
+  return { id: n(s.session_id), ident: String(s.session_id), key: special ? `${y}s${ord}` : String(y), name, start: known?.start || `${y}-01-01`, end: known?.end || `${n(s.year_end) || y}-12-31`, special, known: Boolean(known?.end) };
 }
 
 const stageFrom = (status, session, today, over) => {
   const st = STATUS[n(status)] || 'introduced';
-  if (['introduced', 'passed_one', 'passed_both'].includes(st) && over) return 'died';
+  if (['introduced', 'passed_one'].includes(st) && over) return 'died';      // one that passed both can still be signed
   return st === 'introduced' && session.start > today ? 'prefiled' : st;
 };
 
@@ -73,7 +75,7 @@ export function fromList(ST, m, session, today, over) {
   const num = fmtNumber(localNumber(ST, m.number)), title = tidy(m.title), desc = tidy(m.description);
   const res = isResolution([], num);
   return {
-    id: billId(ST.toLowerCase(), session.key, num), st: ST, ses: session.key, num, title: title || desc, ...(desc && desc.toLowerCase() !== title.toLowerCase() ? { desc: desc.slice(0, 1200) } : {}), res: res || undefined,
+    id: billId(ST.toLowerCase(), session.key, num), ls: true, st: ST, ses: session.key, num, title: title || desc, ...(desc && desc.toLowerCase() !== title.toLowerCase() ? { desc: desc.slice(0, 1200) } : {}), res: res || undefined,
     intro: '', last: m.last_action && day(m.last_action_date) <= today ? { d: day(m.last_action_date), a: tidy(m.last_action) } : null, stage: stageFrom(m.status, session, today, over), acts: m.last_action && day(m.last_action_date) <= today ? [{ d: day(m.last_action_date), a: tidy(m.last_action) }] : [],
     sponsors: [], links: { page: m.url || '' }, topics: topicsOf({ title, desc, resolution: res }),
   };
@@ -94,7 +96,8 @@ export function fromBill(ST, b, session, today, over) {
   };
 }
 
-export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], today = todayUTC(), log = console.log, get, gapMs, cacheDir = 'cache', readings = readJson('data/readings.json', {}) } = {}) {
+// only: the keys of the sessions to cover, when the state's own site has given the rest.
+export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, today = todayUTC(), log = console.log, get, gapMs, cacheDir = 'cache', readings = readJson('data/readings.json', {}) } = {}) {
   const L = client({ key, limit: own.nightly, get, gapMs });
   const file = path.join(cacheDir, `${ST}.json`);
   const cache = { ls: {}, ...(readJson(file) || {}) };
@@ -103,12 +106,13 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], today = todayUT
   const wanted = [], live = new Set();
   for (const raw of list) {
     const session = sessionOf(raw, own);
-    const over = n(raw.sine_die) === 1 || session.end < today;
+    if (only && !only.includes(session.key)) continue;
+    const over = session.end < today || (n(raw.sine_die) === 1 && !session.known);
     const all = rows((await L.call('getMasterList', { id: session.id })).masterlist).filter(m => m.bill_id != null);
     result.sessions.push({ ident: session.ident, key: session.key, name: session.name, start: session.start, end: session.end, special: session.special, bills: all.length, ok: true, ...(all.length ? {} : { note: session.start > today ? 'not open yet' : 'no bills yet' }) });
     // adjourned some time ago (Indiana's 2026 session): nothing in it moves any more
     const moved = all.map(m => day(m.last_action_date)).filter(d => d && d <= today).sort().pop();
-    if (over && daysBetween(n(raw.sine_die) === 1 && moved ? moved : session.end, today) > 45) { result.sessions.at(-1).note = 'over'; continue; }
+    if (over && daysBetween(!session.known && n(raw.sine_die) === 1 && moved ? moved : session.end, today) > 45) { result.sessions.at(-1).note = 'over'; continue; }
     result.total += all.length;
     if (!all.length) continue;
     // whose text mentions it
@@ -121,14 +125,15 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], today = todayUT
     for (const m of all) {
       const rec = fromList(ST, m, session, today, over);
       live.add(rec.id);
-      const named = isNuclear(rec.title, rec.desc);
-      const way = named ? { to: 'read', p: 1, why: 'its title or summary names nuclear' } : hits.has(n(m.bill_id)) ? { to: 'read', p: 2, why: 'its text mentions nuclear' } : route({ title: rec.title, desc: rec.desc }) || (hits.has(-n(m.bill_id)) ? { to: 'triage', p: 4, why: 'its text is about electric power' } : null);
+      const desc = tidy(m.description), named = isNuclear(rec.title, desc);      // all of it: Illinois' summaries run long
+      const way = named ? { to: 'read', p: 1, why: 'its title or summary names nuclear' } : hits.has(n(m.bill_id)) ? { to: 'read', p: 2, why: 'its text mentions nuclear' } : route({ title: rec.title, desc }) || (hits.has(-n(m.bill_id)) ? { to: 'triage', p: 4, why: 'its text is about electric power' } : null);
       if (way) wanted.push({ m, rec, way, session, over, matters: way.p <= 2 || ['nuclear', 'affects', 'unsure'].includes(readings[rec.id]?.v) });
     }
   }
-  if (own.start > today && !result.sessions.some(s => !s.special && s.key === own.start.slice(0, 4))) result.sessions.push({ ident: '', key: own.start.slice(0, 4), name: `${own.start.slice(0, 4)} session`, start: own.start, end: own.end, bills: 0, ok: true, note: 'not open yet' });
+  if (!only && own.start > today && !result.sessions.some(s => !s.special && s.key === own.start.slice(0, 4))) result.sessions.push({ ident: '', key: own.start.slice(0, 4), name: `${own.start.slice(0, 4)} session`, start: own.start, end: own.end, bills: 0, ok: true, note: 'not open yet' });
   // the full record and text, for the ones that matter, likeliest first, until the night's queries run out
-  wanted.sort((a, b) => a.way.p - b.way.p || (String(a.m.last_action_date) < String(b.m.last_action_date) ? 1 : -1));
+  const dead = w => Number(['died', 'failed', 'vetoed'].includes(w.rec.stage));
+  wanted.sort((a, b) => dead(a) - dead(b) || a.way.p - b.way.p || (String(a.m.last_action_date) < String(b.m.last_action_date) ? 1 : -1));
   let spent = false;
   for (const w of wanted) {
     const id = w.rec.id;
@@ -151,7 +156,7 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], today = todayUT
     }
     if (w.matters && c?.hash !== w.m.change_hash) result.texts.left++;
     const rec = c?.rec ? { ...c.rec, stage: w.rec.stage, ...(w.rec.last && (!c.rec.last || w.rec.last.d > c.rec.last.d) ? { last: w.rec.last } : {}) } : w.rec;
-    const full = `${rec.title}. ${rec.desc || ''}`, s = c?.hit || cache.hits?.[id] ? null : scanText(full);
+    const full = `${rec.title}. ${tidy(w.m.description) || rec.desc || ''}`, s = c?.hit || cache.hits?.[id] ? null : scanText(full);
     const hit = c?.hit || cache.hits?.[id] || { nuc: s.nuc, snips: s.snips, ex: excerpt(full, { maxChars: 7000 }), th: sha(full), sig: '', len: full.length, from: 'summary', v: '' };
     if (rec.hear && rec.hear.at.slice(0, 10) < today) delete rec.hear;
     result.bills.push({ ...rec, ...(hit.sig ? { sig: hit.sig } : {}), nuc: hit.nuc || undefined, src: hit.from });
@@ -159,7 +164,7 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], today = todayUT
   }
   for (const id of Object.keys(cache.ls)) if (/^[a-z]{2}-/.test(id) && !live.has(id)) delete cache.ls[id];
   writeJson(file, cache);
-  result.ok = true; result.queries = L.used();
+  result.ok = true; result.queries = L.used(); result.ids = [...live];
   log(`${ST}: ${result.total} bills by way of LegiScan, ${result.bills.length} caught, ${result.texts.read} texts, ${L.used()} queries`);
   return result;
 }

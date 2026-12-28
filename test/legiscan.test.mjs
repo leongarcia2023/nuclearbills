@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { merge } from '../engine/merge.mjs';
 import { viaLegiscan, borrowTexts, LEGISCAN, LENDS, SPARE } from '../engine/legiscan.mjs';
+import { complete } from '../engine/scrape.mjs';
+import { diff } from '../engine/bills.mjs';
 
 const TEXT = `<html><body><p>AN ACT to amend the public authorities law, in relation to advanced nuclear reactors.</p><p>The power authority may own and operate a nuclear reactor of up to 1,000 megawatts and may contract for nuclear fuel.</p>${'<p>The authority shall report each year to the governor on its progress.</p>'.repeat(5)}</body></html>`;
 
@@ -117,4 +119,48 @@ test('a night LegiScan stood in doesn\'t make other bills look withdrawn', () =>
   const go = x => merge({ states: { MT: x }, prev: { bills: [old], changes: [], status: {}, readings: {} }, today: '2026-12-29' }).bills.find(b => b.id === old.id);
   assert.equal(go({ ...r, standIn: true }).gone, undefined);
   assert.equal(go(r).gone, '2026-12-29');
+});
+
+test('what a state\'s site leaves undone comes from LegiScan: the rest of a long list, and a session that is over', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nbl-')), ops = [];
+  const lists = { 25: { 0: { bill_id: 1, number: 'HB1', change_hash: 'a', title: 'Barbers', status: 4, last_action: 'Signed', last_action_date: '2026-07-01' }, 1: { bill_id: 2, number: 'SB25', change_hash: 'b', title: 'SWIMMING FACILITY COLD SPA', description: `${'Requires electric cooperatives to plan their resources. '.repeat(40)} Ends the limit on new nuclear reactors.`, status: 4, last_action: 'Public Act 104-0458', last_action_date: '2026-01-08' }, 2: { bill_id: 3, number: 'SB26', change_hash: 'c', title: 'Nuclear moratorium', status: 1, last_action: 'Referred to Rules', last_action_date: '2026-03-01' }, 3: { bill_id: 4, number: 'SB27', change_hash: 'd', title: 'Nuclear plant siting', status: 3, last_action: 'Sent to the Governor', last_action_date: '2026-12-20' } },
+    27: { 0: { bill_id: 5, number: 'HB1', change_hash: 'e', title: 'Nuclear energy office', status: 1, last_action: 'Filed', last_action_date: '2027-01-05' }, 1: { bill_id: 6, number: 'HB2', change_hash: 'f', title: 'Nuclear fuel', status: 1, last_action: 'Filed', last_action_date: '2027-01-05' } } };
+  const get = async url => {
+    const q = Object.fromEntries(new URL(url).searchParams), ok = o => ({ status: 200, json: async () => ({ status: 'OK', ...o }) }); ops.push(q.op);
+    if (q.op === 'getSessionList') return ok({ sessions: [{ session_id: 27, year_start: 2027, year_end: 2028, special: 0 }, { session_id: 25, year_start: 2025, year_end: 2026, sine_die: 0, special: 0 }] });
+    if (q.op === 'getMasterList') return ok({ masterlist: { session: {}, ...lists[q.id] } });
+    if (q.op === 'getSearchRaw') return ok({ searchresult: { results: [] } });
+    return { status: 200, json: async () => ({ status: 'ERROR', alert: { message: 'busy' } }) };
+  };
+  const how = { key: 'k', today: '2027-01-06', get, gapMs: 0, cacheDir: dir, readings: {}, status: {}, log() {} };
+  const s27 = { key: '2027', ident: '137', name: '137th', start: '2027-01-04', end: '2028-12-31', bills: 1, ok: true }, s25 = { key: '2025', ident: '136', name: '136th', start: '2025-01-06', end: '2026-12-31', bills: 0, ok: true, left: true, note: 'over' };
+  const site = x => ({ st: 'OH', at: 'x', ok: true, note: '', sessions: [s25, s27], ids: ['oh-2027-hb1'], total: 1, bills: [{ id: 'oh-2027-hb1', ses: '2027' }], queue: [{ id: 'oh-2027-hb1' }], texts: { read: 1, failed: 0, left: 0 }, ...x });
+  try {
+    const r = await complete('OH', site(), how);
+    assert.deepEqual([r.ok, r.total, r.filled, r.note], [true, 5, ['2025'], '']);
+    assert.deepEqual(r.bills.map(b => `${b.id} ${b.stage || ''}`), ['oh-2027-hb1 ', 'oh-2025-sb27 passed_both', 'oh-2025-sb25 enacted', 'oh-2025-sb26 died']);
+    assert.equal(r.queue.find(q => q.id === 'oh-2025-sb25').p, 1, 'nuclear far down a long summary still counts');
+    assert.deepEqual(r.sessions.map(s => [s.key, s.bills, s.note]), [['2025', 4, undefined], ['2027', 1, undefined]]);
+    assert.equal(ops.filter(o => o === 'getMasterList').length, 1, 'the new session came from the site');
+
+    const cut = await complete('OH', site({ ok: false, note: '137: stopped after 150 minutes', sessions: [{ ...s27, ok: false, note: 'stopped after 150 minutes' }] }), how);
+    assert.deepEqual([cut.ok, cut.total, cut.bills.map(b => b.id), cut.note], [true, 2, ['oh-2027-hb1', 'oh-2027-hb2'], 'LegiScan filled in 1: 137: stopped after 150 minutes']);
+    const down = await complete('OH', { ...site(), ok: false, note: 'timed out', total: 0, ids: [], bills: [], queue: [], sessions: [{ ...s27, bills: 0, ok: false, note: 'timed out' }] }, how);
+    assert.deepEqual([down.ok, down.standIn, down.total, down.note], [true, true, 6, 'LegiScan stood in: timed out']);
+    ops.length = 0; const fine = site({ sessions: [s27] });
+    assert.equal(await complete('OH', fine, how), fine); assert.equal(ops.length, 0, 'a good night asks for nothing');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a stand-in\'s thinner record doesn\'t replace the site\'s, and the same action in other words isn\'t news', () => {
+  const b = { id: 'hi-2027-sb5', st: 'HI', ses: '2027', num: 'SB 5', title: 'Nuclear study', stage: 'introduced', tier: 'core', seen: '2027-01-20', intro: '2027-01-21', sponsors: ['Lee'], last: { d: '2027-01-25', a: 'Referred to EIG.' }, acts: [{ d: '2027-01-25', a: 'Referred to EIG.' }, { d: '2027-01-21', a: 'Introduced.' }], topics: [], links: { page: 'https://capitol.hawaii.gov/x' } };
+  const ls = (d, a, stage) => ({ ...b, ls: true, sponsors: [], intro: '', stage, last: { d, a }, acts: [{ d, a }], links: { page: 'https://legiscan.com/x' } });
+  const night = (prev, bill, today, x = {}) => { const m = merge({ states: { HI: { at: today, ok: true, total: 9, texts: {}, sessions: [{ key: '2027', start: '2027-01-20', end: '2027-05-07' }], bills: [bill], queue: [{ id: b.id, p: 1, th: 't', from: 'summary' }], ...x } }, prev: { bills: [prev], changes: [], status: { HI: { last: '2027-01-20' } }, readings: {} }, today }); return { now: m.bills[0], news: m.events }; };
+  const same = night(b, ls('2027-01-25', 'Referred to Energy and Intergovernmental Affairs', 'introduced'), '2027-01-26', { standIn: true });
+  assert.deepEqual([same.news.length, same.now.sponsors, same.now.links.page, same.now.acts.length], [0, ['Lee'], b.links.page, 2]);
+  const moved = night(b, ls('2027-01-28', 'Passed third reading', 'passed_one'), '2027-01-29', { standIn: true });
+  assert.deepEqual([moved.news.length, moved.news[0].was, moved.now.stage, moved.now.last.a, moved.now.intro], [1, 'introduced', 'passed_one', 'Passed third reading', '2027-01-21']);
+  const back = night(moved.now, { ...b, stage: 'passed_one', last: { d: '2027-01-28', a: 'Report adopted; Passed Third Reading.' }, acts: [{ d: '2027-01-28', a: 'Report adopted; Passed Third Reading.' }, ...b.acts] }, '2027-01-30');
+  assert.deepEqual([back.news.length, back.now.acts[0].a], [0, 'Report adopted; Passed Third Reading.']);
+  assert.deepEqual(diff([{ ...b, stage: 'died' }], [b], '2027-01-30'), [], 'out of died is a correction');
 });

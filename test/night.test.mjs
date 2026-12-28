@@ -186,13 +186,26 @@ test('a download that drops is asked for again, one that is not there is not', a
   } finally { process.chdir(was); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('unread bills keep their place when a run leaves their state out, or their state fails', () => {
+test('unread bills keep their place when a run leaves their state out, their state fails, or their session drops off', () => {
   const q = (id, st) => ({ id, st, th: 'x', p: 2, from: 'text' });
-  const before = { items: { a: q('a', 'OH'), b: q('b', 'TX'), c: q('c', 'VA'), d: q('d', 'MI'), e: q('e', 'OH') } };
-  const readings = { e: { v: 'no', th: 'x', from: 'text' } };                  // read since
-  const states = { TX: { ok: true }, MI: { ok: false } };                      // Texas ran and no longer lists b
-  assert.deepEqual(carry(before, states, [q('c', 'VA')], readings).map(x => x.id), ['a', 'd']);
+  const before = { items: Object.fromEntries([['oh-2027-a', 'OH'], ['tx-2027-b', 'TX'], ['va-2027-c', 'VA'], ['mi-2027-d', 'MI'], ['oh-2027-e', 'OH'], ['il-2025-sb25', 'IL'], ['il-2027-f', 'IL']].map(([id, st]) => [id, q(id, st)])) };
+  const readings = { 'oh-2027-e': { v: 'no', th: 'x', from: 'text' } };        // read since
+  const states = { TX: { ok: true, sessions: [{ key: '2027' }] }, MI: { ok: false, sessions: [{ key: '2027' }] },      // Texas ran and no longer lists b
+    IL: { ok: true, sessions: [{ key: '2025', note: 'over' }, { key: '2027' }] } };
+  assert.deepEqual(carry(before, states, [q('va-2027-c', 'VA')], readings).map(x => x.id), ['oh-2027-a', 'mi-2027-d', 'il-2025-sb25']);
   assert.deepEqual(carry(undefined, states, [], readings), []);
+});
+
+test('the queue takes living and signed bills before dead ones, and keeps what is over the limit', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nbq-'));
+  try {
+    const q = (id, p, stage, to = 'read') => ({ id, st: 'IL', p, to, stage, last: { d: '2026-01-08' } });
+    const list = [q('il-2025-dead', 1, 'died'), q('il-2025-sb25', 2, 'enacted'), q('il-2025-live', 1, 'introduced'), ...Array.from({ length: 170 }, (_, i) => q(`il-2025-x${i}`, 1, 'died'))];
+    writeQueue(list, { 'il-2025-sb25': { id: 'il-2025-sb25' } }, '2026-12-29', dir);
+    const f = JSON.parse(fs.readFileSync(path.join(dir, 'queue.json'), 'utf8'));
+    assert.deepEqual(f.read.slice(0, 2), ['il-2025-live', 'il-2025-sb25']);
+    assert.deepEqual([f.read.length, f.later, Object.keys(f.items).length], [160, 13, 173]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('in a two-year session\'s last weeks only nuclear bills and passed ones are read', () => {

@@ -139,10 +139,10 @@ export function diff(prev, next, today) {
       continue;
     }
     const seen = new Set((p.acts || []).map(key));
-    const since = p.last?.d || '';
-    const acts = (b.acts || []).filter(h => !seen.has(key(h)) && h.d >= since);
+    const since = p.last?.d || '', words = p.ls || p.acts?.[0]?.ls;      // LegiScan had it, in other words
+    const acts = (b.acts || []).filter(h => !seen.has(key(h)) && (words && !b.ls ? h.d > since : h.d >= since));
     const extra = {};
-    if (p.stage !== b.stage) extra.was = p.stage;
+    if (p.stage !== b.stage && p.stage !== 'died') extra.was = p.stage;      // out of "died" is a correction, not news
     if (b.ver && p.ver && (b.ver.n !== p.ver.n || b.ver.d !== p.ver.d) && b.links.text !== p.links?.text) extra.text = b.ver.n || 'New version';
     if (b.hear && (!p.hear || p.hear.at !== b.hear.at)) extra.hear = b.hear;
     if (acts.length || Object.keys(extra).length) out.push(event(b, 'update', { acts: acts.slice(0, 8), ...extra }));

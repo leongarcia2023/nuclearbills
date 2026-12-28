@@ -51,6 +51,14 @@ export function needsReading(item, sig, reading) {
   return true;
 }
 
+// On a night LegiScan stands in for a state's own site, its record is thinner and words every action its own way. So
+// the record from the site stays, and only what has happened since is added.
+const RANK = { prefiled: 0, introduced: 1, passed_one: 2, passed_both: 3, enacted: 4, vetoed: 4, failed: 4, died: 4 };
+export function settle(p, b) {
+  const { tier, seen, read, twins, like, gone, ...old } = p;
+  return { ...old, ...(RANK[b.stage] > RANK[p.stage] ? { stage: b.stage } : {}), ...(b.last?.d > (p.last?.d || '') ? { last: b.last, acts: [{ ...b.last, ls: true }, ...(p.acts || [])].slice(0, 14) } : {}), ...(b.hear ? { hear: b.hear } : {}) };
+}
+
 // Two runs can overlap, because one slow state holds up its whole run. A result never replaces a good one scraped
 // after it. If the later pass failed, an earlier one that finished is still the best there is.
 export const newest = (states, status) => Object.fromEntries(Object.entries(states).filter(([st, r]) => !((r.ok ? status[st]?.last : status[st]?.tried) > r.at)));
@@ -69,7 +77,7 @@ export function merge({ states, prev, today }) {
     status[st] = {
       tried: r.at, ok: r.ok, ...(r.note ? { note: r.note } : {}), ...(r.waiting ? { waiting: r.waiting } : {}),
       last: r.ok ? r.at : was.last, bills: r.total || was.bills || 0, sessions: r.sessions?.length ? r.sessions.map(({ key, ident, name, start, end, special, bills, note }) => ({ key, ident, name, start, end, ...(special ? { special } : {}), bills, ...(note ? { note } : {}) })) : was.sessions || [],
-      texts: r.texts, ...(r.minutes != null ? { min: r.minutes } : {}), ...(r.via ? { via: r.via } : {}), ...(r.lent ? { lent: true } : {}),
+      texts: r.texts, ...(r.minutes != null ? { min: r.minutes } : {}), ...(r.via ? { via: r.via } : {}), ...(r.filled ? { part: true } : {}), ...(r.lent ? { lent: true } : {}),
     };
     const items = new Map((r.queue || []).map(q => [q.id, q]));
     // A two-year session in its last three weeks: whatever hasn't passed is about to die. Only what names nuclear, or
@@ -79,15 +87,15 @@ export function merge({ states, prev, today }) {
     // On a state's first night everything is new to the tracker. An undated bill found then isn't called new.
     if (!was.last) for (const b of r.bills || []) if (!b.intro) b.first = true;
     const found = new Set();
-    for (const b of r.bills || []) {
-      const item = items.get(b.id);
+    for (const x of r.bills || []) {
+      const item = items.get(x.id), p = before.get(x.id), lean = x.ls && p && !p.ls;
+      const b = lean ? settle(p, x) : x;
       const reading = readings[b.id] && !readings[b.id].stale ? readings[b.id] : null;
       if (!reading && past(b, item)) continue;
-      if (item && needsReading(item, b.sig, reading)) queue.push({ ...item, st, num: b.num, title: b.title, desc: b.desc, stage: b.stage, res: b.res, sig: b.sig, last: b.last });
+      if (item && needsReading(item, b.sig, reading) && !(lean && reading && item.from === 'summary')) queue.push({ ...item, st, num: b.num, title: b.title, desc: b.desc, stage: b.stage, res: b.res, sig: b.sig, last: b.last });
       const tier = tierOf(item || { p: 1 }, reading);
       if (!tier) continue;
       found.add(b.id);
-      const p = before.get(b.id);
       const rec = { ...b, tier, seen: p?.seen || today, ...(p?.first && !b.intro ? { first: true } : {}) };
       if (reading) { rec.read = shown(reading); if (reading.t?.length) rec.topics = [...new Set([...(b.res ? ['resolution'] : []), ...reading.t])]; }
       if (rec.hear && rec.hear.at.slice(0, 10) < today) delete rec.hear;
@@ -100,7 +108,7 @@ export function merge({ states, prev, today }) {
       if ((r.bills || []).some(x => x.drafts?.includes(b.id))) continue;                       // a draft, now filed as a bill
       const reading = readings[b.id];
       if (reading && tierOf({ p: 1 }, reading) === null) continue;                          // read since, and ruled out
-      if (r.ok && !r.standIn && current.has(b.ses) && !(r.bills || []).some(x => x.id === b.id) && r.total > 0) {   // withdrawn, or renumbered
+      if (r.ok && !r.standIn && !r.filled?.includes(b.ses) && current.has(b.ses) && !(r.bills || []).some(x => x.id === b.id) && r.total > 0) {   // withdrawn, or renumbered
         if (daysBetween(b.gone || today, today) > 10) continue;
         next.set(b.id, { ...b, gone: b.gone || today }); continue;
       }
@@ -172,9 +180,11 @@ export function addChanges(old, events, today) {
 }
 
 // A run that covers only some states, or in which one fails, must not push the other states' unread bills off the list.
+// Nor may a session that has dropped off its state's list, with whatever in it was still waiting.
 export function carry(before, states, queue, readings) {
   const have = new Set(queue.map(q => q.id));
-  return Object.values(before?.items || {}).filter(q => !have.has(q.id) && !states[q.st]?.ok && needsReading(q, q.sig, readings[q.id] && !readings[q.id].stale ? readings[q.id] : null));
+  const covered = q => states[q.st]?.ok && (states[q.st].sessions || []).some(s => s.key === q.id.split('-')[1] && s.note !== 'over');
+  return Object.values(before?.items || {}).filter(q => !have.has(q.id) && !covered(q) && needsReading(q, q.sig, readings[q.id] && !readings[q.id].stale ? readings[q.id] : null));
 }
 function lastQueue() {
   const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
