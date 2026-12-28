@@ -20,7 +20,8 @@
   const helping = s => s.record.laws.helps.length;
 
   let D = null;
-  const V = { lens: 'build', state: '', kind: 'all', from: '', more: false };
+  const V = { lens: 'build', state: '', kind: 'all', from: '', more: false, wide: false };
+  const ROWS = 20;
 
   boot();
   async function boot() {
@@ -28,7 +29,8 @@
     try { D = await getJson('../data/states.json'); } catch (e) { const n = $('#notice'); n.textContent = 'The states couldn’t be loaded just now. Try again in a minute.'; n.hidden = false; return; }
     readHash();
     $('#offerstate').replaceChildren(h('option', { value: '', text: 'Every state' }), ...STATES.filter(([c]) => D.states[c].offers.length).map(([c, name]) => h('option', { value: c, text: name })));
-    $('#offerstate').addEventListener('change', e => { V.from = e.target.value; offerTable(); });
+    $('#offerstate').addEventListener('change', e => { V.from = e.target.value; V.wide = false; offerTable(); });
+    $('#moreoffers').addEventListener('click', () => { V.wide = true; offerTable(); });
     $('#moredecisions').addEventListener('click', () => { V.more = true; decisions(); });
     window.addEventListener('hashchange', () => { readHash(); map(); side(); });
     const all = STATES.flatMap(([c]) => ['build', 'early', 'clean'].map(q => D.states[c][q])).filter(Boolean), done = all.filter(a => a.by).length;
@@ -100,7 +102,7 @@
 
   function applying(o) {
     const c = o.open;
-    if (!c) return MONEY.includes(o.k) ? 'Not checked yet' : '';
+    if (!c) return MONEY.includes(o.k) ? 'Applications not checked yet' : '';
     const day = c.until ? fmtDay(c.until, '') : '';
     const says = { open: day ? `Open until ${day}` : 'Open now', soon: day ? `Opens ${day}` : 'Announced, not open yet', closed: day ? `Closed ${day}` : 'Closed', rolling: 'Open all year', none: 'No application date yet', unclear: 'Couldn’t tell from the agency’s page' }[c.is];
     return [says, '. ', c.note && !(c.note.includes(day) && day) ? `${c.note} ` : '', h('a', { href: c.url, rel: 'noopener', text: c.src || 'Agency page' }), `, checked ${fmtDay(c.on, D.date)}`];
@@ -143,15 +145,16 @@
     const all = STATES.flatMap(([c]) => D.states[c].offers.map(o => ({ st: c, ...o })));
     const groups = { all: ['Everything', () => true], money: ['Grants, loans and tax breaks', o => MONEY.includes(o.k)], recovery: ['Cost recovery', o => o.k === 'recovery'], power: ['Power contracts', o => o.k === 'power'], training: ['Training and research', o => o.k === 'training'] };
     const here = all.filter(o => !V.from || o.st === V.from);
-    $('#kinds').replaceChildren(...Object.entries(groups).map(([id, [label, f]]) => h('button', { type: 'button', 'aria-pressed': V.kind === id ? 'true' : 'false', text: id === 'all' ? label : `${label} ${here.filter(f).length}`, onclick: () => { V.kind = id; offerTable(); } })));
+    $('#kinds').replaceChildren(...Object.entries(groups).map(([id, [label, f]]) => h('button', { type: 'button', 'aria-pressed': V.kind === id ? 'true' : 'false', text: id === 'all' ? label : `${label} ${here.filter(f).length}`, onclick: () => { V.kind = id; V.wide = false; offerTable(); } })));
     const show = here.filter(groups[V.kind][1]);
     const every = Object.values(D.states), left = every.reduce((n, s) => n + (s.unread || 0), 0), laws = every.reduce((n, s) => n + s.laws, 0);
     $('#offercount').textContent = `${plural(show.length, 'offer')} in ${plural(new Set(show.map(o => o.st)).size, 'state')}${left ? `. ${num(left)} of the ${num(laws)} laws since 2025 are still to be read for this` : ''}`;
+    const more = $('#moreoffers'); more.hidden = V.wide || show.length <= ROWS + 4; more.textContent = `Show all ${show.length}`;
     const cell = (label, ...x) => h('td', { 'data-l': label }, ...x.flat(3));
     let last = '';
     $('#offerlist').replaceChildren(h('table', { class: 'offertable' },
       h('thead', null, h('tr', null, ...['State', 'Offer', 'Who qualifies', 'How much', 'What it asks in return', 'Who runs it, and applying'].map(t => h('th', { text: t })))),
-      h('tbody', null, ...show.map(o => {
+      h('tbody', null, ...show.slice(0, V.wide || show.length <= ROWS + 4 ? show.length : ROWS).map(o => {
         const first = o.st !== last; last = o.st;
         return h('tr', { class: first ? 'first' : '' }, h('th', { scope: 'row' }, h('button', { type: 'button', class: 'link', text: NAME[o.st], onclick: () => pick(o.st) })),
           cell('', h('span', { class: 'kind', text: KIND[o.k] }), h('span', { class: 'name', text: o.n }), h('span', { class: 'law' }, ...fromWhere(o), o.end ? `, ends ${fmtDay(o.end, '')}` : null)),

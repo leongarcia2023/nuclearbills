@@ -60,6 +60,7 @@
     </div>
     <div class="listhead"><p id="offercount" aria-live="polite"></p><p class="take"><a href="../state-offers.csv" download>Download as a spreadsheet</a></p></div>
     <div id="offerlist"></div>
+    <div class="more"><button type="button" class="btn" id="moreoffers" hidden>Show all</button></div>
   </section>
 
   <section class="wide block" id="decisions" aria-labelledby="decisions-h">
@@ -78,9 +79,9 @@
     <h2 id="how-h">How this works</h2>
     <p>The three answers come from each state’s laws. Claude, Anthropic’s AI model, wrote them from the sources they link to. One that a person has checked against the law as it stands today says who did and when. Treat the rest as a place to start: <span id="unchecked"></span></p>
     <p>“No law found” means just that. It isn’t a promise that there is none. In many states, among them Texas, Ohio and Pennsylvania, power plants compete in a market and their owners carry the cost, whatever the law on utilities says.</p>
-    <p>The offers come from laws signed since January 2025, which Claude reads whole, and from older programs that are still running. An amount that isn’t in the law’s own text is left out. Once a month Claude opens each agency’s page to see whether it is taking applications.</p>
+    <p>The offers come from laws signed since January 2025, as Claude reads them. A script sends back any amount that isn’t in the law’s own text. Programs that older laws set up are listed with their source. Once a month Claude opens the agencies’ pages to see which programs are taking applications.</p>
     <p>The record counts bills about nuclear power in sessions that have finished since January 2025. A bill filed in both chambers counts once, and resolutions don’t count. Laws that help or hurt nuclear without being about it are listed beside that count, because the tracker only keeps those bills when they matter, so a rate for them would mean nothing.</p>
-    <p>Decisions are logged each day from the orders and news reports they link to, starting in December 2026, with the main ones before that.</p>
+    <p>Decisions are logged each weekday from the orders and news reports they link to. That began in December 2026, so earlier ones are only the main ones.</p>
     <p>Take the data: <a href="../state-offers.csv" download>offers</a>, <a href="../state-answers.csv" download>answers</a>, <a href="../data/states.json">everything as JSON</a>. The bills behind it are on <a href="../">the tracker’s main page</a>.</p>
     <p class="credits">Built by León Garcia. Answers, offers and decisions written by Claude.</p>
   </section>

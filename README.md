@@ -28,7 +28,7 @@ Most legislatures sit for a few months, so for much of the year a state has noth
 [leonmgarcia.com/nuclearbills/states](https://leonmgarcia.com/nuclearbills/states/) sets the states side by side. `engine/profiles.mjs` puts it together from the bills and three files:
 
 - `data/answers.json` answers the same three questions for every state: can you build a reactor, who can pay for it before it runs, and does nuclear count as clean. Each answer links to its source. One with a `by` has been checked by that person or group, and Claude can't write over it.
-- `data/decisions.json` logs what utility commissions, governors and state agencies decide. A scheduled Claude task adds to it each day.
+- `data/decisions.json` logs what utility commissions, governors and state agencies decide. A scheduled Claude task adds to it each weekday.
 - `data/programs.json` says whether each state program is taking applications, and lists the ones that laws from before 2025 set up. A scheduled Claude task opens the agencies' pages once a month.
 
 What a state offers comes from its laws as Claude reads them (`o` in `data/readings.json`). How many of its nuclear bills became law is counted from the bills, companions once.

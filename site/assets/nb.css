@@ -281,6 +281,7 @@ html.night .tile.r4 { color: #10131B; }
   .offertable td, .offertable tbody th, .offertable tbody tr.first:not(:first-child) > * { border: 0; padding: 1px 0 3px; }
   .offertable tbody tr:not(.first) th { display: none; }
   .offertable tbody th { font-size: 19px; }
+  .offertable td:empty { display: none; }
   .offertable td[data-l]:not([data-l=""])::before { content: attr(data-l) ": "; color: var(--muted); }
 }
 @media (max-width: 560px) {
