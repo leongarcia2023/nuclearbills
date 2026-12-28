@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { lookBack } from '../engine/past.mjs';
+import { addPast, merge } from '../engine/merge.mjs';
+
+const law = `SECTION 1. ${'The commission shall adopt rules for the siting of an advanced nuclear reactor. '.repeat(8)}`;
+const passing = `SECTION 1. ${'Hospitals shall report the use of nuclear medicine to the department. '.repeat(8)}`;
+function fake(ops) {
+  const bills = {
+    1: { bill_id: 1, number: 'AB1', change_hash: 'a', title: 'Nuclear power siting study', status: 4, last_action: 'Act 11', last_action_date: '2025-07-01' },
+    2: { bill_id: 2, number: 'AB2', change_hash: 'b', title: 'Moratorium on nuclear reactors', status: 1, last_action: 'Failed to pass', last_action_date: '2026-03-20' },
+    3: { bill_id: 3, number: 'AB3', change_hash: 'c', title: 'Utility law changes', status: 4, last_action: 'Act 12', last_action_date: '2025-07-02' },
+    4: { bill_id: 4, number: 'AB4', change_hash: 'd', title: 'Hospital reports', status: 4, last_action: 'Act 13', last_action_date: '2025-07-03' },
+    5: { bill_id: 5, number: 'AB5', change_hash: 'e', title: 'Data centers and their electric service', status: 4, last_action: 'Act 14', last_action_date: '2025-07-04' },
+    6: { bill_id: 6, number: 'AB6', change_hash: 'f', title: 'Data centers and their electric service', status: 1, last_action: 'Failed', last_action_date: '2026-03-20' },
+    7: { bill_id: 7, number: 'AB7', change_hash: 'g', title: 'Barber licenses', status: 4, last_action: 'Act 15', last_action_date: '2025-07-05' },
+  };
+  const texts = { 1: law, 3: law, 4: passing };
+  return async url => {
+    const q = Object.fromEntries(new URL(url).searchParams), ok = o => ({ status: 200, json: async () => ({ status: 'OK', ...o }) });
+    ops.push(q.op);
+    if (q.op === 'getSessionList') return ok({ sessions: [{ session_id: 9, year_start: 2027, year_end: 2028 }, { session_id: 5, year_start: 2025, year_end: 2026, sine_die: 1, session_title: '2025-2026 Regular Session' }, { session_id: 3, year_start: 2023, year_end: 2024, sine_die: 1 }] });
+    if (q.op === 'getMasterList') return ok({ masterlist: { session: {}, ...Object.fromEntries(Object.values(bills).map((b, i) => [i, b])) } });
+    if (q.op === 'getSearchRaw') return ok({ searchresult: { results: /nuclear/.test(q.query) ? [1, 2, 3, 4].map(bill_id => ({ bill_id })) : [] } });
+    if (q.op === 'getBill') { const b = bills[q.id]; return ok({ bill: { ...b, bill_number: b.number, history: [{ date: '2025-02-01', action: 'Introduced', chamber: 'A' }, { date: b.last_action_date, action: b.last_action, chamber: 'A' }], texts: [{ doc_id: Number(q.id) * 10, date: '2025-07-01', type: 'Enrolled' }], sponsors: [{ name: 'Lee' }] } }); }
+    if (q.op === 'getBillText') return ok({ text: { mime: 'text/html', doc: Buffer.from(`<html><body><p>${texts[Number(q.id) / 10]}</p></body></html>`).toString('base64') } });
+    throw new Error(q.op);
+  };
+}
+
+test('a finished session gives every bill that names nuclear, and of the laws those that touch it', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nbp-')), ops = [], how = { key: 'k', today: '2026-12-28', status: {}, get: fake(ops), gapMs: 0, cacheDir: dir, log() {} };
+  try {
+    const r = await lookBack('WI', how);
+    assert.deepEqual(r.sessions, [{ key: '2025', name: '2025-2026 Regular Session', start: '2025-01-01', end: '2026-03-20', years: '2025-26', bills: 7 }]);
+    assert.deepEqual(r.queue.map(q => [q.id, q.to, q.p, q.from]), [['wi-2025-ab1', 'read', 1, 'text'], ['wi-2025-ab2', 'read', 1, 'summary'], ['wi-2025-ab3', 'read', 2, 'text'], ['wi-2025-ab5', 'triage', 4, 'summary']]);
+    assert.deepEqual(r.bills.map(b => [b.num, b.stage]), [['AB 1', 'enacted'], ['AB 2', 'died'], ['AB 3', 'enacted'], ['AB 5', 'enacted']]);
+    ops.length = 0; await lookBack('WI', how);
+    assert.deepEqual([...new Set(ops)], ['getSessionList', 'getMasterList', 'getSearchRaw'], 'unchanged laws aren\'t fetched twice');
+    assert.deepEqual((await lookBack('WI', { ...how, status: { WI: { sessions: [{ key: '2025', bills: 7 }] } } })).bills, [], 'the nightly pass still has it');
+
+    const nightly = { tried: '2026-12-28T05:10:00Z', last: '2026-12-28T05:10:00Z', ok: true, sessions: [{ key: '2027', start: '2027-01-04', end: '2028-03-31', bills: 0, note: 'not open yet' }] };
+    const prev = { bills: [], changes: [], status: { WI: nightly }, readings: { 'wi-2025-ab5': { v: 'affects', e: 'mixed', i: 2, h: 'Sets power rates for data centers', th: r.queue[3].th, from: 'summary' } } };
+    const m = addPast({ states: { WI: r }, prev, today: '2026-12-28' });
+    assert.deepEqual(m.bills.map(b => `${b.num} ${b.tier}`).sort(), ['AB 1 core', 'AB 2 core', 'AB 5 indirect']);      // AB 3 waits for a reading
+    assert.deepEqual([m.queue.length, m.status.WI.past['2025'].bills, m.status.WI.sessions.length], [3, 7, 1]);
+    // the next nightly pass keeps them, with no news about them
+    const next = merge({ states: { WI: { at: '2026-12-29T05:10:00Z', ok: true, total: 0, texts: {}, sessions: nightly.sessions, bills: [], queue: [] } }, prev: { ...prev, ...m }, today: '2026-12-29' });
+    assert.deepEqual([next.bills.length, next.bills.some(b => b.gone), next.events.length, Object.keys(next.status.WI.past)], [3, false, 0, ['2025']]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a session LegiScan calls over doesn\'t lose its bills to the nightly pass', () => {
+  const b = { id: 'in-2026-hb7', st: 'IN', ses: '2026', num: 'HB 7', title: 'Nuclear plants', stage: 'enacted', tier: 'core', ls: true, seen: '2026-12-28', last: { d: '2026-03-10', a: 'Signed' }, acts: [], topics: [], links: {} };
+  const m = merge({ states: { IN: { at: '2026-12-29T05:10:00Z', ok: true, total: 174, texts: {}, sessions: [{ key: '2027', bills: 174 }, { key: '2026', bills: 935, note: 'over' }], bills: [], queue: [] } }, prev: { bills: [b], changes: [], status: {}, readings: {} }, today: '2026-12-29' });
+  assert.deepEqual(m.bills.map(x => x.gone), [undefined]);
+});

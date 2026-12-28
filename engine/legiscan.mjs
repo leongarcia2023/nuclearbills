@@ -28,12 +28,12 @@ export const SPARE = 8;
 const localNumber = (ST, number) => (ST === 'FL' || ST === 'NC' ? String(number).replace(/^([HS])0*(\d+)$/, '$1B $2') : number);
 
 // Every night the first, and one of the others in turn.
-const NUCLEAR = 'nuclear OR reactor OR reactors OR uranium OR "radioactive waste" OR "fusion energy"';
-const ENERGY = ['"data center" OR "data centers" OR "large load"', '"integrated resource plan" OR "clean energy standard" OR "renewable portfolio standard"', '"power plant" OR "generating facility" OR "electric generation"', '"construction work in progress" OR "baseload" OR "dispatchable" OR "zero emission"'];
+export const NUCLEAR = 'nuclear OR reactor OR reactors OR uranium OR "radioactive waste" OR "fusion energy"';
+export const ENERGY = ['"data center" OR "data centers" OR "large load"', '"integrated resource plan" OR "clean energy standard" OR "renewable portfolio standard"', '"power plant" OR "generating facility" OR "electric generation"', '"construction work in progress" OR "baseload" OR "dispatchable" OR "zero emission"'];
 
 const STATUS = { 1: 'introduced', 2: 'passed_one', 3: 'passed_both', 4: 'enacted', 5: 'vetoed', 6: 'failed' };
 const n = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
-const rows = o => (Array.isArray(o) ? o : Object.entries(o || {}).filter(([k, v]) => /^\d+$/.test(k) && v && typeof v === 'object').map(([, v]) => v));
+export const rows = o => (Array.isArray(o) ? o : Object.entries(o || {}).filter(([k, v]) => /^\d+$/.test(k) && v && typeof v === 'object').map(([, v]) => v));
 
 export function client({ key, limit, get = fetch, gapMs = 250 }) {
   let used = 0;
@@ -57,7 +57,7 @@ export function client({ key, limit, get = fetch, gapMs = 250 }) {
   return { call, used: () => used };
 }
 
-function sessionOf(s, own) {
+export function sessionOf(s, own) {
   const y = n(s.year_start), special = n(s.special) === 1, name = tidy(s.session_title || s.session_name || s.name);
   const known = special ? null : own?.dates?.[y] || (own?.start.startsWith(String(y)) ? own : null);
   const ord = (/(\d+)(?:st|nd|rd|th)/i.exec(`${s.session_tag} ${name}`) || [])[1] || 1;

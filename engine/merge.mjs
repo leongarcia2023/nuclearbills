@@ -1,5 +1,6 @@
 // The night's second step: every state's results into one snapshot, with Claude's readings applied.
 //   node engine/merge.mjs        reads out/*.json and data/, writes data/ and queue/
+//   node engine/merge.mjs past   the same, when out/ holds finished sessions (past.mjs)
 //
 // data/bills.json     every tracked bill, one per line
 // data/changes.json   what happened to them, the last 45 days
@@ -18,7 +19,7 @@ import { TOPICS } from './rules.mjs';
 import { writeQueue } from './queue.mjs';
 
 export const KEEP_DAYS = 45;          // changes kept on the page
-const ENDED_DAYS = 400;               // how long a bill stays after its session ends
+const KEEP_YEARS = 2;                 // how long a finished session's bills stay: through the second year after it began
 
 export function load(dir = 'data') {
   return {
@@ -77,7 +78,7 @@ export function merge({ states, prev, today }) {
     status[st] = {
       tried: r.at, ok: r.ok, ...(r.note ? { note: r.note } : {}), ...(r.waiting ? { waiting: r.waiting } : {}),
       last: r.ok ? r.at : was.last, bills: r.total || was.bills || 0, sessions: r.sessions?.length ? r.sessions.map(({ key, ident, name, start, end, special, bills, note }) => ({ key, ident, name, start, end, ...(special ? { special } : {}), bills, ...(note ? { note } : {}) })) : was.sessions || [],
-      texts: r.texts, ...(r.minutes != null ? { min: r.minutes } : {}), ...(r.via ? { via: r.via } : {}), ...(r.filled ? { part: true } : {}), ...(r.lent ? { lent: true } : {}),
+      texts: r.texts, ...(r.minutes != null ? { min: r.minutes } : {}), ...(r.via ? { via: r.via } : {}), ...(r.filled ? { part: true } : {}), ...(r.lent ? { lent: true } : {}), ...(was.past ? { past: was.past } : {}),
     };
     const items = new Map((r.queue || []).map(q => [q.id, q]));
     // A two-year session in its last three weeks: whatever hasn't passed is about to die. Only what names nuclear, or
@@ -102,7 +103,7 @@ export function merge({ states, prev, today }) {
       next.set(b.id, clean(rec));
     }
     // A bill that was here and wasn't scraped this time: a pass that ended early, or a session no longer current.
-    const current = new Set((r.sessions || []).map(s => s.key));
+    const current = new Set((r.sessions || []).filter(s => s.note !== 'over').map(s => s.key));
     for (const b of old) {
       if (found.has(b.id) || next.has(b.id)) continue;
       if ((r.bills || []).some(x => x.drafts?.includes(b.id))) continue;                       // a draft, now filed as a bill
@@ -112,7 +113,7 @@ export function merge({ states, prev, today }) {
         if (daysBetween(b.gone || today, today) > 10) continue;
         next.set(b.id, { ...b, gone: b.gone || today }); continue;
       }
-      if (b.last?.d && daysBetween(b.last.d, today) > ENDED_DAYS) continue;
+      if (Number(today.slice(0, 4)) - Number(b.ses.slice(0, 4)) > KEEP_YEARS) continue;
       next.set(b.id, b.hear && b.hear.at.slice(0, 10) < today ? (({ hear, ...x }) => x)(b) : b);
     }
   }
@@ -120,6 +121,28 @@ export function merge({ states, prev, today }) {
   linkTwins(bills);
   const events = diff(prev.bills, bills, today).map(e => ({ on: today, ...e }));
   return { bills, status, queue, events };
+}
+
+// Finished sessions, from past.mjs. None of it is news, so there are no events, and nothing else about a state changes.
+export function addPast({ states, prev, today }) {
+  const bills = new Map(prev.bills.map(b => [b.id, b])), status = { ...prev.status }, queue = [];
+  for (const [st, r] of Object.entries(states)) {
+    status[st] = { ...status[st], past: { ...status[st]?.past, ...Object.fromEntries((r.sessions || []).map(({ key, ...s }) => [key, s])) } };
+    const items = new Map((r.queue || []).map(q => [q.id, q]));
+    for (const x of r.bills || []) {
+      const p = bills.get(x.id), b = x.ls && p && !p.ls ? settle(p, x) : x, item = items.get(b.id);
+      const reading = prev.readings[b.id] && !prev.readings[b.id].stale ? prev.readings[b.id] : null;
+      if (item && needsReading(item, b.sig, reading)) queue.push({ ...item, st, num: b.num, title: b.title, desc: b.desc, stage: b.stage, res: b.res, sig: b.sig, last: b.last });
+      const tier = tierOf(item || { p: 1 }, reading);
+      if (!tier) { bills.delete(b.id); continue; }
+      const rec = { ...b, tier, seen: p?.seen || today };
+      if (reading) { rec.read = shown(reading); if (reading.t?.length) rec.topics = [...new Set([...(b.res ? ['resolution'] : []), ...reading.t])]; }
+      bills.set(b.id, clean(rec));
+    }
+  }
+  const all = sortBills([...bills.values()]);
+  linkTwins(all);
+  return { bills: all, status, queue };
 }
 
 const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
@@ -195,7 +218,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const today = todayUTC();
   const all = {};
   for (const f of fs.existsSync('out') ? fs.readdirSync('out') : []) if (/^[A-Z]{2}\.json$/.test(f)) all[f.slice(0, 2)] = readJson(path.join('out', f));
-  const prev = load(), states = newest(all, prev.status);
+  const prev = load();
+  if (process.argv[2] === 'past') {
+    const r = addPast({ states: all, prev, today });
+    save({ bills: r.bills, changes: prev.changes, status: r.status, readings: prev.readings });
+    const before = lastQueue(), kept = carry(before.queue, {}, r.queue, prev.readings);
+    const w = writeQueue([...r.queue, ...kept], { ...before.records, ...Object.fromEntries(Object.values(all).flatMap(s => (s.bills || []).map(b => [b.id, b]))) }, today);
+    console.log(`${Object.keys(all).length} states looked back on. ${prev.bills.length} bills before, ${r.bills.length} now. ${w.read} to read, ${w.triage} to screen, ${w.waiting} waiting.`);
+    process.exit(0);
+  }
+  const states = newest(all, prev.status);
   const late = Object.keys(all).filter(st => !states[st]);
   if (late.length) console.log(`Left out, because a later pass is already saved: ${late.join(', ')}\n`);
   const { bills, status, queue, events } = merge({ states, prev, today });

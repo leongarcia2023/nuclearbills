@@ -1,0 +1,84 @@
+# The sessions that are over, back to January 2025, from LegiScan. By hand, and once a month: governors sign bills for
+# weeks after a legislature goes home.
+name: Look back
+on:
+  schedule:
+    - cron: '23 3 9 * *'
+  workflow_dispatch:
+    inputs:
+      states:
+        description: 'Only these states, such as WI,MN (blank for all)'
+        default: ''
+permissions:
+  contents: read
+jobs:
+  past:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils >/dev/null)
+      - uses: actions/cache/restore@v6
+        with:
+          path: cache
+          key: past-${{ github.run_id }}
+          restore-keys: past-
+      - run: node engine/past.mjs ${ONLY//,/ }
+        env:
+          ONLY: ${{ inputs.states }}
+          LEGISCAN_API_KEY: ${{ secrets.LEGISCAN_API_KEY }}
+      - if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: cache
+          key: past-${{ github.run_id }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: past
+          path: out/*.json
+          retention-days: 5
+  save:
+    needs: past
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: data
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: past
+          path: out
+      - name: Add them to the data, and lay out what to read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NB_MAX_READ: '900'
+          NB_MAX_TRIAGE: '2000'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          saved=
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node engine/merge.mjs past
+            git add data
+            if git diff --cached --quiet; then saved=1; break; fi
+            git commit -qm "Bills from finished sessions, $(date -u +%F)"
+            if git push -q origin HEAD:main; then saved=1; break; fi
+            sleep 5
+          done
+          [ -n "$saved" ] || { echo "Couldn't save the data"; exit 1; }
+          cd queue && git init -q -b queue && git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "To read, $(date -u +%F)" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" queue
