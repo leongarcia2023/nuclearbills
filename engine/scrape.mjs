@@ -168,7 +168,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     cache.seen[r.id] = r._h;
     const plain = unmark(text), scan = scanText(`${r.title}\n${plain}`);
     const way = route({ title: r.title, desc: r.desc, scan });
-    if (way) cache.hits[r.id] = { h: r._h, ...way, nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: want(r) === 'second' ? room(r.stage, plain.length, true) : way.to === 'read' || scan.nuc || scan.gen ? 9000 : 5000 }), ...(want(r) ? { again: want(r) } : {}), th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: r._v.note };
+    if (way) cache.hits[r.id] = { h: r._h, ...way, nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: want(r) || way.to === 'read' || scan.nuc || scan.gen ? Math.max(9000, room(r.stage, plain.length, want(r) === 'second')) : 5000 }), ...(want(r) ? { again: want(r) } : {}), th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: r._v.note };
     else delete cache.hits[r.id];
   };
   const failed = (r, err) => {

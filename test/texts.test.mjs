@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanLines, excerpt, htmlToText, newestVersion, unmark, LONG } from '../engine/texts.mjs';
+import { cleanLines, excerpt, htmlToText, newestVersion, unmark, LONG, room } from '../engine/texts.mjs';
 
 const words = ['the commission shall', 'adopt rules within', '30 days after the', 'effective date of', 'this section and shall', 'report to the', 'governor by January 1,', '2028 on the cost of', 'nuclear energy and', 'other firm power', 'resources in the', 'state of Ohio and', 'its public utilities'];
 const plain = words.join('\n');
@@ -90,6 +90,13 @@ test('a letter in a tag of its own stays in its word, and Minnesota\u2019s line 
   assert.equal(htmlToText('<p><span>S</span><span>ection 1. </span><b>N</b>uclear plants</p>'), 'Section 1. Nuclear plants');
   const mn = Array.from({ length: 30 }, (_, i) => `24.${i + 1} words of line ${i + 1}.\u200b`).join('\n');
   assert.ok(cleanLines(mn).startsWith('words of line 1.\nwords of line 2.'));
+});
+
+test('a law is read whole unless it is very long, and one that died from its key passages', () => {
+  const law = ['The authority shall create the Reactor Site Readiness Program.', ...Array.from({ length: 90 }, (_, i) => `(${i}) The authority shall set out in rule ${i} how an applicant for an early site permit applies, and what the advisory board of district ${i} reports each year.`), 'A grant under the readiness program may not exceed one third of the cost of the permit.'].join('\n\n');
+  assert.ok(law.length > 9000 && law.length < 24000);
+  for (const stage of ['passed_both', 'enacted']) assert.equal(excerpt(law, { maxChars: room(stage, law.length) }), law);
+  assert.deepEqual([room('introduced', 50000), room('died', 50000), room('died', 90000), room('enacted', 900000)], [9000, 2600, 9000, 24000]);
 });
 
 // A budget: thousands of lines of money, a few of them about nuclear.

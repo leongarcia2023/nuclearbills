@@ -159,7 +159,7 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, to
           const text = await textOf(L, got.doc);
           if (text && text.length > 200) {
             const plain = unmark(text), scan = scanText(`${got.rec.title}\n${plain}`);
-            next.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: w.want === 'second' ? room(w.rec.stage, plain.length, true) : 9000 }), ...(w.want ? { again: w.want } : {}), xv: EXCERPT_V, th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note };
+            next.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: Math.max(9000, room(w.rec.stage, plain.length, w.want === 'second')) }), ...(w.want ? { again: w.want } : {}), xv: EXCERPT_V, th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note };
             result.texts.read++;
           } else { result.texts.failed++; result.texts.error = `no text in LegiScan's copy of ${w.rec.num}`; next.doc = 0; }
         }

@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { LAWS } from './queue.mjs';
 import { isBudget } from './rules.mjs';
 import { sleep } from './util.mjs';
 
@@ -174,8 +175,9 @@ function scoreLong(text) {
 // How passages are picked. Raise it when that changes for the better, and every long bill already read is cut and read
 // again (LONG). To have only some bills read again, long or short, mark their readings redo (reread in queue.mjs).
 export const EXCERPT_V = 3, LONG = 60000;
-// How much of a bill a reader gets: least of one that died, most of a law the first reader couldn't judge.
-export const room = (stage, length, second) => (second ? 24000 : length <= LONG && ['died', 'failed', 'vetoed'].includes(stage) ? 2600 : 9000);
+// How much of a bill a reader gets. Most laws whole, because people act on what the page says of them: Kentucky's SB 57 was
+// read from 3,300 characters, and the page gave its site grants the limit of another program. Least of one that died.
+export const room = (stage, length, second) => (second || LAWS.includes(stage) ? 24000 : length <= LONG && ['died', 'failed', 'vetoed'].includes(stage) ? 2600 : 9000);
 
 // The line at the top or foot of every printed page: "SB0025 Enrolled - 964 - LRB104 07069 BAB 17106 b".
 const HEADING = /LRB|engrossment|engrossed|\benrolled\b|governor ch\.|laws of|public act no|bill no\. #$|session law #|\bpage #|^(?:HEA|LB|SS#|[HS]\.?B\.?|HF|SF|AB) ?#|^[\u2013\u2014-]? ?# ?[\u2013\u2014-]?$|^# #$/i;
