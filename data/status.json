@@ -30,10 +30,10 @@
   }
  },
  "TX": {
-  "tried": "2026-12-28T05:35:38.097Z",
-  "ok": false,
-  "note": "90R: ModuleNotFoundError: No module named 'tx.bills'; 'tx' is not a package",
-  "bills": 0,
+  "tried": "2026-12-28T06:41:33.584Z",
+  "ok": true,
+  "last": "2026-12-28T06:41:33.584Z",
+  "bills": 2243,
   "sessions": [
    {
     "key": "2027",
@@ -41,15 +41,15 @@
     "name": "90th Legislature (2027)",
     "start": "2027-01-12",
     "end": "2027-05-31",
-    "bills": 0,
-    "note": "ModuleNotFoundError: No module named 'tx.bills'; 'tx' is not a package"
+    "bills": 2243
    }
   ],
   "texts": {
    "read": 0,
    "failed": 0,
    "left": 0
-  }
+  },
+  "min": 26
  },
  "AL": {
   "tried": "2026-12-28T05:54:52.675Z",
