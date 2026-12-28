@@ -76,6 +76,13 @@ test('a committee draft gives way to the bill it became', () => {
   assert.deepEqual(out[0].drafts, ['wy-2027-27lso0181']);
 });
 
+test('a Montana bill remembers the draft it replaced', () => {
+  const s = { ident: '2027', key: '2027', name: '2027 Regular Session', start: '2027-01-04', end: '2027-05-01' };
+  const b = fromScrape(scraped({ legislative_session: '2027', identifier: 'HB 45', related_bills: [{ identifier: 'LC 123', legislative_session: '2027', relation_type: 'replaces' }, { identifier: 'SB 9', legislative_session: '2027', relation_type: 'companion' }] }), { st: 'MT', session: s, today: '2027-01-08' });
+  assert.deepEqual(b.drafts, ['mt-2027-lc123']);
+  assert.equal(fromScrape(scraped({ legislative_session: '2027', identifier: 'LC 77' }), { st: 'MT', session: s, today: '2027-01-08' }).drafts, undefined);
+});
+
 test('a bill with no actions yet is dated by its text, and a holdover is not called prefiled', () => {
   const s = { ident: '2027', key: '2027', name: '2027', start: '2027-01-13', end: '2027-02-27' };
   const b = fromScrape(scraped({ actions: [], versions: [{ note: 'HJ323', date: '2026-12-23', links: [{ url: 'https://x.example/t' }] }] }), { st: 'VA', session: s, today: '2026-12-28' });

@@ -93,6 +93,8 @@ export function fromScrape(b, { st, session, today }) {
   const written = (b.versions || []).map(x => day(x.date)).filter(d => d && d <= today).sort()[0] || '';
   const intro = actions[0]?.d || written;
   const last = actions[actions.length - 1] || (intro && { d: intro, a: 'Filed' });
+  // Montana numbers a draft (LC 123) and gives it a new number when it is filed (HB 45), naming the draft it replaces.
+  const drafts = (b.related_bills || []).filter(x => x.relation_type === 'replaces' && x.identifier && x.legislative_session === b.legislative_session).map(x => billId(st, session.key, x.identifier));
   const page = ((b.sources || []).map(s => s.url).filter(u => /^https?:/.test(u || '') && !/\/api|api\.|\.csv|\.xml|\.json|ftp|leg-databases/i.test(u)))[0] || (b.sources || []).map(s => s.url).find(u => /^https?:/.test(u || '')) || '';
   return {
     id: billId(st, session.key, b.identifier), st, ses: session.key, num, title, ...(desc ? { desc } : {}),
@@ -100,7 +102,7 @@ export function fromScrape(b, { st, session, today }) {
     acts: actions.slice(-14).reverse().map(({ d, a, c }) => (c ? { d, a, c } : { d, a })),
     sponsors: sponsors.slice(0, 5), nsp: sponsors.length || undefined, committee: committee || undefined,
     links: { page, ...(v ? { text: v.url } : {}) }, ver: v ? { n: v.note, d: v.date } : undefined, _v: v, _abs: abs.toLowerCase() !== title.toLowerCase() ? (b.abstracts || []).map(a => String(a.abstract || '')).sort((x, y) => y.length - x.length)[0] || '' : '',
-    topics: topicsOf({ title, desc, resolution }),
+    topics: topicsOf({ title, desc, resolution }), ...(drafts.length ? { drafts } : {}),
   };
 }
 
