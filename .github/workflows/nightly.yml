@@ -60,6 +60,7 @@ jobs:
           DC_API_KEY: ${{ secrets.DC_API_KEY }}
           AR_FTP_USER: ${{ secrets.AR_FTP_USER }}
           AR_FTP_PASSWORD: ${{ secrets.AR_FTP_PASSWORD }}
+          LEGISCAN_API_KEY: ${{ secrets.LEGISCAN_API_KEY }}
         run: |
           docker pull -q openstates/scrapers${{ matrix.st == 'CA' && '-california' || '' }}:latest
           node engine/scrape.mjs ${{ matrix.st }}

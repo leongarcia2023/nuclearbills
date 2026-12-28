@@ -19,6 +19,9 @@ export const NEEDS = {
   NY: ['NEW_YORK_API_KEY'], IN: ['INDIANA_API_KEY'], DC: ['DC_API_KEY'], AR: ['AR_FTP_USER', 'AR_FTP_PASSWORD'],
 };
 
+// Sites that turn away GitHub's machines (HTTP 403). With a LegiScan key, these states come from LegiScan.
+export const REFUSES = ['IL'];
+
 // The sessions Open States' volunteers hadn't added yet when this was written (December 2026), named the way each
 // scraper expects. The dates are MultiState's (multistate.us/resources/2027-legislative-session-dates), with the
 // second year's end estimated. An entry stops mattering the day Open States adds the same session.

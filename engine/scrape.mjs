@@ -11,11 +11,12 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SCRAPER, NEEDS, CODES, aheadSession } from './states.mjs';
+import { SCRAPER, NEEDS, REFUSES, CODES, aheadSession } from './states.mjs';
 import { sha, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
 import { currentSessions, fromScrape, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
 import { excerpt, fetchText, signature } from './texts.mjs';
+import { LEGISCAN, viaLegiscan } from './legiscan.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // California's image carries a database, because the legislature publishes its whole one every night.
@@ -203,7 +204,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const ST = String(process.argv[2] || '').toUpperCase();
   if (!CODES.includes(ST)) { console.error('Which state? node engine/scrape.mjs TX'); process.exit(2); }
   let r;
-  try { r = await pass(ST); } catch (e) { console.error(e); r = { st: ST, at: new Date().toISOString(), ok: false, note: `crashed: ${tidy(e.message).slice(0, 200)}`, sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } }; }
+  const key = process.env.LEGISCAN_API_KEY;
+  const nobody = (NEEDS[ST] || []).some(k => !process.env[k]) || REFUSES.includes(ST);      // no way in but LegiScan
+  try { r = nobody && key && LEGISCAN[ST] ? await viaLegiscan(ST, { key }) : await pass(ST); } catch (e) { console.error(e); r = { st: ST, at: new Date().toISOString(), ok: false, note: `crashed: ${tidy(e.message).slice(0, 200)}`, sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } }; }
   writeJson(path.join('out', `${ST}.json`), r);
   console.log(`${ST}: ${r.ok ? 'ok' : 'NOT OK'} ${r.note || ''}`);
 }

@@ -1,0 +1,154 @@
+// The few states whose own sites a scraper can't use: some give out their bills only with a key, Illinois turns away
+// automated visits. LegiScan carries all of them. Its free key allows 10,000 queries a month, so this spends them
+// carefully:
+//   - one query lists every bill in a session with its title, summary, status and last action
+//   - a few full-text searches find the bills whose text mentions nuclear or the energy law around it
+//   - a bill's full record and text (two more) are fetched only if it names nuclear, its text mentions it, or Claude
+//     has already said it matters, and only when LegiScan says it changed
+// The result has the same shape as a scraped state's, so nothing after this knows the difference.
+import path from 'node:path';
+import { sha, tidy, day, sleep, todayUTC, readJson, writeJson, fmtNumber, billId, daysBetween } from './util.mjs';
+import { isNuclear, isResolution, route, scanText, topicsOf } from './rules.mjs';
+import { excerpt, signature, toText } from './texts.mjs';
+
+// Which states, how many queries each may spend a night (310 in all, 9,600 a month), and when their next session runs.
+export const LEGISCAN = {
+  NY: { nightly: 90, start: '2027-01-06', end: '2028-12-31' }, IL: { nightly: 70, start: '2027-01-13', end: '2028-12-31' },
+  PA: { nightly: 50, start: '2027-01-05', end: '2028-11-30' }, IN: { nightly: 40, start: '2027-01-11', end: '2027-04-29' },
+  AR: { nightly: 40, start: '2027-01-11', end: '2027-04-28' }, DC: { nightly: 20, start: '2027-01-02', end: '2028-12-31' },
+};
+
+// Every night the first, and one of the others in turn.
+const NUCLEAR = 'nuclear OR reactor OR reactors OR uranium OR "radioactive waste" OR "fusion energy"';
+const ENERGY = ['"data center" OR "data centers" OR "large load"', '"integrated resource plan" OR "clean energy standard" OR "renewable portfolio standard"', '"power plant" OR "generating facility" OR "electric generation"', '"construction work in progress" OR "baseload" OR "dispatchable" OR "zero emission"'];
+
+const STATUS = { 1: 'introduced', 2: 'passed_one', 3: 'passed_both', 4: 'enacted', 5: 'vetoed', 6: 'failed' };
+const n = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+const rows = o => (Array.isArray(o) ? o : Object.entries(o || {}).filter(([k, v]) => /^\d+$/.test(k) && v && typeof v === 'object').map(([, v]) => v));
+
+export function client({ key, limit, get = fetch, gapMs = 250 }) {
+  let used = 0;
+  const call = async (op, params = {}) => {
+    if (used >= limit) throw Object.assign(new Error('the night\u2019s LegiScan queries are used up'), { spent: true });
+    const url = `https://api.legiscan.com/?${new URLSearchParams({ key, op, ...params })}`;
+    let err;
+    for (let i = 0; i < 3; i++) {
+      used++;
+      try {
+        const res = await get(url, { headers: { 'user-agent': 'nuclearbills (leonmgarcia.com/nuclearbills)' }, signal: AbortSignal.timeout(60000) });
+        await sleep(gapMs);
+        if (res.status >= 500 || res.status === 429) { err = new Error(`LegiScan ${op}: HTTP ${res.status}`); await sleep(gapMs * 8 * (i + 1)); continue; }
+        const j = await res.json();
+        if (j.status !== 'OK') throw Object.assign(new Error(`LegiScan ${op}: ${tidy(j.alert?.message || 'not OK').slice(0, 160)}`), { fatal: true });
+        return j;
+      } catch (e) { if (e.fatal) throw e; err = e; await sleep(gapMs * 8 * (i + 1)); }
+    }
+    throw err;
+  };
+  return { call, used: () => used };
+}
+
+function sessionOf(ST, s) {
+  const y = n(s.year_start), special = n(s.special) === 1, name = tidy(s.session_title || s.session_name || s.name);
+  const own = LEGISCAN[ST], mine = !special && own && own.start.startsWith(String(y));
+  const ord = (/(\d+)(?:st|nd|rd|th)/i.exec(`${s.session_tag} ${name}`) || [])[1] || 1;
+  return { id: n(s.session_id), ident: String(s.session_id), key: special ? `${y}s${ord}` : String(y), name, start: mine ? own.start : `${y}-01-01`, end: mine ? own.end : `${n(s.year_end) || y}-12-31`, special };
+}
+
+const stageFrom = (status, session, today, over) => {
+  const st = STATUS[n(status)] || 'introduced';
+  if (['introduced', 'passed_one', 'passed_both'].includes(st) && over) return 'died';
+  return st === 'introduced' && session.start > today ? 'prefiled' : st;
+};
+
+// The record from the list alone, and from the bill's own page.
+export function fromList(ST, m, session, today, over) {
+  const num = fmtNumber(m.number), title = tidy(m.title), desc = tidy(m.description);
+  const res = isResolution([], num);
+  return {
+    id: billId(ST.toLowerCase(), session.key, num), st: ST, ses: session.key, num, title: title || desc, ...(desc && desc.toLowerCase() !== title.toLowerCase() ? { desc: desc.slice(0, 1200) } : {}), res: res || undefined,
+    intro: '', last: m.last_action ? { d: day(m.last_action_date), a: tidy(m.last_action) } : null, stage: stageFrom(m.status, session, today, over), acts: m.last_action ? [{ d: day(m.last_action_date), a: tidy(m.last_action) }] : [],
+    sponsors: [], links: { page: m.url || '' }, topics: topicsOf({ title, desc, resolution: res }),
+  };
+}
+export function fromBill(ST, b, session, today, over) {
+  const base = fromList(ST, { ...b, number: b.bill_number, last_action: '', url: b.state_link || b.url }, session, today, over);
+  const acts = (b.history || []).map((h, i) => ({ d: day(h.date), a: tidy(h.action), c: /^H|^A/.test(h.chamber || '') ? 'H' : /^S/.test(h.chamber || '') ? 'S' : '', i })).filter(h => h.d && h.a).sort((x, y) => (x.d === y.d ? x.i - y.i : x.d < y.d ? -1 : 1));
+  const texts = [...(b.texts || [])].filter(t => t.doc_id).sort((x, y) => String(x.date).localeCompare(String(y.date)) || n(x.doc_id) - n(y.doc_id));
+  const t = texts[texts.length - 1];
+  const next = (b.calendar || []).filter(c => /hearing/i.test(c.type || '') && day(c.date) >= today).sort((x, y) => (`${x.date}${x.time}` < `${y.date}${y.time}` ? -1 : 1))[0];
+  const sponsors = (b.sponsors || []).map(s => tidy(s.name)).filter(Boolean);
+  const last = acts[acts.length - 1];
+  return {
+    doc: t ? { id: n(t.doc_id), note: tidy(t.type), date: day(t.date) } : null,
+    rec: { ...base, intro: acts[0]?.d || '', last: last ? { d: last.d, a: last.a } : null, acts: acts.slice(-14).reverse().map(({ d, a, c }) => (c ? { d, a, c } : { d, a })), sponsors: sponsors.slice(0, 5), nsp: sponsors.length || undefined, committee: tidy(b.committee?.name) || undefined,
+      links: { page: b.state_link || b.url || '', ...(t ? { text: t.state_link || t.url } : {}) }, ver: t ? { n: tidy(t.type), d: day(t.date) } : undefined,
+      ...(next ? { hear: { at: `${day(next.date)}${/^\d\d:\d\d/.test(next.time || '') ? `T${next.time.slice(0, 5)}:00` : ''}`, ...(/^\d\d:\d\d/.test(next.time || '') ? {} : { day: true }), what: tidy(next.description || next.type).slice(0, 140), ...(tidy(next.location) ? { where: tidy(next.location).slice(0, 140) } : {}) } } : {}) },
+  };
+}
+
+export async function viaLegiscan(ST, { key, today = todayUTC(), log = console.log, get, gapMs, cacheDir = 'cache', readings = readJson('data/readings.json', {}) } = {}) {
+  const L = client({ key, limit: LEGISCAN[ST].nightly, get, gapMs });
+  const file = path.join(cacheDir, `${ST}.json`);
+  const cache = { ls: {}, ...(readJson(file) || {}) };
+  const result = { st: ST, at: new Date().toISOString(), ok: false, note: '', via: 'legiscan', sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } };
+  const list = rows((await L.call('getSessionList', { state: ST })).sessions).filter(s => n(s.prior) !== 1 && n(s.year_end) >= n(today.slice(0, 4)) - 1);
+  const wanted = [], live = new Set();
+  for (const raw of list) {
+    const session = sessionOf(ST, raw);
+    const over = n(raw.sine_die) === 1 || session.end < today;
+    const all = rows((await L.call('getMasterList', { id: session.id })).masterlist).filter(m => m.bill_id != null);
+    result.sessions.push({ ident: session.ident, key: session.key, name: session.name, start: session.start, end: session.end, special: session.special, bills: all.length, ok: true, ...(all.length ? {} : { note: session.start > today ? 'not open yet' : 'no bills yet' }) });
+    result.total += all.length;
+    if (!all.length || (over && daysBetween(session.end, today) > 45)) continue;
+    // whose text mentions it
+    const hits = new Set(cache.ls[`hits-${session.key}`] || []);
+    for (const q of [NUCLEAR, ENERGY[Math.floor(Date.parse(today) / 864e5) % ENERGY.length]]) {
+      const sr = (await L.call('getSearchRaw', { id: session.id, query: q })).searchresult || {};
+      for (const r of rows(sr.results || sr)) if (q === NUCLEAR) hits.add(n(r.bill_id)); else hits.add(-n(r.bill_id));
+    }
+    cache.ls[`hits-${session.key}`] = [...hits];
+    for (const m of all) {
+      const rec = fromList(ST, m, session, today, over);
+      live.add(rec.id);
+      const named = isNuclear(rec.title, rec.desc);
+      const way = named ? { to: 'read', p: 1, why: 'its title or summary names nuclear' } : hits.has(n(m.bill_id)) ? { to: 'read', p: 2, why: 'its text mentions nuclear' } : route({ title: rec.title, desc: rec.desc }) || (hits.has(-n(m.bill_id)) ? { to: 'triage', p: 4, why: 'its text is about electric power' } : null);
+      if (way) wanted.push({ m, rec, way, session, over, matters: way.p <= 2 || ['nuclear', 'affects', 'unsure'].includes(readings[rec.id]?.v) });
+    }
+  }
+  // the full record and text, for the ones that matter, likeliest first, until the night's queries run out
+  wanted.sort((a, b) => a.way.p - b.way.p || (String(a.m.last_action_date) < String(b.m.last_action_date) ? 1 : -1));
+  let spent = false;
+  for (const w of wanted) {
+    const id = w.rec.id;
+    let c = cache.ls[id];
+    if (w.matters && !spent && c?.hash !== w.m.change_hash) {
+      try {
+        const got = fromBill(ST, (await L.call('getBill', { id: w.m.bill_id })).bill, w.session, today, w.over);
+        const next = { hash: w.m.change_hash, rec: got.rec, doc: got.doc?.id || 0, hit: c?.hit };
+        if (got.doc && got.doc.id !== c?.doc) {
+          const t = (await L.call('getBillText', { id: got.doc.id })).text || {};
+          const text = t.doc ? await toText(Buffer.from(t.doc, 'base64'), String(t.mime || '').toLowerCase()).catch(() => null) : null;
+          if (text && text.length > 200) {
+            const scan = scanText(`${got.rec.title}\n${text}`);
+            next.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text), th: sha(text.replace(/\s+/g, ' ')), sig: signature(text), len: text.length, from: 'text', v: got.doc.note };
+            result.texts.read++;
+          } else { result.texts.failed++; result.texts.error = `no text in LegiScan's copy of ${w.rec.num}`; next.doc = 0; }
+        }
+        c = cache.ls[id] = next;
+      } catch (e) { if (!e.spent) { result.texts.failed++; result.texts.error = tidy(e.message).slice(0, 160); } spent ||= e.spent; if (!e.spent && e.fatal && /key|limit/i.test(e.message)) spent = true; }
+    }
+    if (w.matters && c?.hash !== w.m.change_hash) result.texts.left++;
+    const rec = c?.rec ? { ...c.rec, stage: w.rec.stage, ...(w.rec.last && (!c.rec.last || w.rec.last.d > c.rec.last.d) ? { last: w.rec.last } : {}) } : w.rec;
+    const full = `${rec.title}. ${rec.desc || ''}`, s = c?.hit ? null : scanText(full);
+    const hit = c?.hit || { nuc: s.nuc, snips: s.snips, ex: excerpt(full, { maxChars: 7000 }), th: sha(full), sig: '', len: full.length, from: 'summary', v: '' };
+    if (rec.hear && rec.hear.at.slice(0, 10) < today) delete rec.hear;
+    result.bills.push({ ...rec, ...(hit.sig ? { sig: hit.sig } : {}), nuc: hit.nuc || undefined, src: hit.from });
+    result.queue.push({ id: rec.id, ...w.way, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len });
+  }
+  for (const id of Object.keys(cache.ls)) if (/^[a-z]{2}-/.test(id) && !live.has(id)) delete cache.ls[id];
+  writeJson(file, cache);
+  result.ok = true; result.queries = L.used();
+  log(`${ST}: ${result.total} bills by way of LegiScan, ${result.bills.length} caught, ${result.texts.read} texts, ${L.used()} queries`);
+  return result;
+}
