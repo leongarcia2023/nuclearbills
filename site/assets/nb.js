@@ -230,21 +230,21 @@
     const off = [];
     $('#tiles').replaceChildren(...STATES.map(([code, name, col, row]) => {
       const n = count[code] || 0, s = (DATA.states || {})[code] || {};
-      const missing = s.is === 'off' && !n;
-      if (missing) off.push(code);
       const law = (DATA.law || {})[code];
-      // Where nothing has been filed there is nothing to count, so the tile says when that changes.
-      const wait = !n && F.span === 'now' && s.is === 'soon' ? (s.opens ? soon(s.opens) : 'soon') : '';
-      const say = (missing ? 'not checked yet' : n ? plural(n, 'bill') : wait ? `nothing filed yet, opens ${wait}` : 'none that matter to nuclear power') + (law ? '. State law restricts new reactors' : '');
+      // Where nothing has been filed, or no session has finished, there is nothing to count. The tile says when that changes.
+      const turn = n ? '' : F.span === 'now' && s.is === 'soon' ? s.opens : F.span === 'old' ? s.runs : '', wait = turn ? soon(turn) : '';
+      const missing = s.is === 'off' && !n && !wait;
+      if (missing) off.push(code);
+      const say = (missing ? 'not checked yet' : n ? plural(n, 'bill') : wait ? (F.span === 'old' ? `the session since 2025 runs to ${wait}` : `nothing filed yet, opens ${wait}`) : 'none that matter to nuclear power') + (law ? '. State law restricts new reactors' : '');
       return h('button', {
         type: 'button', class: `tile l${LEVELS.filter(t => n >= t).length}${missing ? ' off' : ''}${law ? ' law' : ''}`, style: `grid-column:${col + 1};grid-row:${row + 1}`,
         'aria-pressed': F.states.has(code) ? 'true' : 'false', 'aria-label': `${name}, ${say}`, title: `${name}: ${say}`,
         onclick: () => { F.states.has(code) ? F.states.delete(code) : F.states.add(code); P.all = false; writeHash(); P.asked = false; refilter(); },
-      }, h('span', { text: code }), h('span', { class: wait ? 'n opens' : 'n' }, missing ? null : !wait ? String(n) : s.opens ? both(wait, `${Number(s.opens.slice(5, 7))}/${Number(s.opens.slice(8, 10))}`) : wait), fresh[code] ? h('span', { class: 'fresh' }) : null);
+      }, h('span', { text: code }), h('span', { class: wait ? 'n opens' : 'n' }, missing ? null : !wait ? String(n) : both(wait, `${Number(turn.slice(5, 7))}/${Number(turn.slice(8, 10))}`)), fresh[code] ? h('span', { class: 'fresh' }) : null);
     }));
     $('#key').replaceChildren(...[
       h('span', null, 'Bills', h('span', { class: 'ramp' }, ...[0, 1, 2, 3, 4, 5].map(l => h('span', { style: `background:var(--t${l})` }))), `0 to ${LEVELS[4]}+`),
-      F.span === 'now' ? h('span', null, 'A date is when that session opens') : null,
+      F.span === 'all' ? null : h('span', null, `A date is when that session ${F.span === 'now' ? 'opens' : 'ends'}`),
       h('span', null, h('span', { class: 'gold' }), 'A bill filed this week'),
       h('span', null, h('span', { class: 'bans' }), 'State law restricts new reactors'),
       off.length ? h('span', null, h('span', { class: 'tile off', style: 'display:inline-block;width:14px;height:14px;aspect-ratio:auto;padding:0;margin-right:6px;vertical-align:middle' }), 'Not checked yet') : null,
@@ -262,7 +262,7 @@
     // what came of the last ones
     const back = s.past || [], mine = DATA.bills.filter(b => b.st === st && b.old), laws = mine.filter(isLaw).length;
     const years = joinAnd([...new Set(back.filter(x => !x.special).map(x => x.years))].sort());
-    const then = !back.length ? '' : `Its ${years} ${/ and /.test(years) ? 'sessions' : 'session'} took up ${num(back.reduce((t, x) => t + x.bills, 0))} bills. ${mine.length ? `${num(mine.length)} of them ${mine.length === 1 ? 'was' : 'were'} about nuclear power or affected it, and ${laws || 'none'} became law.` : 'None was about nuclear power.'}`;
+    const then = !back.length ? '' : back.every(x => x.laws) ? `Of its ${years} session, only what was signed since January 2025 is here${laws ? `: ${plural(laws, 'law')}` : '. None of it was about nuclear power'}.` : `Its ${years} ${/ and /.test(years) ? 'sessions' : 'session'} took up ${num(back.reduce((t, x) => t + x.bills, 0))} bills. ${mine.length ? `${num(mine.length)} of them ${mine.length === 1 ? 'was' : 'were'} about nuclear power or affected it, and ${laws || 'none'} became law.` : 'None was about nuclear power.'}`;
     if (s.is === 'soon') return `${opens} ${next && next.special ? '' : 'Nothing is filed for it yet.'} ${then}`.replace(/\s+/g, ' ').trim();
     const n = cur.reduce((t, x) => t + (x.bills || 0), 0);
     return `${opens} ${plural(n, 'bill')} checked${cur.length === 1 && !next ? ` in the ${cur[0].name}` : ''}${s.is === 'late' ? `. Last reached on ${fmtDay(s.last, DATA.date)}` : ''}. ${then}`.trim();

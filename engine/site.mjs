@@ -30,12 +30,14 @@ export function coverage(status, bills, today) {
     const open = sessions.filter(x => !/^((not open|no bills) yet|over)$/.test(x.note || ''));
     const next = sessions.filter(x => x.start > today).sort((a, b) => (a.start < b.start ? -1 : 1))[0];
     const last = day(s.last);
+    // a two-year session still under way, where nothing since 2025 has finished
+    const regular = [...sessions, ...Object.values(s.past || {})].filter(x => !x.special && x.bills > 40), runs = regular.some(x => x.end < today) ? '' : regular.filter(x => x.start <= today).map(x => x.end).sort()[0];
     let is = 'on';
     if (s.waiting || (!last && !s.ok)) is = 'off';                                  // never read yet
     else if (last && daysBetween(last, today) > 3) is = 'late';
     else if (!s.bills) is = 'soon';                                                 // checked every night, nothing filed yet
     const why = is !== 'off' ? '' : s.waiting ? 'key' : /\b(403|401|refused|forbidden)\b/i.test(s.note || '') ? 'blocked' : 'down';
-    out[st] = { is, ...(why ? { why } : {}), ...(s.via ? { via: s.via } : {}), ...(s.part ? { part: true } : {}), ...(s.lent ? { lent: true } : {}), ...(last ? { last } : {}), bills: s.bills || 0, sessions: open.length ? sessions : sessions.slice(0, 2), ...(next ? { opens: next.start } : {}), ...(s.past ? { past: Object.entries(s.past).map(([key, x]) => ({ key, name: x.name, years: span(x), bills: x.bills, ...(x.special ? { special: true } : {}) })) } : {}), tracked: bills.filter(b => b.st === st).length };
+    out[st] = { is, ...(why ? { why } : {}), ...(s.via ? { via: s.via } : {}), ...(s.part ? { part: true } : {}), ...(s.lent ? { lent: true } : {}), ...(last ? { last } : {}), bills: s.bills || 0, sessions: open.length ? sessions : sessions.slice(0, 2), ...(next ? { opens: next.start } : {}), ...(runs ? { runs } : {}), ...(s.past ? { past: Object.entries(s.past).map(([key, x]) => ({ key, name: x.name, years: span(x), bills: x.bills, ...(x.special ? { special: true } : {}), ...(x.laws ? { laws: true } : {}) })) } : {}), tracked: bills.filter(b => b.st === st).length };
   }
   return out;
 }

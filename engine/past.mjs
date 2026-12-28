@@ -5,6 +5,7 @@
 //   node engine/past.mjs WI MN      only these
 // Of a finished session it keeps less than the nightly pass does of a live one: every bill whose title or summary names
 // nuclear, and among those that passed, the ones whose text mentions it or whose summary touches the energy law around it.
+// Of a session that began before 2025 and ended after (New Jersey's), only what has been signed since January 2025.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CODES } from './states.mjs';
@@ -24,7 +25,7 @@ export async function lookBack(ST, { key, limit = 500, today = todayUTC(), statu
   const file = path.join(cacheDir, `past-${ST}.json`), old = readJson(file) || {}, cache = {};
   const nightly = new Set((status[ST]?.sessions || []).filter(s => s.bills && s.note !== 'over').map(s => s.key));
   const out = { st: ST, at: new Date().toISOString(), sessions: [], bills: [], queue: [], texts: { read: 0, failed: 0, left: 0 } };
-  const list = rows((await L.call('getSessionList', { state: ST })).sessions).filter(s => n(s.year_start) >= SINCE && n(s.year_start) <= n(today.slice(0, 4)));
+  const list = rows((await L.call('getSessionList', { state: ST })).sessions).filter(s => n(s.year_end) >= SINCE && n(s.year_start) <= n(today.slice(0, 4)));
   const want = [];
   for (const raw of list) {
     const session = sessionOf(raw, { start: '', dates: DATES[ST] });
@@ -35,12 +36,14 @@ export async function lookBack(ST, { key, limit = 500, today = todayUTC(), statu
     // over: LegiScan says so, its last year is, or nothing in it has moved for two months
     const over = session.known ? session.end < today : n(raw.sine_die) === 1 || session.end < today || daysBetween(moved, today) > 60;
     const years = `${n(raw.year_start)}${n(raw.year_end) > n(raw.year_start) ? `-${String(raw.year_end).slice(2)}` : ''}${session.special ? ' special' : ''}`;
-    out.sessions.push({ key: session.key, name: session.name, start: session.start, end: over && moved < session.end ? moved : session.end, years, bills: all.length, ...(session.special ? { special: true } : {}) });
+    const early = n(raw.year_start) < SINCE;
+    out.sessions.push({ key: session.key, name: session.name, start: session.start, end: over && moved < session.end ? moved : session.end, years, bills: all.length, ...(session.special ? { special: true } : {}), ...(early ? { laws: true } : {}) });
     const find = async q => new Set(rows((({ searchresult: r }) => r?.results || r)(await L.call('getSearchRaw', { id: session.id, query: q }))).map(r => n(r.bill_id)));
     const nuclear = await find(NUCLEAR), power = new Set([...await find(ENERGY[0]), ...await find(ENERGY[1])]);
     for (const m of all) {
       const rec = fromList(ST, m, session, today, over), desc = tidy(m.description);
       const passed = ['enacted', 'passed_both'].includes(rec.stage) || (!over && rec.stage === 'passed_one');
+      if (early && (rec.stage !== 'enacted' || day(m.last_action_date) < `${SINCE}-01-01`)) continue;
       const named = isNuclear(rec.title, desc), hit = nuclear.has(n(m.bill_id));
       const way = named ? { to: 'read', p: 1, why: 'its title or summary names nuclear' } : !passed ? null
         : hit ? { to: 'triage', p: 3, why: 'its text mentions nuclear' } : route({ title: rec.title, desc }) || (power.has(n(m.bill_id)) ? { to: 'triage', p: 4, why: 'its text is about electric power' } : null);

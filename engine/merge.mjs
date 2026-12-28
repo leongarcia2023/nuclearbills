@@ -19,7 +19,7 @@ import { TOPICS } from './rules.mjs';
 import { writeQueue } from './queue.mjs';
 
 export const KEEP_DAYS = 45;          // changes kept on the page
-const KEEP_YEARS = 2;                 // how long a finished session's bills stay: through the second year after it began
+const KEEP_YEARS = 2;                 // how long a finished session's bills stay: through the second year after it began. Laws stay for good
 
 export function load(dir = 'data') {
   return {
@@ -113,7 +113,7 @@ export function merge({ states, prev, today }) {
         if (daysBetween(b.gone || today, today) > 10) continue;
         next.set(b.id, { ...b, gone: b.gone || today }); continue;
       }
-      if (Number(today.slice(0, 4)) - Number(b.ses.slice(0, 4)) > KEEP_YEARS) continue;
+      if (b.stage !== 'enacted' && Number(today.slice(0, 4)) - Number(b.ses.slice(0, 4)) > KEEP_YEARS) continue;
       next.set(b.id, b.hear && b.hear.at.slice(0, 10) < today ? (({ hear, ...x }) => x)(b) : b);
     }
   }

@@ -8,7 +8,8 @@ import { addPast, merge } from '../engine/merge.mjs';
 
 const law = `SECTION 1. ${'The commission shall adopt rules for the siting of an advanced nuclear reactor. '.repeat(8)}`;
 const passing = `SECTION 1. ${'Hospitals shall report the use of nuclear medicine to the department. '.repeat(8)}`;
-function fake(ops) {
+const SESSIONS = [{ session_id: 9, year_start: 2027, year_end: 2028 }, { session_id: 5, year_start: 2025, year_end: 2026, sine_die: 1, session_title: '2025-2026 Regular Session' }, { session_id: 3, year_start: 2023, year_end: 2024, sine_die: 1 }];
+function fake(ops, sessions = SESSIONS, more = {}) {
   const bills = {
     1: { bill_id: 1, number: 'AB1', change_hash: 'a', title: 'Nuclear power siting study', status: 4, last_action: 'Act 11', last_action_date: '2025-07-01' },
     2: { bill_id: 2, number: 'AB2', change_hash: 'b', title: 'Moratorium on nuclear reactors', status: 1, last_action: 'Failed to pass', last_action_date: '2026-03-20' },
@@ -17,12 +18,13 @@ function fake(ops) {
     5: { bill_id: 5, number: 'AB5', change_hash: 'e', title: 'Data centers and their electric service', status: 4, last_action: 'Act 14', last_action_date: '2025-07-04' },
     6: { bill_id: 6, number: 'AB6', change_hash: 'f', title: 'Data centers and their electric service', status: 1, last_action: 'Failed', last_action_date: '2026-03-20' },
     7: { bill_id: 7, number: 'AB7', change_hash: 'g', title: 'Barber licenses', status: 4, last_action: 'Act 15', last_action_date: '2025-07-05' },
+    ...more,
   };
   const texts = { 1: law, 3: law, 4: passing };
   return async url => {
     const q = Object.fromEntries(new URL(url).searchParams), ok = o => ({ status: 200, json: async () => ({ status: 'OK', ...o }) });
     ops.push(q.op);
-    if (q.op === 'getSessionList') return ok({ sessions: [{ session_id: 9, year_start: 2027, year_end: 2028 }, { session_id: 5, year_start: 2025, year_end: 2026, sine_die: 1, session_title: '2025-2026 Regular Session' }, { session_id: 3, year_start: 2023, year_end: 2024, sine_die: 1 }] });
+    if (q.op === 'getSessionList') return ok({ sessions });
     if (q.op === 'getMasterList') return ok({ masterlist: { session: {}, ...Object.fromEntries(Object.values(bills).map((b, i) => [i, b])) } });
     if (q.op === 'getSearchRaw') return ok({ searchresult: { results: /nuclear/.test(q.query) ? [1, 2, 3, 4].map(bill_id => ({ bill_id })) : [] } });
     if (q.op === 'getBill') { const b = bills[q.id]; return ok({ bill: { ...b, bill_number: b.number, history: [{ date: '2025-02-01', action: 'Introduced', chamber: 'A' }, { date: b.last_action_date, action: b.last_action, chamber: 'A' }], texts: [{ doc_id: Number(q.id) * 10, date: '2025-07-01', type: 'Enrolled' }], sponsors: [{ name: 'Lee' }] } }); }
@@ -57,4 +59,19 @@ test('a session LegiScan calls over doesn\'t lose its bills to the nightly pass'
   const b = { id: 'in-2026-hb7', st: 'IN', ses: '2026', num: 'HB 7', title: 'Nuclear plants', stage: 'enacted', tier: 'core', ls: true, seen: '2026-12-28', last: { d: '2026-03-10', a: 'Signed' }, acts: [], topics: [], links: {} };
   const m = merge({ states: { IN: { at: '2026-12-29T05:10:00Z', ok: true, total: 174, texts: {}, sessions: [{ key: '2027', bills: 174 }, { key: '2026', bills: 935, note: 'over' }], bills: [], queue: [] } }, prev: { bills: [b], changes: [], status: {}, readings: {} }, today: '2026-12-29' });
   assert.deepEqual(m.bills.map(x => x.gone), [undefined]);
+});
+
+test('of a session that began before 2025, only what was signed since', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nbp-'));
+  const sessions = [{ session_id: 8, year_start: 2026, year_end: 2027 }, { session_id: 4, year_start: 2024, year_end: 2025, sine_die: 1, session_title: '2024-2025 Regular Session' }];
+  const more = { 8: { bill_id: 8, number: 'AB8', change_hash: 'h', title: 'Nuclear plant assessments', status: 4, last_action: 'Act 3', last_action_date: '2024-06-01' } };
+  try {
+    const r = await lookBack('NJ', { key: 'k', today: '2026-12-28', status: { NJ: { sessions: [{ key: '2026', bills: 9 }] } }, get: fake([], sessions, more), gapMs: 0, cacheDir: dir, log() {} });
+    assert.deepEqual(r.sessions.map(s => [s.key, s.years, s.laws]), [['2024', '2024-25', true]]);
+    assert.deepEqual(r.bills.map(b => b.num), ['AB 1', 'AB 3', 'AB 5'], 'not the one signed in 2024, nor the ones that died');
+    // and a law outlasts the years that a dead bill is kept
+    const prev = { bills: r.bills.map(b => ({ ...b, tier: 'core', seen: '2026-12-28' })).concat({ ...r.bills[0], id: 'nj-2024-ab2', stage: 'died', tier: 'core', seen: '2026-12-28' }), changes: [], status: {}, readings: {} };
+    const m = merge({ states: { NJ: { at: '2027-01-05T05:10:00Z', ok: true, total: 9, texts: {}, sessions: [{ key: '2026', bills: 9 }], bills: [], queue: [] } }, prev, today: '2027-01-05' });
+    assert.deepEqual(m.bills.map(b => b.id).sort(), ['nj-2024-ab1', 'nj-2024-ab3', 'nj-2024-ab5']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
