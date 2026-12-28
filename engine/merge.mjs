@@ -64,7 +64,7 @@ export function merge({ states, prev, today }) {
     status[st] = {
       tried: r.at, ok: r.ok, ...(r.note ? { note: r.note } : {}), ...(r.waiting ? { waiting: r.waiting } : {}),
       last: r.ok ? r.at : was.last, bills: r.total || was.bills || 0, sessions: r.sessions?.length ? r.sessions.map(({ key, ident, name, start, end, special, bills, note }) => ({ key, ident, name, start, end, ...(special ? { special } : {}), bills, ...(note ? { note } : {}) })) : was.sessions || [],
-      texts: r.texts,
+      texts: r.texts, ...(r.minutes != null ? { min: r.minutes } : {}),
     };
     const items = new Map((r.queue || []).map(q => [q.id, q]));
     // On a state's first night everything is new to the tracker. An undated bill found then isn't called new.

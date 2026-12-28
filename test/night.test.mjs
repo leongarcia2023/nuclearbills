@@ -166,3 +166,22 @@ test('spreadsheet cells cannot run as formulas', () => {
   assert.match(row, /'=HYPERLINK/);
   assert.match(ics([], 0), /^BEGIN:VCALENDAR\r\n/);
 });
+
+test('a download that drops is asked for again, one that is not there is not', async () => {
+  const dir = setUp(), was = process.cwd();
+  process.chdir(dir);
+  try {
+    const asked = {};
+    const fetcher = async u => {
+      const k = u.split('/').pop().replace('.html', ''); asked[k] = (asked[k] || 0) + 1;
+      if (k === 'HB14' && asked[k] === 1) throw Object.assign(new Error('fetch failed'), { cause: { code: 'ECONNRESET' } });
+      if (k === 'SB7') throw new Error('HTTP 503');
+      if (k === 'SB8') throw new Error('HTTP 404');
+      return TEXT[k];
+    };
+    const r = await pass('TX', { today: '2027-01-15', scraped: path.join(dir, 'scr'), fetcher, pauseMs: 0, log() {} });
+    assert.deepEqual(asked, { HB14: 2, SB7: 2, SB8: 1, HCR3: 1 });
+    assert.deepEqual([r.texts.read, r.texts.failed, r.texts.left], [2, 2, 0]);
+    assert.equal(r.bills.find(b => b.num === 'HB 14').src, 'text');
+  } finally { process.chdir(was); fs.rmSync(dir, { recursive: true, force: true }); }
+});

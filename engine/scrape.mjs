@@ -65,7 +65,7 @@ export function lastSessions(raw, s) {
 
 const readDir = (dir, prefix) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(f => f.startsWith(prefix) && f.endsWith('.json')).map(f => readJson(path.join(dir, f))).filter(Boolean);
 
-export async function pass(ST, { today = todayUTC(), work = path.resolve('work', ST), log = console.log, scraped = process.env.NB_SCRAPED || '', fetcher = fetchText, sessions: only = process.env.NB_SESSIONS ? process.env.NB_SESSIONS.split(',') : null } = {}) {
+export async function pass(ST, { today = todayUTC(), work = path.resolve('work', ST), log = console.log, scraped = process.env.NB_SCRAPED || '', fetcher = fetchText, pauseMs = 20000, sessions: only = process.env.NB_SESSIONS ? process.env.NB_SESSIONS.split(',') : null } = {}) {
   const st = ST.toLowerCase(), t0 = Date.now();
   fs.mkdirSync(work, { recursive: true }); fs.mkdirSync('cache', { recursive: true });
   const cache = { seen: {}, hits: {}, fail: {}, ...(readJson(path.join('cache', `${ST}.json`)) || {}) };
@@ -144,29 +144,46 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
   }
   todo.sort((a, b) => a.rank - b.rank || (a.r.last?.d < b.r.last?.d ? 1 : -1));
   const stopAt = Date.now() + LIMITS.texts * MIN;
-  let streak = 0, blocked = false, done = 0;
-  for (const { r } of todo) {
-    if (Date.now() > stopAt || blocked) break;
-    done++;
-    let text = null, err = '';
+  const load = async r => {
+    let err = '', dropped = false;
     for (const url of [r._v.url, ...r._v.alt].slice(0, 2)) {
-      try { text = await fetcher(url); if (text && text.length > 200) break; err = text === null ? 'unreadable format' : 'no text in the file'; text = null; }
-      catch (e) { err = tidy(e.cause?.code || e.message).slice(0, 80); }
+      try {
+        const text = await fetcher(url);
+        if (text && text.length > 200) return { text };
+        err = text === null ? 'unreadable format' : 'no text in the file';
+      } catch (e) { err = tidy(e.cause?.code || e.message).slice(0, 80); dropped ||= !/^HTTP 4(?!08|29)/.test(err); }
     }
-    if (!text) {
-      result.texts.failed++; result.texts.error = `${err} (${r._v.url.slice(0, 120)})`;
-      cache.fail[r.id] = (cache.fail[r.id] || 0) + 1;
-      if (++streak >= 12 && result.texts.read < 3) blocked = true;
-      if (cache.fail[r.id] >= 3) { cache.seen[r.id] = r._h; delete cache.fail[r.id]; }   // give up on this version, use the summary
-      continue;
-    }
-    streak = 0; delete cache.fail[r.id];
+    return { err, dropped };
+  };
+  const scanned = (r, text) => {
+    delete cache.fail[r.id];
     result.texts.read++;
     cache.seen[r.id] = r._h;
     const scan = scanText(`${r.title}\n${text}`);
     const way = route({ title: r.title, desc: r.desc, scan });
     if (way) cache.hits[r.id] = { h: r._h, ...way, nuc: scan.nuc, snips: scan.snips, ex: way.to === 'read' || scan.nuc || scan.gen ? excerpt(text) : excerpt(text, { maxChars: 5000 }), th: sha(text.replace(/\s+/g, ' ')), sig: signature(text), len: text.length, from: 'text', v: r._v.note };
     else delete cache.hits[r.id];
+  };
+  const failed = (r, err) => {
+    result.texts.failed++; result.texts.error = `${err} (${r._v.url.slice(0, 120)})`;
+    cache.fail[r.id] = (cache.fail[r.id] || 0) + 1;
+    if (cache.fail[r.id] >= 3) { cache.seen[r.id] = r._h; delete cache.fail[r.id]; }   // give up on this version, use the summary
+  };
+  let streak = 0, blocked = false, done = 0;
+  const again = [];
+  for (const { r } of todo) {
+    if (Date.now() > stopAt || blocked) break;
+    done++;
+    const { text, err, dropped } = await load(r);
+    if (text) { streak = 0; scanned(r, text); continue; }
+    if (++streak >= 12 && result.texts.read < 3) blocked = true;
+    if (dropped) again.push({ r, err }); else failed(r, err);
+  }
+  // Some sites drop a download now and then. Ask once more for those, after a pause.
+  if (again.length && !blocked) await sleep(pauseMs);
+  for (const { r, err } of again) {
+    const go = blocked || Date.now() > stopAt ? { err } : await load(r);
+    if (go.text) scanned(r, go.text); else failed(r, go.err);
   }
   result.texts.left = todo.length - done;
   if (blocked) result.texts.note = 'the site refused the downloads';

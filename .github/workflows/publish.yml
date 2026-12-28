@@ -34,20 +34,20 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Take in Claude's readings
         run: node engine/readings.mjs
       - name: Build the site
         run: node engine/site.mjs
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
       - name: Tell the alerts Worker
         run: node engine/alerts.mjs ${{ (inputs.mail || github.event.schedule == '40 13 * * *') && '--mail' || '' }}

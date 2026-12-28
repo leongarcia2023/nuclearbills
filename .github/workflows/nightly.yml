@@ -28,7 +28,7 @@ jobs:
     outputs:
       states: ${{ steps.pick.outputs.states }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
       - id: pick
@@ -47,12 +47,12 @@ jobs:
         st: ${{ fromJson(needs.plan.outputs.states) }}
     name: ${{ matrix.st }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: sudo apt-get install -y -qq poppler-utils >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils >/dev/null)
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: cache
           key: texts-${{ matrix.st }}-${{ github.run_id }}
@@ -74,12 +74,12 @@ jobs:
         name: The end of the scraper's log
         run: for f in work/*/*.log; do [ -f "$f" ] && echo "::group::$f" && tail -n 25 "$f" | cut -c1-300 && echo "::endgroup::"; done; true
       - if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: cache
           key: texts-${{ matrix.st }}-${{ github.run_id }}
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: out-${{ matrix.st }}
           path: out/${{ matrix.st }}.json
@@ -96,13 +96,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: out-*
           path: out

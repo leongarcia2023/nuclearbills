@@ -5,9 +5,11 @@ import { CODES } from '../engine/states.mjs';
 
 const now = Date.parse('2027-01-20T07:41:00Z');
 
-test('the nightly run covers every state', () => {
+test('the nightly run covers every state, the slowest first', () => {
   assert.deepEqual(plan({ now }), CODES);
   assert.equal(new Set(CODES).size, CODES.length);
+  const order = plan({ now, status: { TX: { min: 95 }, DE: { min: 2 }, MI: { min: 60 } } });
+  assert.deepEqual([order[0], order[1], order.at(-1), order.length], ['TX', 'MI', 'DE', CODES.length]);
 });
 
 test('a run can be asked for a few states', () => {
