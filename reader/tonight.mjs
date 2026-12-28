@@ -35,7 +35,8 @@ if (cmd === 'start') {
   // anything read since the queue was made (an earlier run today) isn't read twice
   let have = {};
   try { have = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'readings.json'), 'utf8')); } catch { /* none yet */ }
-  const fresh = id => have[id]?.th !== q.items[id].th;
+  const only = (process.argv[3] || '').toUpperCase().split(',').filter(Boolean);      // start VA,CA reads only those states
+  const fresh = id => (!have[id] || have[id].stale || have[id].th !== q.items[id].th) && (!only.length || only.includes(q.items[id].st));
   q.read = q.read.filter(fresh); q.triage = q.triage.filter(fresh);
   fs.writeFileSync(path.join(DIR, 'queue.json'), JSON.stringify(q));
   console.log(`Scraped ${q.date}: ${q.triage.length} bills to screen, ${q.read.length} to read${q.later ? `, ${q.later} more for another night` : ''}.\n`);
