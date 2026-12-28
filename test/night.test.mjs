@@ -205,8 +205,10 @@ test('in a two-year session\'s last weeks only nuclear bills and passed ones are
   assert.equal(run('2027-12-31').length, 4, 'with a year to go, all of them');
 });
 
-test('an older pass that finishes late does not replace a newer one', () => {
-  const status = { NY: { tried: '2026-12-28T08:42:30.000Z' }, NJ: { tried: '2026-12-27T05:10:00.000Z' } };
-  const states = { NY: { at: '2026-12-28T07:53:40.000Z', ok: false, note: 'needs a key' }, NJ: { at: '2026-12-28T07:53:20.000Z', ok: true }, PA: { at: '2026-12-28T07:53:11.000Z', ok: true } };
-  assert.deepEqual(Object.keys(newest(states, status)), ['NJ', 'PA']);
+test('an older pass that finishes late does not replace a newer good one', () => {
+  const early = '2026-12-28T07:53:00.000Z', later = '2026-12-28T08:42:00.000Z', yesterday = '2026-12-27T05:10:00.000Z';
+  const status = { NY: { tried: later, last: later }, NJ: { tried: yesterday, last: yesterday }, PA: { tried: later }, ME: { tried: later, last: yesterday } };
+  const states = { NY: { at: early, ok: false }, NJ: { at: early, ok: true }, PA: { at: early, ok: true }, ME: { at: early, ok: false }, MD: { at: early, ok: true } };
+  assert.deepEqual(Object.keys(newest(states, status)), ['NJ', 'PA', 'MD']);     // PA's later pass failed, so this one counts
+  assert.deepEqual(Object.keys(newest({ NY: { at: early, ok: true } }, status)), []);
 });

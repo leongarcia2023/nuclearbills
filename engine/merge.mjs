@@ -51,8 +51,9 @@ export function needsReading(item, sig, reading) {
   return true;
 }
 
-// Two runs can overlap, because one slow state holds up its whole run. A result never replaces one scraped after it.
-export const newest = (states, status) => Object.fromEntries(Object.entries(states).filter(([st, r]) => !(status[st]?.tried > r.at)));
+// Two runs can overlap, because one slow state holds up its whole run. A result never replaces a good one scraped
+// after it. If the later pass failed, an earlier one that finished is still the best there is.
+export const newest = (states, status) => Object.fromEntries(Object.entries(states).filter(([st, r]) => !((r.ok ? status[st]?.last : status[st]?.tried) > r.at)));
 
 export function merge({ states, prev, today }) {
   const status = { ...prev.status };
