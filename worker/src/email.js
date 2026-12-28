@@ -20,8 +20,12 @@ const listOf = (items, max = 6) => (items.length <= max ? joinAnd(items) : `${it
 const FONT = "Georgia, 'Times New Roman', serif";
 const INK = '#22222A', NAVY = '#1A2A4A', MUTED = '#5A5C6B';
 
+// The site's icon, five stripes. Drawn as table rows, not a picture, so it shows where images are turned off.
+const MARK = `<table role="presentation" aria-hidden="true" width="40" cellpadding="0" cellspacing="0" border="0" style="width:40px;border-collapse:collapse;margin:0 0 22px">` +
+  ['#E0A23C', '#1FA89C', '#C65A2E', '#6A4C93', '#3D6B9E'].map(c => `<tr><td width="40" height="8" bgcolor="${c}" style="width:40px;height:8px;line-height:8px;font-size:0;mso-line-height-rule:exactly;padding:0;background-color:${c}">&nbsp;</td></tr>`).join('') + `</table>`;
+
 const page = body => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>` +
-  `<body style="margin:0;padding:0;background:#ffffff"><div style="max-width:600px;margin:0 auto;padding:24px 20px;font-family:${FONT};font-size:16px;line-height:1.5;color:${INK}">${body}</div></body></html>`;
+  `<body style="margin:0;padding:0;background:#ffffff"><div style="max-width:600px;margin:0 auto;padding:24px 20px;font-family:${FONT};font-size:16px;line-height:1.5;color:${INK}">${MARK}${body}</div></body></html>`;
 const button = (href, label) => `<p style="margin:22px 0"><a href="${esc(href)}" style="display:inline-block;padding:10px 18px;border:2px solid ${NAVY};background:${NAVY};color:#ffffff;text-decoration:none;font-family:${FONT};font-size:16px">${esc(label)}</a></p>`;
 
 export function confirmEmail({ link, items, states, everywhere, frequency }) {
