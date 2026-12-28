@@ -7,8 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { sleep } from './util.mjs';
 
-// Raise this when the way texts are read changes: every state then reads its bills again, once.
-export const TEXT_V = 2;
+// Raise this when the way texts are read changes, or the keyword rules do: every state then scans its bills again, once.
+export const TEXT_V = 3;
 const UA = 'Mozilla/5.0 (compatible; nuclearbills/2.0; +https://leonmgarcia.com/nuclearbills/)';
 const lastHit = new Map();
 

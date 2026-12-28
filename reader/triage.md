@@ -4,6 +4,7 @@ The test: would a company planning a large power plant in that state want to rea
 
 Send it on (1) if it could change where, whether or how large power plants get built, licensed, paid for, taxed, fueled, connected or staffed, or who can buy their power, even if it never says "nuclear":
 - definitions, targets, standards or credits for clean, renewable, zero-carbon, firm or dispatchable energy, whether or not they would let nuclear in, and any repeal of them
+- a price or cap on carbon from power plants, or leaving one such as RGGI
 - utility resource plans, power procurement, capacity payments, who may own, build or sell from a power plant
 - siting, certificates, local approval or moratoriums for power plants, transmission or energy facilities
 - recovering the cost of new plants from customers, or limits on it

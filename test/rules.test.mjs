@@ -40,3 +40,10 @@ test('a summary needs less than a full text to be looked at', () => {
   assert.equal(route({ title: 'Electric utilities; rate review.', scan: scanText(say) }), null);
   assert.equal(route({ title: 'Electric utilities; rate review.', scan: scanText(say), brief: true }).to, 'triage');
 });
+
+test('leaving or joining a carbon market goes on to be read', () => {
+  for (const t of ['The Department shall withdraw the Commonwealth from participation in the Regional Greenhouse Gas Initiative.', 'The proceeds of the auction of emissions allowances shall be deposited in the general fund.', 'A cap-and-invest program is established for covered entities.', 'No agency may impose a carbon tax or fee.']) {
+    assert.equal(route({ title: 'An act relating to the environment', scan: scanText(`AN ACT relating to the environment. ${t}`) })?.to, 'triage', t);
+  }
+  assert.equal(route({ title: 'An act relating to forests', scan: scanText('AN ACT relating to forests. The state may sell carbon credits from state forest land. Cap the price of permits.') }), null);
+});

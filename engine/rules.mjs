@@ -241,6 +241,11 @@ const HOOKS = [
   ['radiation and radioactive material rules', 2, [
     /\bradioactive\b/i, /\bradiation (control|protection|safety)\b/i, /\bagreement state\b/i, /\bradiological\b/i,
   ]],
+  // a carbon price raises what a reactor's power is worth, and leaving a carbon market lowers it
+  ['a price or cap on carbon', 3, [
+    /\bRGGI\b/, /\bregional greenhouse gas initiative\b/i, /\bcap[- ]and[- ](trade|invest|reduce)\b/i, /\bcarbon (tax(es)?|price|pricing|fees?|market|allowances?)\b/i,
+    /\b(greenhouse gas|emissions?|carbon dioxide|CO2) (allowances?|trading|auctions?)\b/i,
+  ]],
   ['cooling water', 2, [/\bonce[- ]through cooling\b/i, /\bthermal (discharge|effluent)s?\b/i, /\bcooling water intake\b/i]],
   ['power plants in general', 1, [
     /\b(electric|electricity|power|energy) generat(ion|ing) (facilit\w+|plants?|units?|stations?|resources?|capacity|technolog\w+)\b/i, /\bpower plants?\b/i,
