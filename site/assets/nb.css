@@ -84,7 +84,10 @@ select.field { padding-right: 26px; }
 .check { display: inline-flex; gap: 8px; align-items: flex-start; font-size: 15px; color: var(--muted); cursor: pointer; }
 input[type=checkbox], input[type=radio] { accent-color: var(--navy); width: 18px; height: 18px; margin: 3px 0 0; flex: none; }
 
-/* ---------- the panel beside the map */
+/* ---------- under the map, and the panel beside it */
+.stand { list-style: none; margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid var(--rule); columns: 2; column-gap: 24px; font-size: 16px; }
+.stand li { display: flex; align-items: center; gap: 9px; padding: 2px 0; break-inside: avoid; }
+.stand b { font-weight: 400; min-width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; }
 .side .tabs { margin: 4px 0 6px; }
 .side .tabs button { font-size: 15px; padding: 4px 10px; }
 .log { list-style: none; margin: 0; padding: 0; }
@@ -200,6 +203,8 @@ html.night .eff.helps { color: #5FD0C5; } html.night .eff.mixed { color: #B9A3DD
   .sub { font-size: 18.5px; }
   .counters b { font-size: 25px; }
   .tiles { gap: 2px; }
+  .stand { font-size: 15px; column-gap: 12px; }
+  .stand b { min-width: 1.5em; }
   .tile { font-size: 11px; padding: 2px 3px; }
   .tile .n { font-size: 10px; }
   .filters select.field { flex: 1 1 140px; }

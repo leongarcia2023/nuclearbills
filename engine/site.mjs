@@ -89,7 +89,7 @@ export function build({ out = '_site', data = load(), today = todayUTC(), now = 
   fs.cpSync(src, out, { recursive: true });
   // the page's own file names carry a stamp of their contents, so a change is never hidden by a browser's cache
   const file = path.join(out, 'index.html');
-  let html = fs.readFileSync(file, 'utf8').replaceAll('%WORKER%', WORKER || "'none'").replaceAll('%API%', WORKER).replaceAll('%REPO%', REPO);
+  let html = fs.readFileSync(file, 'utf8').replaceAll(' %WORKER%', WORKER ? ` ${WORKER}` : '').replaceAll('%API%', WORKER).replaceAll('%REPO%', REPO);
   html = html.replace(/(assets\/[\w.-]+\.(?:css|js))\b/g, f => `${f}?v=${sha(fs.readFileSync(path.join(out, f)), 8)}`).replace(/<!--(?!\[)[\s\S]*?-->\s*/g, '');
   fs.writeFileSync(file, html);
   const bills = data.bills.filter(b => !b.gone);

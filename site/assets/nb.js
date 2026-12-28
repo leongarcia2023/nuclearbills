@@ -183,7 +183,7 @@
 
   function render() {
     if (!DATA) return;
-    counters(); tiles(); side(); segs(); topics(); list(); bar(); coverage();
+    counters(); tiles(); stand(); side(); segs(); topics(); list(); bar(); coverage();
   }
 
   function counters() {
@@ -218,14 +218,14 @@
         onclick: () => { F.states.has(code) ? F.states.delete(code) : F.states.add(code); P.all = false; writeHash(); refilter(); },
       }, h('span', { text: code }), h('span', { class: 'n', text: n || '' }), fresh[code] ? h('span', { class: 'fresh' }) : null);
     }));
-    $('#key').replaceChildren(
+    $('#key').replaceChildren(...[
       h('span', null, 'Bills', h('span', { class: 'ramp' }, ...[0, 1, 2, 3, 4, 5].map(l => h('span', { style: `background:var(--t${l})` }))), `0 to ${LEVELS[4]}+`),
       h('span', null, h('span', { class: 'gold' }), 'A bill filed this week'),
       off.length ? h('span', null, h('span', { class: 'tile off', style: 'display:inline-block;width:14px;height:14px;aspect-ratio:auto;padding:0;margin-right:6px;vertical-align:middle' }), 'Not checked yet') : null,
-    );
+    ].filter(Boolean));
   }
 
-  // ---- the panel: what changed, hearings ahead, where things stand
+  // ---- the panel: what changed, hearings ahead
 
   const WHY = { key: 'The legislature shares its bills only with a key, which hasn’t been added yet.', blocked: 'Its website turns away automated visits.', down: 'Its website hasn’t answered yet.' };
   function facts(st) {
@@ -240,21 +240,19 @@
 
   function side() {
     const pick = [...F.states];
-    const pool = DATA.bills.filter(b => passes(b, 'group'));
     const one = pick.length === 1 ? pick[0] : null;
     const inPick = x => !pick.length || F.states.has(x.st);
     const out = [h('h2', { text: one ? NAME[one] : pick.length ? listOf(pick.map(s => NAME[s]), 3) : 'All states' })];
     if (one) out.push(h('p', { class: 'facts', text: facts(one) }));
     const changes = CHANGES.filter(e => inPick(e) && DATA.byId.has(e.id));
     const hearings = DATA.bills.filter(b => b.hear && inPick(b)).sort((a, b) => (a.hear.at < b.hear.at ? -1 : 1));
-    const tabs = [['changes', 'What changed'], ['hearings', `Hearings ahead${hearings.length ? ` (${hearings.length})` : ''}`], ['stand', 'Where they stand']];
+    const tabs = [['changes', 'What changed'], ['hearings', `Hearings ahead${hearings.length ? ` (${hearings.length})` : ''}`]];
     out.push(h('div', { class: 'seg tabs', role: 'group', 'aria-label': 'Panel' }, ...tabs.map(([id, label]) =>
       h('button', { type: 'button', 'aria-pressed': P.tab === id ? 'true' : 'false', text: label, onclick: () => { P.tab = id; P.all = false; side(); } }))));
-    const items = P.tab === 'changes' ? changes : P.tab === 'hearings' ? hearings : [];
+    const items = P.tab === 'changes' ? changes : hearings;
     const show = P.all ? items : items.slice(0, PANEL);
     if (P.tab === 'changes') out.push(h('ol', { class: 'log' }, ...(show.length ? byDay(show) : [h('li', { class: 'none', text: one ? 'Nothing new in the last month and a half.' : 'Nothing yet.' })])));
-    else if (P.tab === 'hearings') out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(hearingRow) : [h('li', { class: 'none', text: 'No hearings are on the calendar for these bills.' })])));
-    else out.push(stand(pool, pick));
+    else out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(hearingRow) : [h('li', { class: 'none', text: 'No hearings are on the calendar for these bills.' })])));
     const foot = h('div', { class: 'foot' },
       items.length > PANEL ? h('button', { type: 'button', class: 'link', text: P.all ? 'Show fewer' : `Show all ${items.length}`, onclick: () => { P.all = !P.all; side(); } }) : null,
       P.tab === 'hearings' && hearings.length ? h('a', { href: 'hearings.ics', text: 'Add them to your calendar' }) : null,
@@ -289,15 +287,12 @@
     h('span', { class: 'meta' }, h('span', { class: 'num', text: `${b.st} ${b.num}` }), h('span', { text: [soon(b.hear.at), !b.hear.day && fmtClock(b.hear.at)].filter(Boolean).join(', ') }), h('span', { text: b.hear.what })),
     (b.read && b.read.h) || b.title));
 
-  function stand(pool, pick) {
-    const byStage = {}, byState = {};
-    for (const b of pool) { byStage[b.stage] = (byStage[b.stage] || 0) + 1; byState[b.st] = (byState[b.st] || 0) + 1; }
-    const top = Object.entries(byState).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    return h('div', null,
-      h('ul', { class: 'log' }, ...Object.keys(STAGE).filter(s => byStage[s]).map(s =>
-        h('li', { style: 'display:flex;align-items:center;gap:9px;padding:3px 0;font-size:16px' }, h('span', { style: 'min-width:2.4em;text-align:right;font-variant-numeric:tabular-nums', text: num(byStage[s]) }), h('span', { class: 'sq', style: `background:${STAGE[s].color}` }), STAGE[s].label)),
-        pool.length ? null : h('li', { class: 'none', text: 'No bills yet.' })),
-      !pick.length && top.length > 1 ? h('p', { class: 'facts', style: 'margin-top:10px' }, 'Most: ', ...top.flatMap(([st, n], i) => [i ? ', ' : '', h('button', { type: 'button', class: 'link', text: `${NAME[st]} (${n})`, onclick: () => { F.states = new Set([st]); writeHash(); refilter(); } })])) : null);
+  // under the map: how far the bills have got
+  function stand() {
+    const byStage = {};
+    for (const b of DATA.bills) if (passes(b, 'group')) byStage[b.stage] = (byStage[b.stage] || 0) + 1;
+    $('#stand').replaceChildren(...Object.keys(STAGE).filter(s => byStage[s]).map(s =>
+      h('li', null, h('b', { text: num(byStage[s]) }), h('span', { class: 'sq', style: `background:${STAGE[s].color}` }), STAGE[s].label)));
   }
 
   function goTo(id) {
