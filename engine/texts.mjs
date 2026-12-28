@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { LAWS } from './queue.mjs';
 import { isBudget } from './rules.mjs';
 import { sleep } from './util.mjs';
@@ -288,6 +289,62 @@ export function excerpt(text, { maxChars = 9000, head = 1100 } = {}) {
   }
   if (last !== paras.length - 1) out.push('[...]');
   return out.join('\n\n');
+}
+
+// What an amendment changed, sentence by sentence: { was, now } for one that was reworded, or only one of the two. The title
+// page, new numbering, page headers and lines that break elsewhere aren't changes. "May" that turns into "shall" is.
+const STARTS = /\b(?:be it (?:further )?enacted|be it resolved|do enact as follows|hereby enacts?|it is enacted|do ordain|the people of the state of [a-z ]+, represented in|resolved,? (?:by|that))\b/i;
+const FURNITURE = /^(?:page|concur|enrolled|engrossed|introduced|reprint(?:ed)?|copy|print(?:ed)?|version|pdf|lrb|lbd|sea|hea|act|chapter|laws|amended|as|by|and|the|of|to|in|a|an|[hsa]b?|[hs][fjcr]+|section|sections|subsection|paragraph|subdivision|sec)$|\d/;
+const UNITS = /(\d[\d,.]*) +(days?|months?|years?|megawatts?|mw|kilowatts?|percent|members?|million|billion|thousand|dollars|feet|miles|hours|tons?)\b/g;
+const wordsIn = t => t.toLowerCase().replace(/([a-z])- +([a-z])/g, '$1$2').replace(/,(?=\d{3}\b)/g, '').replace(UNITS, '$1_$2').match(/[$]?[a-z0-9_.%]*[a-z0-9_%]/g) || [];
+const tells = (w, sentence) => (/^\$\d|%$|\d_[a-z]/.test(w) || (/^20\d\d$/.test(w) && /\b(?:by|before|after|until|later than|effective|expires?|beginning|through)\b/i.test(sentence)) || (!FURNITURE.test(w) && w.length > 1));
+// What New Jersey, Maryland and New York print at the top or foot of a page, which lands in the middle of a sentence.
+const headless = t => t.replace(/\b[AS]\d{1,5} [A-Z][A-Z.' -]+(?:, [A-Z][A-Z.' -]+)*(?= )/g, '').replace(/\*[hs][bjr]\d+\*|\b\d{1,3} (?:HOUSE|SENATE) BILL \d+\b|\b(?:HOUSE|SENATE) BILL \d+ \d{1,3}\b/g, '')
+  .replace(/EXPLANATION--Matter in (?:italics|ITALICS)[^;]*;[^.]{0,80}omitted\.?/g, '').replace(/\bLBD\d+-\d+-\d+\b|\b[AS]\. \d+(?:--[A-Z])? \d{1,3}\b/g, '');
+function sentencesOf(text) {
+  const start = text.slice(0, Math.max(6000, text.length * 0.3)).search(STARTS), out = [];
+  let label = '';
+  for (const x of headless(text.slice(Math.max(0, start)).replace(/\s+/g, ' ')).replace(/ {2,}/g, ' ').split(/(?<=[.;:])(?<!\. ?\.)\s+/)) {
+    const s = label + x;
+    if (s.split(' ').length < 5) { label = `${s} `; continue; }      // "Sec. 4." belongs to what follows
+    label = '';
+    if (!/\bi (?:hereby )?certify|(?:president|secretary|president pro tempore) of the senate\b|speaker of the house|chief clerk|governor of the state/i.test(s)) out.push(s);
+  }
+  return out;
+}
+export function amendment(before, after, { wide = true, max = 3000 } = {}) {
+  const long = Math.max(before.length, after.length) > LONG, weigh = s => scoreLong(s) + (/[$%]|\b(?:megawatts?|percent)\b/i.test(s) ? 8 : 0);
+  const mark = text => sentencesOf(text).map((s, i) => { const w = wordsIn(s); return { s, i, w, k: w.filter(x => tells(x, s)).join(' ') }; });
+  const A = mark(before), B = mark(after), inA = new Set(A.map(x => x.k)), inB = new Set(B.map(x => x.k));
+  const odd = (list, other) => list.filter(x => x.k && !other.has(x.k)).map(x => ({ ...x, v: weigh(x.s) })).filter(x => (wide && !long) || x.v > 0).slice(0, 600);
+  const gone = odd(A, inB), out = [];
+  for (const b of odd(B, inA)) {
+    const set = new Set(b.w);
+    let best = null, top = 0.6;
+    for (const a of gone) { if (a.used) continue; const n = a.w.filter(x => set.has(x)).length / Math.max(a.w.length, b.w.length); if (n > top) { top = n; best = a; } }
+    if (best) best.used = true;
+    // a sentence that only broke in another place, or grew a page header, has no word of its own
+    if (best) { const had = new Set(best.w); if (![...b.w.filter(x => !had.has(x)), ...best.w.filter(x => !set.has(x))].some(x => tells(x, b.s))) continue; }
+    out.push({ ...(best ? { was: best.s } : {}), now: b.s, v: Math.max(b.v, best?.v || 0), i: b.i });
+  }
+  for (const a of gone) if (!a.used) out.push({ was: a.s, v: a.v, i: a.i });
+  // moved into a longer sentence, or split off from one: its words are all still there
+  const flatA = ` ${A.map(x => x.k).join(' ')} `, flatB = ` ${B.map(x => x.k).join(' ')} `, still = (s, flat) => flat.includes(` ${wordsIn(s).filter(x => tells(x, s)).join(' ')} `);
+  const real = out.filter(x => (x.was && x.now) || !(x.now ? still(x.now, flatA) : still(x.was, flatB)));
+  const keep = [];
+  let used = 0;
+  for (const x of [...real].sort((x, y) => y.v - x.v || x.i - y.i)) { const n = Math.min(600, x.was?.length || 0) + Math.min(600, x.now?.length || 0); if (used + n > max && keep.length) continue; used += n; keep.push(x); }
+  const cut = t => (t.length > 600 ? `${t.slice(0, 600)} [...]` : t);
+  return { list: keep.sort((x, y) => x.i - y.i).map(x => ({ ...(x.was ? { was: cut(x.was) } : {}), ...(x.now ? { now: cut(x.now) } : {}) })), ...(real.length > keep.length ? { more: real.length - keep.length } : {}) };
+}
+const pack = t => zlib.gzipSync(t.slice(0, 600000)).toString('base64'), unpack = z => (z ? zlib.gunzipSync(Buffer.from(z, 'base64')).toString('utf8') : '');
+// What is kept of a bill's text from night to night, and what has changed since the version Claude last read.
+export function versions(old, th, plain, reading) {
+  const whole = old?.gz ? unpack(old.gz) : old?.from === 'text' && old.ex && old.len <= unmark(old.ex).length + 60 ? unmark(old.ex) : '';
+  if (old && old.th === th) return { gz: pack(plain), ...(old.base ? { base: old.base } : {}), ...(old.diff ? { diff: old.diff } : {}) };
+  const last = old && reading && old.th === reading.th ? whole : unpack(old?.base);
+  const diff = last && ['nuclear', 'affects', 'unsure'].includes(reading?.v) && amendment(last, plain, { wide: reading.v === 'nuclear' });
+  return { gz: pack(plain), ...(last ? { base: pack(last) } : {}), ...(diff?.list?.length ? { diff } : {}) };
 }
 
 // MinHash over five-word shingles: two texts that share most of their wording share most of these numbers.

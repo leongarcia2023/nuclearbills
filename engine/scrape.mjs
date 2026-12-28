@@ -15,7 +15,7 @@ import { SCRAPER, NEEDS, REFUSES, CODES, aheadSession } from './states.mjs';
 import { addDays, sha, sleep, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
 import { currentSessions, fromScrape, settleDrafts, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
-import { excerpt, fetchText, room, signature, unmark, TEXT_V } from './texts.mjs';
+import { excerpt, fetchText, room, signature, unmark, versions, TEXT_V } from './texts.mjs';
 import { reread } from './queue.mjs';
 import { LEGISCAN, SPARE, borrowTexts, viaLegiscan } from './legiscan.mjs';
 
@@ -147,7 +147,9 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
   for (const r of records) {
     r._h = vh(r);
     if (!r._v || NO_TEXT.has(ST)) continue;
-    if (cache.seen[r.id] !== r._h || anew(r)) todo.push({ r, rank: isNuclear(r.title, r.desc) ? 0 : route({ title: r.title, desc: r.desc }) ? 1 : 2 });
+    // A live bill Claude has read, whose whole text wasn't kept: once more, so that its next version has something to be compared with.
+    const had = cache.hits[r.id], bare = had?.from === 'text' && !had.gz && had.len > had.ex.length + 60 && ['prefiled', 'introduced', 'passed_one'].includes(r.stage) && ['nuclear', 'affects'].includes(readings[r.id]?.v);
+    if (cache.seen[r.id] !== r._h || anew(r) || bare) todo.push({ r, rank: isNuclear(r.title, r.desc) ? 0 : route({ title: r.title, desc: r.desc }) ? 1 : 2 });
   }
   todo.sort((a, b) => a.rank - b.rank || (a.r.last?.d < b.r.last?.d ? 1 : -1));
   const stopAt = Date.now() + LIMITS.texts * MIN;
@@ -167,8 +169,8 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     result.texts.read++;
     cache.seen[r.id] = r._h;
     const plain = unmark(text), scan = scanText(`${r.title}\n${plain}`);
-    const way = route({ title: r.title, desc: r.desc, scan });
-    if (way) cache.hits[r.id] = { h: r._h, ...way, nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: want(r) || way.to === 'read' || scan.nuc || scan.gen ? Math.max(9000, room(r.stage, plain.length, want(r) === 'second')) : 5000 }), ...(want(r) ? { again: want(r) } : {}), th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: r._v.note };
+    const way = route({ title: r.title, desc: r.desc, scan }), th = sha(plain.replace(/\s+/g, ' '));
+    if (way) cache.hits[r.id] = { ...versions(cache.hits[r.id], th, plain, readings[r.id]), h: r._h, ...way, nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: want(r) || way.to === 'read' || scan.nuc || scan.gen ? Math.max(9000, room(r.stage, plain.length, want(r) === 'second')) : 5000 }), ...(want(r) ? { again: want(r) } : {}), th, sig: signature(plain), len: plain.length, from: 'text', v: r._v.note };
     else delete cache.hits[r.id];
   };
   const failed = (r, err) => {
@@ -218,7 +220,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     const hear = hearings.get(normNumber(r.num));
     if (hear) rec.hear = hear;
     result.bills.push({ ...rec, sig: hit.sig || undefined, nuc: hit.nuc || undefined, src: hit.from });
-    result.queue.push({ id: r.id, to: hit.to, p: hit.p, why: hit.why, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len, ...(hit.again ? { again: hit.again } : {}) });
+    result.queue.push({ id: r.id, to: hit.to, p: hit.p, why: hit.why, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len, ...(hit.again ? { again: hit.again } : {}), ...(hit.diff ? { diff: hit.diff } : {}) });
   }
   const over = new Set(result.sessions.filter(s => s.left).map(s => s.key));      // LegiScan's list of these still uses the texts already scanned
   for (const k of ['seen', 'hits', 'fail']) for (const id of Object.keys(cache[k])) if (!live.has(id) && result.ok && !over.has(id.split('-')[1])) delete cache[k][id];

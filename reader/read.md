@@ -23,6 +23,16 @@ For each bill write one JSON object:
 "t": one to four topics from this list: moratorium, advanced, siting, utilities, standards, funding, workforce, studies, fuel, waste, plants, loads, fusion, safety, general.
 "q": the single most telling provision, copied exactly from the text, at most 220 characters. Copy it character for character. Pick words that make sense on their own, starting and ending at natural breaks, without the bullet, line number or section number in front. Use "" if only a summary was given, or if nothing in the text reads clearly alone.
 "c": your confidence in the verdict and the effect: "high", "medium" or "low".
+"o": only for a bill that is now law (its first line says enacted or passed both). What it gives a company that builds, runs, fuels or supplies a reactor, or buys its power: a list with one object for each program or right, at most four, or [] if there is none. In each:
+  "k": "grant", "loan", "tax", "recovery" (costs recovered from customers), "power" (a contract, a credit or a price for its output) or "training" (money for workers and research).
+  "n": its name, or what it is, at most 70 characters.
+  "who": who can get it, at most 120 characters.
+  "pay": what it gives, with the share, the limit for each project and the total if the law sets them, at most 160 characters. If it sets no amount, say so.
+  "back": what is asked in return: a match, a fee, a bond, a condition on the site, and when it must be paid back, at most 200 characters. "" if nothing.
+  "by": the agency or commission that runs it.
+  "end": the last day to apply, or the day it ends, as YYYY-MM-DD if the law gives one, or "".
+  One law often sets up several programs, each with limits of its own. Make sure that each amount belongs to the program you give it to. Leave out studies, an agency's own staff, and money to clean up waste.
+"ch": only for a bill that says "An earlier version was read before". What the new version changes for nuclear power, in one sentence that starts with a verb, such as "Drops the cost recovery section and caps projects at 500 megawatts". Go by the list of what is different, and ignore changes in layout, numbering and wording that mean the same. Use "" if nothing that matters to nuclear power changed.
 
 For "no", give only id, v and c.
 

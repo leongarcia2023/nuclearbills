@@ -29,7 +29,7 @@ export function load(dir = 'data') {
 }
 
 // The part of a reading that the page shows.
-const shown = r => ({ h: r.h || undefined, s: r.s || undefined, w: r.w || undefined, e: r.e, i: r.i || undefined, q: r.q || undefined, c: r.c === 'low' ? 'low' : undefined, at: r.at, from: r.from === 'summary' ? 'summary' : undefined });
+const shown = r => ({ h: r.h || undefined, s: r.s || undefined, w: r.w || undefined, e: r.e, i: r.i || undefined, q: r.q || undefined, o: r.o?.length ? r.o : undefined, chs: r.chs?.length ? r.chs : undefined, c: r.c === 'low' ? 'low' : undefined, at: r.at, from: r.from === 'summary' ? 'summary' : undefined });
 
 // A reading decides whether a bill is on the page. Without one, only a bill whose title or summary names nuclear is.
 export function tierOf(item, reading) {
@@ -52,6 +52,7 @@ export function needsReading(item, sig, reading) {
   if (!reading) return true;
   if (item.again && item.again === reread(reading, item.stage)) return true;      // its passages have been cut anew for this
   if (reading.th === item.th) return item.len > LONG && (reading.v !== 'no' || item.p <= 2) && (item.xv || 1) > (reading.xv || 1);      // the same text, but better passages from it
+  if (item.diff && reading.v !== 'no') return true;      // an amendment, and Claude says what it changed
   if (reading.from === 'summary' && item.from === 'text') return reading.v !== 'no' || item.p <= 2;
   if (reading.from === 'text' && item.from === 'summary') return false;
   if (item.from === 'text' && reading.sig && sig && similarity(reading.sig, sig) >= 0.88 && (reading.nuc || 0) === (item.nuc || 0)) return false;
@@ -59,7 +60,7 @@ export function needsReading(item, sig, reading) {
 }
 
 // What the queue says of a bill. One that is read again was screened before, so it goes straight to a reader.
-const waiting = (item, b) => item && { ...item, ...(item.again ? { to: 'read' } : {}), st: b.st, num: b.num, title: b.title, desc: b.desc, stage: b.stage, res: b.res, sig: b.sig, last: b.last };
+const waiting = (item, b, reading) => item && { ...item, ...(item.again ? { to: 'read' } : {}), ...(item.diff && reading?.h ? { to: 'read', was: { h: reading.h, s: reading.s } } : {}), st: b.st, num: b.num, title: b.title, desc: b.desc, stage: b.stage, res: b.res, sig: b.sig, last: b.last };
 
 // On a night LegiScan stands in for a state's own site, its record is thinner and words every action its own way. So
 // the record from the site stays, and only what has happened since is added.
@@ -99,8 +100,7 @@ export function merge({ states, prev, today }) {
     const found = new Set();
     for (const x of r.bills || []) {
       const p = before.get(x.id), lean = x.ls && p && !p.ls;
-      const b = lean ? settle(p, x) : x, item = waiting(items.get(x.id), b);
-      const reading = readings[b.id] && !readings[b.id].stale ? readings[b.id] : null;
+      const b = lean ? settle(p, x) : x, reading = readings[b.id] && !readings[b.id].stale ? readings[b.id] : null, item = waiting(items.get(x.id), b, reading);
       if (!reading && past(b, item)) continue;
       if (item && needsReading(item, b.sig, reading) && !(lean && reading && item.from === 'summary')) queue.push(item);
       const tier = tierOf(item || { p: 1 }, reading);

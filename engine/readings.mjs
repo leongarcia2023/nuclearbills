@@ -20,7 +20,7 @@ const json = s => { try { return JSON.parse(s); } catch { return null; } };
 export function accept(id, o, item) {
   if (!ID.test(id) || !o || typeof o !== 'object' || o.failed) return null;
   const same = item && item.th === o.th;
-  const about = { th: String(o.th || '').slice(0, 40), from: o.from === 'summary' ? 'summary' : 'text', nuc: Number(o.nuc) || 0, sig: typeof o.sig === 'string' ? o.sig.slice(0, 600) : '', v: String(o.ver || '').slice(0, 80), ...(Number(o.xv) ? { xv: Number(o.xv) } : {}), ...(o.second === true ? { again: 'second' } : {}), ex: same ? item.ex : '' };
+  const about = { th: String(o.th || '').slice(0, 40), from: o.from === 'summary' ? 'summary' : 'text', nuc: Number(o.nuc) || 0, sig: typeof o.sig === 'string' ? o.sig.slice(0, 600) : '', v: String(o.ver || '').slice(0, 80), ...(Number(o.xv) ? { xv: Number(o.xv) } : {}), ...(o.second === true ? { again: 'second' } : {}), ex: same ? item.ex : '', stage: item?.stage || (Array.isArray(o.o) ? 'enacted' : ''), ...(o.ch ? { diff: true } : {}) };
   if (!about.th) return null;
   const { reading } = checkReading(o, about);      // a quote that can't be found in the text is dropped
   return reading ? { ...reading, ...(o.by === 'triage' ? { by: 'triage' } : {}) } : null;
@@ -32,7 +32,8 @@ export function retell(changes, bills, today) {
   return changes.map(e => {
     const r = byId.get(e.id)?.read;
     if (!r || daysBetween(e.on, today) > 3) return e;
-    return { ...e, tier: byId.get(e.id).tier, ...(r.h ? { h: r.h } : {}), ...(r.e ? { e: r.e } : {}), ...(r.i ? { i: r.i } : {}) };
+    const c = e.text && r.chs?.[0]?.on >= e.on ? r.chs[0] : null;
+    return { ...e, ...(c ? { ver: e.ver || e.text, text: `${e.ver || e.text}. ${c.s}` } : {}), tier: byId.get(e.id).tier, ...(r.h ? { h: r.h } : {}), ...(r.e ? { e: r.e } : {}), ...(r.i ? { i: r.i } : {}) };
   });
 }
 
@@ -44,7 +45,9 @@ export function take(prev, answers, queue, records, today) {
     const reading = accept(id, o, item);
     if (!reading) { bad++; continue; }
     ok++;
-    prev.readings[id] = { ...reading, at: today };
+    // what each new version changed, the latest first
+    const { ch, ...rest } = reading, chs = [...(ch ? [{ on: today, v: reading.ver || '', s: ch }] : []), ...(prev.readings[id]?.chs || [])].slice(0, 6);
+    prev.readings[id] = { ...rest, ...(chs.length ? { chs } : {}), at: today };
     items.push({ p: 2, ...item, id, rec: records?.[id] });
   }
   const bills = applyReadings({ prev, items, today });

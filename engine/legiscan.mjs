@@ -10,7 +10,7 @@
 import path from 'node:path';
 import { sha, tidy, day, sleep, todayUTC, readJson, writeJson, fmtNumber, billId, daysBetween } from './util.mjs';
 import { isNuclear, isResolution, route, scanText, topicsOf } from './rules.mjs';
-import { excerpt, fetchText, room, signature, toText, unmark, EXCERPT_V, LONG } from './texts.mjs';
+import { excerpt, fetchText, room, signature, toText, unmark, versions, EXCERPT_V, LONG } from './texts.mjs';
 import { reread } from './queue.mjs';
 
 // Which states, how many queries each may spend a night, and when their next session runs. With LENDS that is 270 a night.
@@ -158,8 +158,8 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, to
         if (got.doc && (got.doc.id !== c?.doc || outdated(c, w.want))) {
           const text = await textOf(L, got.doc);
           if (text && text.length > 200) {
-            const plain = unmark(text), scan = scanText(`${got.rec.title}\n${plain}`);
-            next.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: Math.max(9000, room(w.rec.stage, plain.length, w.want === 'second')) }), ...(w.want ? { again: w.want } : {}), xv: EXCERPT_V, th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note };
+            const plain = unmark(text), scan = scanText(`${got.rec.title}\n${plain}`), th = sha(plain.replace(/\s+/g, ' '));
+            next.hit = { ...versions(c?.hit, th, plain, readings[id]), nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: Math.max(9000, room(w.rec.stage, plain.length, w.want === 'second')) }), ...(w.want ? { again: w.want } : {}), xv: EXCERPT_V, th, sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note };
             result.texts.read++;
           } else { result.texts.failed++; result.texts.error = `no text in LegiScan's copy of ${w.rec.num}`; next.doc = 0; }
         }
@@ -172,7 +172,7 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, to
     const hit = c?.hit || cache.hits?.[id] || { nuc: s.nuc, snips: s.snips, ex: excerpt(full, { maxChars: 7000 }), th: sha(full), sig: '', len: full.length, from: 'summary', v: '' };
     if (rec.hear && rec.hear.at.slice(0, 10) < today) delete rec.hear;
     result.bills.push({ ...rec, ...(hit.sig ? { sig: hit.sig } : {}), nuc: hit.nuc || undefined, src: hit.from });
-    result.queue.push({ id: rec.id, ...w.way, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len, ...(hit.xv ? { xv: hit.xv } : {}), ...(hit.again ? { again: hit.again } : {}) });
+    result.queue.push({ id: rec.id, ...w.way, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len, ...(hit.xv ? { xv: hit.xv } : {}), ...(hit.again ? { again: hit.again } : {}), ...(hit.diff ? { diff: hit.diff } : {}) });
   }
   for (const id of Object.keys(cache.ls)) if (/^[a-z]{2}-/.test(id) && !live.has(id)) delete cache.ls[id];
   writeJson(file, cache);

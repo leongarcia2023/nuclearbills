@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LAWS } from '../engine/queue.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TRIAGE_PACK = 45, READ_CHARS = 52000, READ_MAX = 9, SHORT_CHARS = 20000, SHORT_MAX = 18, TRIES = 3;      // more to a batch when all there is of them is a summary
@@ -30,6 +31,37 @@ const outward = s => s
   .replace(/\bthe (?:passages?|excerpts?|summary|text)(?: shown| given| provided| here)? (?:do|does) not (?:clearly |fully )?(?:say|show|specify|state|make clear|clarify|indicate)(?: exactly| clearly| clear)?\b(?= (?:how|whether|if|what|which|who|when))/gi, (m, at, all) => (at === 0 || /[.] $/.test(all.slice(0, at)) ? 'It is unclear' : 'it is unclear'))
   .replace(/\bthe (?:passages?|excerpts?) (?:indicate|show|suggest|say)s?(?: that)? ([a-z])/gi, (m, c, at, all) => (at === 0 || /[.] $/.test(all.slice(0, at)) ? c.toUpperCase() : c));
 
+// The amounts in an answer have to be in the text, as $25,000,000, as $25 million or in words.
+const ONES = ' one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), TENS = '  twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+export function inWords(n) {
+  const under = k => [k >= 100 ? `${ONES[Math.floor(k / 100)]} hundred` : '', k % 100 < 20 ? ONES[k % 100] : `${TENS[Math.floor((k % 100) / 10)]} ${ONES[k % 10]}`].join(' ');
+  return [[1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand'], [1, '']].map(([u, name]) => { const k = Math.floor(n / u) % 1000; return k ? `${under(k)} ${name}` : ''; }).join(' ').replace(/\s+/g, ' ').trim();
+}
+export function strays(said, text) {
+  const hay = ` ${squash(text)} `.replace(/(\d) (?=\d{3}\b)/g, '$1'), out = [];
+  for (const [all, num, unit] of String(said).matchAll(/\$ ?([\d,]+(?:\.\d+)?)(?: (million|billion|thousand))?/gi)) {
+    const big = { thousand: 1e3, million: 1e6, billion: 1e9 }[unit?.toLowerCase()] || 1, v = Math.round(Number(num.replace(/,/g, '')) * big * 100) / 100;
+    const forms = [String(v), ...['million', 'billion', 'thousand'].map((u, i) => `${v / [1e6, 1e9, 1e3][i]} ${u}`), ...(Number.isInteger(v) ? [inWords(v)] : [])];
+    if (v && !forms.some(f => new RegExp(`(^|[^\\d.])${f.replace(/\./g, '\\.')}(?![\\d]|\\.\\d)`).test(hay))) out.push(all);
+  }
+  for (const [all, num] of String(said).matchAll(/\b(\d+(?:\.\d+)?) ?(?:%|percent)/gi)) if (![`${num}%`, `${num} %`, `${num} percent`, `${num} per cent`, ...(Number.isInteger(+num) ? [`${inWords(+num)} percent`] : [])].some(f => hay.includes(` ${f}`))) out.push(all);
+  return out;
+}
+const KINDS = new Set(['grant', 'loan', 'tax', 'recovery', 'power', 'training']);
+// What a law offers a company, one entry for each program or right.
+function offersOf(o, item) {
+  const out = [], bad = [];
+  for (const x of (Array.isArray(o) ? o : []).slice(0, 5)) {
+    if (!x || !KINDS.has(x.k)) continue;
+    const n = tidy(x.n, 90).replace(/\.$/, ''), who = tidy(x.who, 170), pay = tidy(x.pay, 230), back = tidy(x.back, 280), by = tidy(x.by, 110).replace(/\.$/, '');
+    if (n.length < 4 || pay.length < 6) continue;
+    const gone = item.ex ? strays(`${pay} ${back}`, item.ex) : [];
+    if (gone.length) { bad.push(...gone); continue; }
+    out.push({ k: x.k, n, ...(who ? { who } : {}), pay, ...(back ? { back } : {}), ...(by ? { by } : {}), ...(/^20\d\d-\d\d-\d\d$/.test(x.end) ? { end: x.end } : {}) });
+  }
+  return { out, bad };
+}
+
 // One bill's answer, checked. Returns { ok, reading } or { error }.
 export function checkReading(o, item) {
   if (!o || typeof o !== 'object') return { error: 'no answer' };
@@ -50,12 +82,16 @@ export function checkReading(o, item) {
     const hay = squash(item.ex), parts = q.split(/\s*(?:\[\.\.\.\]|\.\.\.|\u2026)\s*/).map(squash).filter(x => x.length > 8);
     if (!parts.length || !parts.every(p => hay.includes(p))) { quoteError = 'the quote is not in the text'; q = ''; }
   } else if (item.from !== 'text') q = '';
-  return { reading: { ...base, h, s, ...(w ? { w } : {}), e: o.e, i, t: t.length ? t : ['general'], ...(q ? { q: q.slice(0, 260) } : {}) }, quoteError };
+  const offers = LAWS.includes(item.stage) && item.from === 'text' ? offersOf(o.o, item) : null;
+  if (offers?.bad.length && !quoteError) quoteError = `${offers.bad.slice(0, 3).join(' and ')} in "o" is not in the text`;
+  const ch = item.diff ? tidy(o.ch, 260) || 'Nothing that matters to nuclear power changed.' : '';
+  return { reading: { ...base, h, s, ...(w ? { w } : {}), e: o.e, i, t: t.length ? t : ['general'], ...(q ? { q: q.slice(0, 260) } : {}), ...(offers ? { o: offers.out } : {}), ...(ch ? { ch } : {}) }, quoteError };
 }
 
 const billBlock = b => [
   `=== id: ${b.id}`, `${b.st} ${b.num} (${b.stage.replace('_', ' ')}${b.res ? ', a resolution' : ''}${b.v ? `, ${b.v}` : ''})`, `Title: ${b.title}`,
   ...(b.desc && b.from === 'text' ? [`Official summary: ${b.desc.slice(0, 700)}`] : []), `Flagged because ${b.why}.`, b.from === 'text' ? 'Text:' : 'No text available, only the title and official summary:', b.ex, '',
+  ...(b.diff && b.was ? [`An earlier version was read before, and described like this: "${b.was.h}. ${b.was.s}"`, 'What is different in this version:', ...b.diff.list.map(x => (x.was && x.now ? `Reworded, from: ${x.was}\n          to: ${x.now}` : x.now ? `New: ${x.now}` : `Gone: ${x.was}`)), ...(b.diff.more ? [`(${b.diff.more} other sentences also changed.)`] : []), ''] : []),
 ].join('\n');
 const triageBlock = b => [`=== id: ${b.id}`, `${b.st} ${b.num}: ${b.title.slice(0, 300)}`, ...(b.desc && b.from !== 'text' ? [`Summary: ${b.desc.slice(0, 500)}`] : []), ...(b.snips || []).map(s => `- "${s}"`), ''].join('\n');
 
