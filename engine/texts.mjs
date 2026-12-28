@@ -240,9 +240,16 @@ export function excerpt(text, { maxChars = 9000, head = 1100 } = {}) {
   };
   if (budgetBill && naming.length) {
     // The lines that name nuclear and nothing else, each with its amount if that comes in the next piece. Then what
-    // stands before them, which says whose money it is.
-    for (const { i } of naming) if (take(i) && i + 1 < paras.length && !AMOUNTS.test(paras[i].slice(paras[i].search(NAMES)))) take(i + 1);
-    for (const { i } of naming) if (i) take(i - 1);
+    // stands before them, which says whose money it is. A large state's budget has more of them than fit, so a line
+    // much like one before it waits, and those on radioactive waste and materials, which every budget has, come last.
+    const later = p => {
+      const g = grams(p), again = [...g].filter(w => had.has(w)).length > g.size * 0.5;
+      for (const w of g) had.add(w);
+      return (p.match(NAMED).every(w => /^radioactive$/i.test(w)) ? 2 : 0) + (again ? 1 : 0);
+    };
+    const lines = naming.map(({ i }) => ({ i, l: later(paras[i]) })).sort((x, y) => x.l - y.l).map(x => x.i);
+    for (const i of lines) if (take(i) && i + 1 < paras.length && !AMOUNTS.test(paras[i].slice(paras[i].search(NAMES)))) take(i + 1);
+    for (const i of lines) if (i) take(i - 1);
   } else if (long) {
     // The best passage, then the next best, and so on. Each one taken makes its neighbors worth a little less, so that a
     // long section on fees doesn't crowd out the rest, and the same definition in one Act after another is read once.

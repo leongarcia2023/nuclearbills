@@ -104,6 +104,16 @@ test('of a state budget, a reader gets the lines on nuclear and nothing else', (
   assert.ok(got.length < 4000, `${got.length} characters`);
 });
 
+test('in a budget with more nuclear lines than fit, those on reactors come before the ones on radioactive waste', () => {
+  const waste = i => `Item ${i}. To the Commission on Environmental Quality for the radioactive materials licensing program and grants of site ${i}, established under the council's authority, from fee account ${i} ........ $${1 + i % 9},${String(100 + i * 7 % 900)},000. The commission shall report on program ${i * 31} to the board each quarter.`;
+  const lines = Array.from({ length: 2400 }, (_, i) => (i % 60 ? line(i) : waste(i)));
+  lines.splice(2350, 0, 'Item 7. To the Engineering Experiment Station, for the nuclear power institute ........ $2,500,000.', ...Array.from({ length: 20 }, (_, i) => line(i * 41 + 1)), 'Item 8. To the junior college district, for training reactor operators ........ $4,000,000.');
+  const got = excerpt(lines.join('\n'));
+  assert.match(got, /nuclear power institute \.+ \$2,500,000/);
+  assert.match(got, /training reactor operators \.+ \$4,000,000/);
+  assert.match(got, /radioactive materials/);
+});
+
 test('in a wordy energy bill, the one line that names nuclear gets in', () => {
   const law = i => `(${i}) The commission shall review each integrated resource plan for resource adequacy, transmission, interconnection, renewable generation facilities, clean energy and the cost recovery of each electric utility, and shall report on electricity rates in district ${i}.`;
   const paras = Array.from({ length: 60 }, (_, i) => law(i));
