@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://get.geojs.io; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<title>Nuclear Power, State by State | León Garcia</title>
+<meta name="description" content="For every state: whether you can build a reactor, who can pay its early costs, whether nuclear counts as clean, what the state offers, how many of its nuclear bills passed, and what its regulators have decided.">
+<meta property="og:title" content="Nuclear Power, State by State">
+<meta property="og:description" content="For every state: whether you can build a reactor, who can pay its early costs, whether nuclear counts as clean, what the state offers, and what its regulators have decided.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://leonmgarcia.com/nuclearbills/states/">
+<meta property="og:site_name" content="León Garcia">
+<meta property="og:image" content="https://leonmgarcia.com/nuclearbills/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="The title State Nuclear Bills beside a tile map of the fifty states.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://leonmgarcia.com/nuclearbills/states/">
+%ICON%
+<link rel="preload" href="../assets/fonts/cmu-serif-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/nb.css">
+<script src="../assets/night.js"></script>
+<script src="../assets/shared.js" defer></script>
+<script src="../assets/states.js" defer></script>
+<script src="/t.js" defer></script>
+</head>
+<body class="states">
+<header class="masthead">
+  <div class="wide">
+    <a class="home" href="../">State Nuclear Bills</a>
+    <button class="sky" id="night" type="button" aria-label="Night mode" aria-pressed="false" title="Night"><img alt="" width="22" height="22"></button>
+  </div>
+</header>
+<main>
+  <div class="wide intro">
+    <h1>Nuclear Power, State by State</h1>
+    <p class="sub">The same questions for every state: whether you can build a reactor, who can pay for it before it runs, whether nuclear counts as clean, and what the state offers.</p>
+    <p class="notice" id="notice" hidden></p>
+  </div>
+
+  <section class="wide atlas" aria-label="States">
+    <div class="mapwrap">
+      <div class="seg lenses" role="group" aria-label="What the map shows" id="lenses"></div>
+      <div class="tiles" id="tiles" role="group" aria-label="States"></div>
+      <div class="key" id="key"></div>
+    </div>
+    <div class="side" id="side" aria-live="polite"></div>
+  </section>
+
+  <section class="wide block" id="offers" aria-labelledby="offers-h">
+    <h2 id="offers-h">What the states offer</h2>
+    <p class="intro-p">Money, tax breaks, cost recovery and power contracts, from the laws themselves. Ask the agency before you plan around any of it.</p>
+    <div class="filters second">
+      <div class="seg" role="group" aria-label="Kind of offer" id="kinds"></div>
+      <label class="vh" for="offerstate">State</label>
+      <select id="offerstate" class="field"></select>
+    </div>
+    <div class="listhead"><p id="offercount" aria-live="polite"></p><p class="take"><a href="../state-offers.csv" download>Download as a spreadsheet</a></p></div>
+    <div id="offerlist"></div>
+  </section>
+
+  <section class="wide block" id="decisions" aria-labelledby="decisions-h">
+    <h2 id="decisions-h">Decided outside the legislature</h2>
+    <p class="intro-p">Orders from utility commissions, governors and state agencies, which never appear as a bill. Newest first.</p>
+    <ol class="log decided" id="decisionlist"></ol>
+    <div class="more"><button type="button" class="btn" id="moredecisions" hidden>Show all</button></div>
+  </section>
+
+  <section class="wide block" id="all" aria-labelledby="all-h">
+    <h2 id="all-h">All the states at a glance</h2>
+    <div class="scroll" id="glance"></div>
+  </section>
+
+  <section class="wide how" aria-labelledby="how-h">
+    <h2 id="how-h">How this works</h2>
+    <p>The three answers come from each state’s laws. Claude, Anthropic’s AI model, wrote them from the sources they link to. One that a person has checked against the law as it stands today says who did and when. Treat the rest as a place to start: <span id="unchecked"></span></p>
+    <p>“No law found” means just that. It isn’t a promise that there is none. In many states, among them Texas, Ohio and Pennsylvania, power plants compete in a market and their owners carry the cost, whatever the law on utilities says.</p>
+    <p>The offers come from laws signed since January 2025, which Claude reads whole, and from older programs that are still running. An amount that isn’t in the law’s own text is left out. Once a month Claude opens each agency’s page to see whether it is taking applications.</p>
+    <p>The record counts bills about nuclear power in sessions that have finished since January 2025. A bill filed in both chambers counts once, and resolutions don’t count. Laws that help or hurt nuclear without being about it are listed beside that count, because the tracker only keeps those bills when they matter, so a rate for them would mean nothing.</p>
+    <p>Decisions are logged each day from the orders and news reports they link to, starting in December 2026, with the main ones before that.</p>
+    <p>Take the data: <a href="../state-offers.csv" download>offers</a>, <a href="../state-answers.csv" download>answers</a>, <a href="../data/states.json">everything as JSON</a>. The bills behind it are on <a href="../">the tracker’s main page</a>.</p>
+    <p class="credits">Built by León Garcia. Answers, offers and decisions written by Claude.</p>
+  </section>
+</main>
+<noscript><p class="wide">This page needs JavaScript. The same facts are in two spreadsheets: <a href="../state-offers.csv">offers</a> and <a href="../state-answers.csv">answers</a>.</p></noscript>
+</body>
+</html>

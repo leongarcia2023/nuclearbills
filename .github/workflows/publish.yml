@@ -1,4 +1,4 @@
-# Takes in any readings that have arrived, rebuilds the site, publishes it, and tells the alerts Worker.
+# Takes in any readings and notes that have arrived, rebuilds the site, publishes it, and tells the alerts Worker.
 # Runs after the nightly scrape, when the reading session pushes its answers (readings.yml), when the page itself
 # changes, and once more late in the morning in case no reading came.
 name: Publish
@@ -18,7 +18,7 @@ on:
     - cron: '40 13 * * *'
   push:
     branches: [main]
-    paths: ['site/**', 'engine/site.mjs', 'engine/config.mjs']
+    paths: ['site/**', 'engine/site.mjs', 'engine/profiles.mjs', 'engine/config.mjs', 'data/answers.json', 'data/decisions.json', 'data/programs.json']
 permissions:
   contents: write
   pages: write
@@ -42,6 +42,8 @@ jobs:
           node-version: 22
       - name: Take in Claude's readings
         run: node engine/readings.mjs
+      - name: Take in decisions, programs and answers
+        run: node engine/notes.mjs
       - name: Build the site
         run: node engine/site.mjs
       - uses: actions/upload-pages-artifact@v5

@@ -4,21 +4,7 @@
 (() => {
   'use strict';
 
-  // [code, name, column, row] on the tile map
-  const STATES = [
-    ['AL', 'Alabama', 6, 6], ['AK', 'Alaska', 1, 7], ['AZ', 'Arizona', 1, 5], ['AR', 'Arkansas', 4, 5], ['CA', 'California', 0, 4],
-    ['CO', 'Colorado', 2, 4], ['CT', 'Connecticut', 9, 3], ['DE', 'Delaware', 9, 4], ['DC', 'District of Columbia', 8, 5],
-    ['FL', 'Florida', 8, 7], ['GA', 'Georgia', 7, 6], ['HI', 'Hawaii', 0, 7], ['ID', 'Idaho', 1, 2], ['IL', 'Illinois', 5, 2],
-    ['IN', 'Indiana', 5, 3], ['IA', 'Iowa', 4, 3], ['KS', 'Kansas', 3, 5], ['KY', 'Kentucky', 5, 4], ['LA', 'Louisiana', 4, 6],
-    ['ME', 'Maine', 10, 0], ['MD', 'Maryland', 8, 4], ['MA', 'Massachusetts', 9, 2], ['MI', 'Michigan', 6, 2], ['MN', 'Minnesota', 4, 2],
-    ['MS', 'Mississippi', 5, 6], ['MO', 'Missouri', 4, 4], ['MT', 'Montana', 2, 2], ['NE', 'Nebraska', 3, 4], ['NV', 'Nevada', 1, 3],
-    ['NH', 'New Hampshire', 10, 1], ['NJ', 'New Jersey', 8, 3], ['NM', 'New Mexico', 2, 5], ['NY', 'New York', 8, 2],
-    ['NC', 'North Carolina', 6, 5], ['ND', 'North Dakota', 3, 2], ['OH', 'Ohio', 6, 3], ['OK', 'Oklahoma', 3, 6], ['OR', 'Oregon', 0, 3],
-    ['PA', 'Pennsylvania', 7, 3], ['RI', 'Rhode Island', 10, 3], ['SC', 'South Carolina', 7, 5], ['SD', 'South Dakota', 3, 3],
-    ['TN', 'Tennessee', 5, 5], ['TX', 'Texas', 3, 7], ['UT', 'Utah', 1, 4], ['VT', 'Vermont', 9, 1], ['VA', 'Virginia', 7, 4],
-    ['WA', 'Washington', 0, 2], ['WV', 'West Virginia', 6, 4], ['WI', 'Wisconsin', 5, 1], ['WY', 'Wyoming', 2, 3],
-  ];
-  const NAME = Object.fromEntries(STATES.map(s => [s[0], s[1]]));
+  const { STATES, NAME, $, h, both, num, plural, joinAnd, listOf, cap, days, fmtDay, getJson, nightButton } = window.NB;
   const ALL = 'US';
   const STAGE = {
     prefiled: { label: 'Prefiled', group: 'moving', color: '#9AA3B8' },
@@ -36,41 +22,13 @@
   const EFFECTS = [['all', 'Any effect'], ['helps', 'Helps'], ['hurts', 'Hurts'], ['high', 'High stakes']];
   const EFFECT = { helps: 'Helps nuclear', hurts: 'Hurts nuclear', mixed: 'Cuts both ways' };
   const LEVELS = [1, 4, 8, 16, 32];
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const PAGE = 40, PANEL = 7;
 
-  const $ = (s, r = document) => r.querySelector(s);
-  function h(tag, props, ...kids) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(props || {})) {
-      if (v == null || v === false) continue;
-      if (k === 'class') e.className = v;
-      else if (k === 'text') e.textContent = v;
-      else if (k === 'style') e.setAttribute('style', v);
-      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else e.setAttribute(k, v === true ? '' : v);
-    }
-    for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
-    return e;
-  }
-  // a label with a shorter form for a phone
-  const both = (long, short) => [h('span', { class: 'lg', text: long }), h('span', { class: 'sm', text: short })];
   const store = {
     get(k, d) { try { const v = localStorage.getItem('nuclearbills.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('nuclearbills.' + k, JSON.stringify(v)); } catch (e) { /* private mode: keep it for this visit */ } },
     del(k) { try { localStorage.removeItem('nuclearbills.' + k); } catch (e) { /* nothing kept */ } },
   };
-  const num = n => n.toLocaleString('en-US');
-  const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many || one + 's'}`;
-  const joinAnd = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
-  const listOf = (a, max = 4) => (a.length <= max ? joinAnd(a) : `${a.slice(0, max).join(', ')} and ${a.length - max} more`);
-  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  const days = (a, b) => Math.round((Date.parse(b.slice(0, 10) + 'T00:00:00Z') - Date.parse(a.slice(0, 10) + 'T00:00:00Z')) / 864e5);
-  function fmtDay(d, ref) {
-    if (!d) return '';
-    const s = `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
-    return ref && d.slice(0, 4) === ref.slice(0, 4) ? s : `${s}, ${d.slice(0, 4)}`;
-  }
   // a session that opens in January reads fine without its year next to a December date
   const soon = d => (Math.abs(days(DATA.date, d)) < 150 ? fmtDay(d, d) : fmtDay(d, ''));
   function fmtClock(at) {
@@ -88,7 +46,7 @@
     return (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q ? q : meta).replace(/\/+$/, '');
   })();
 
-  let DATA = null, CHANGES = [];
+  let DATA = null, CHANGES = [], PLACES = null;      // PLACES: the state-by-state page's file, for the short version beside the map
   let mailOn = false;
   const F = { states: new Set(), topics: new Set(), span: 'all', group: 'all', tier: 'all', effect: 'all', q: '', sort: 'latest', mine: false, shown: PAGE };
   const P = { tab: ['stakes', 'laws', 'changes', 'hearings'].includes(store.get('tab', '')) ? store.get('tab', '') : 'stakes', all: false };
@@ -109,9 +67,6 @@
     try { data = await res.json(); } catch (e) { data = {}; }
     return res.ok ? { ok: true, ...data } : { ok: false, status: res.status, error: data.error || `Something went wrong (${res.status}).` };
   }
-  // no-cache: ask whether the file changed, instead of trusting a copy up to ten minutes old
-  const getJson = async url => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
-
   // ---------- start
 
   boot();
@@ -122,8 +77,8 @@
     readHash();
     const params = new URLSearchParams(location.search);
     try {
-      const [bills, changes] = await Promise.all([getJson('data/bills.json'), getJson('data/changes.json').catch(() => [])]);
-      DATA = prepare(bills); CHANGES = changes;
+      const [bills, changes, places] = await Promise.all([getJson('data/bills.json'), getJson('data/changes.json').catch(() => []), getJson('data/states.json').catch(() => null)]);
+      DATA = prepare(bills); CHANGES = changes; PLACES = places && places.states;
     } catch (e) {
       notice('The bills couldn’t be loaded just now. Try again in a minute.');
       return;
@@ -274,8 +229,7 @@
     const inPick = x => !pick.length || F.states.has(x.st);
     const out = [h('h2', { text: one ? NAME[one] : pick.length ? listOf(pick.map(s => NAME[s]), 3) : 'All states' })];
     if (one) out.push(h('p', { class: 'facts', text: facts(one) }));
-    const law = one && (DATA.law || {})[one];
-    if (law) out.push(h('p', { class: 'facts lawline' }, h('span', { class: 'bans' }), `State law today: ${law} `, h('a', { href: DATA.lawSource.url, rel: 'noopener', text: DATA.lawSource.name })));
+    if (one && PLACES) out.push(brief(one, PLACES[one]));
     const changes = CHANGES.filter(e => inPick(e) && DATA.byId.has(e.id));
     const hearings = DATA.bills.filter(b => b.hear && inPick(b)).sort((a, b) => (a.hear.at < b.hear.at ? -1 : 1));
     // the bills that could decide a project, or where there are few of those, the next most serious ones
@@ -305,13 +259,27 @@
     $('#side').replaceChildren(...out);
   }
 
+  // the state in four lines, from the page that has it whole
+  function brief(st, s) {
+    const EARLY = { both: 'customers and the state can pay', customers: 'utility customers can pay', state: 'the state can pay', advance: 'terms can be fixed first, but nobody pays', barred: 'customers can’t be charged', none: 'no law found' };
+    const CLEAN = { yes: 'nuclear counts', partly: 'nuclear counts in part', no: 'nuclear doesn’t count', none: 'no law found' };
+    const line = (k, v) => h('p', null, h('span', { class: 'k', text: `${k}: ` }), v);
+    const b = s.build || { a: 'yes' }, r = s.record, money = s.offers.filter(o => ['grant', 'loan', 'tax'].includes(o.k)), helps = r.laws.helps.length;
+    const offers = s.offers.length ? listOf([...new Set((money.length ? money : s.offers).map(o => o.n))], 2) : s.unread ? 'nothing yet, with laws still to be read for this' : 'nothing found';
+    return h('div', { class: 'brief' },
+      line('New reactors', b.a === 'yes' ? 'no state ban' : [h('span', { class: 'bans' }), b.s]),
+      line('Costs before a plant runs', EARLY[(s.early || {}).a || 'none']), line('Clean energy law', CLEAN[(s.clean || {}).a || 'none']), line('On offer', offers),
+      line('Since 2025', `${r.all[1] ? `${r.all[0]} of ${plural(r.all[1], 'bill')} about nuclear passed` : r.now[1] ? `${r.now[0]} of ${plural(r.now[1], 'bill')} about nuclear passed so far` : 'no bill about nuclear'}${helps ? `, ${plural(helps, 'law')} that ${helps === 1 ? 'helps' : 'help'}` : ''}`),
+      h('p', null, h('a', { href: `states/#build/${st}`, text: `${NAME[st]} in full` }), s.decisions.length ? `, with ${plural(s.decisions.length, 'decision')} by its regulators and governor` : ''));
+  }
+
   const happened = e => {
     const st = STAGE[e.stage] || {};
     if (e.kind === 'new') return 'New bill';
     if (e.was) return e.stage === 'enacted' ? (e.res ? 'Adopted' : 'Signed into law') : st.label;
     if (e.hear) return `Hearing ${soon(e.hear.at)}`;
     if (e.acts && e.acts.length) return e.acts[0].a.length > 90 ? e.acts[0].a.slice(0, 88).replace(/\s+\S*$/, '') + '...' : e.acts[0].a;
-    return e.text ? `New text: ${e.text}` : 'Updated';
+    return e.ver ? 'New text' : e.text ? `New text: ${e.text}` : 'Updated';
   };
   function byDay(events) {
     const out = [];
@@ -321,7 +289,7 @@
       const unseen = lastSeen && (e.found || e.on) > lastSeen;
       out.push(h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(e.id) },
         h('span', { class: 'meta' }, h('span', null, unseen ? h('span', { class: 'unseen', title: 'Since your last visit' }) : null, h('span', { class: 'num', text: `${e.st} ${e.num}` })), h('span', { text: happened(e) })),
-        e.h || e.title)));
+        e.h || e.title, e.ver && e.text ? h('span', { class: 'change', text: `New text: ${e.text}` }) : null)));
     }
     return out;
   }
@@ -442,6 +410,8 @@
       r && r.s ? h('p', { text: r.s }) : b.desc ? h('p', { text: b.desc }) : null,
       r && r.w ? h('p', null, h('span', { class: 'k', text: 'For a nuclear project: ' }), r.w) : null,
       r && r.q ? h('blockquote', null, `“${r.q}”`, h('footer', { text: `From the bill’s text${b.ver ? `, ${b.ver}` : ''}` })) : null,
+      r && (r.chs || []).length ? h('div', null, h('p', { class: 'k', text: 'What each new version changed' }), h('ul', { class: 'versions' }, ...r.chs.map(c => h('li', null, h('span', { class: 'k', text: [c.v, fmtDay(c.on, '')].filter(Boolean).join(', ') }), c.s)))) : null,
+      r && (r.o || []).length ? h('div', null, ...r.o.map(o => h('p', null, h('span', { class: 'k', text: 'Offers: ' }), `${o.n}. ${o.pay}. `, h('span', { class: 'k', text: 'For: ' }), `${o.who}. `, o.back ? [h('span', { class: 'k', text: 'In return: ' }), `${o.back}. `] : null, o.by ? [h('span', { class: 'k', text: 'Run by: ' }), `${o.by}.`] : null))) : null,
       b.hear ? h('p', null, h('span', { class: 'k', text: 'Next hearing: ' }), [`${soon(b.hear.at)}${!b.hear.day && fmtClock(b.hear.at) ? `, ${fmtClock(b.hear.at)}` : ''}`, b.hear.what, b.hear.where].filter(Boolean).join(', '), b.hear.url ? [' (', h('a', { href: b.hear.url, rel: 'noopener', text: 'agenda' }), ')'] : null) : null,
       s ? h('p', null, h('span', { class: 'k', text: 'Session: ' }), `${s.name}${s.start > DATA.date ? `, opens ${soon(s.start)}` : ''}`) : null,
       sp.length ? h('p', null, h('span', { class: 'k', text: sp.length + extra === 1 ? 'Sponsor: ' : 'Sponsors: ' }), joinAnd(extra > 0 ? [...sp, `${extra} more`] : sp)) : null,
@@ -694,28 +664,5 @@
     list();
     const el = document.getElementById(b.id);
     if (el) el.scrollIntoView({ block: 'start' });
-  }
-
-  // ---------- night mode, with the site's pixel sun and moon
-
-  function nightButton() {
-    const b = $('#night');
-    const icon = name => {
-      const c = document.createElement('canvas'); c.width = 12; c.height = 12;
-      const g = c.getContext('2d');
-      g.fillStyle = '#E0A23C';
-      const r = (x, y, w, hh) => g.fillRect(x, y, w, hh);
-      if (name === 'moon') { r(4, 1, 4, 1); r(2, 2, 3, 1); r(1, 3, 3, 1); r(1, 4, 2, 4); r(1, 8, 3, 1); r(2, 9, 3, 1); r(4, 10, 4, 1); r(8, 9, 2, 1); r(10, 8, 1, 1); g.fillStyle = '#22222A'; r(9, 3, 1, 1); }
-      else { r(4, 3, 4, 6); r(3, 4, 6, 4); for (const [x, y] of [[5, 0], [6, 0], [5, 11], [6, 11], [0, 5], [0, 6], [11, 5], [11, 6], [1, 1], [10, 1], [1, 10], [10, 10]]) r(x, y, 1, 1); }
-      return c.toDataURL('image/png');
-    };
-    const isNight = () => document.documentElement.classList.contains('night');
-    const draw = () => { b.querySelector('img').src = icon(isNight() ? 'sun' : 'moon'); b.setAttribute('aria-pressed', isNight() ? 'true' : 'false'); };
-    b.addEventListener('click', () => {
-      document.documentElement.classList.toggle('night');
-      try { isNight() ? localStorage.setItem('leonmgarcia.night', '1') : localStorage.removeItem('leonmgarcia.night'); } catch (e) { /* not kept */ }
-      draw();
-    });
-    draw();
   }
 })();

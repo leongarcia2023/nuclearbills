@@ -1,10 +1,11 @@
 # The reading session talks to the repository by pushing a branch. Nothing on the branch is run except these lines.
 #   claude/readings-<time>   its answers. That starts Publish, on main's own code, which checks them and saves them.
+#   claude/notes-<time>      decisions, programs or checked answers (reader/log.mjs). The same, without the emails.
 #   claude/scrape-<time>     nobody scraped last night, because GitHub skipped the scheduled run. That starts it now.
 name: Readings arrived
 on:
   push:
-    branches: ['claude/readings*', 'claude/scrape*']
+    branches: ['claude/readings*', 'claude/notes*', 'claude/scrape*']
 permissions:
   actions: write
   contents: write
@@ -17,6 +18,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: gh workflow run publish.yml -R "$GITHUB_REPOSITORY" --ref main -f mail=true
+  notes:
+    if: startsWith(github.ref_name, 'claude/notes')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh workflow run publish.yml -R "$GITHUB_REPOSITORY" --ref main -f mail=false
   scrape:
     if: startsWith(github.ref_name, 'claude/scrape')
     runs-on: ubuntu-latest

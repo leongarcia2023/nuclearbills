@@ -3,6 +3,9 @@
 //   index.html, assets/      the page, as it is in site/
 //   data/bills.json          every tracked bill, what the page loads
 //   data/changes.json        what happened to them, the last 45 days
+//   states/                  every state side by side: what it allows, offers and has decided
+//   data/states.json         what that page loads
+//   state-offers.csv, state-answers.csv    the same as spreadsheets
 //   nuclear-bills.csv        the same bills as a spreadsheet
 //   feed.xml, feeds/tx.xml   new bills and movement as RSS, all states and each one
 //   hearings.ics             upcoming hearings, for a calendar app to subscribe to
@@ -14,7 +17,8 @@ import { SITE, WORKER, REPO } from './config.mjs';
 import { todayUTC, writeJson, daysBetween, addDays, day, sha } from './util.mjs';
 import { load } from './merge.mjs';
 import { TOPICS } from './rules.mjs';
-import { LAW, LAW_SOURCE } from './law.mjs';
+import { profiles } from './profiles.mjs';
+import { loadNotes } from './notes.mjs';
 
 const LABEL = { prefiled: 'Prefiled', introduced: 'Introduced', passed_one: 'Passed one chamber', passed_both: 'Passed both chambers', enacted: 'Enacted', vetoed: 'Vetoed', failed: 'Failed', died: 'Died at adjournment' };
 export const stageLabel = b => (b.stage === 'enacted' && b.res ? 'Adopted' : LABEL[b.stage] || b.stage);
@@ -62,12 +66,26 @@ export function slim(b) {
   return { ...x, acts: (b.acts || []).slice(0, 10), ...(ver?.n ? { ver: ver.n } : {}), ...(twins?.length ? { twins: twins.slice(0, 6) } : {}), ...(kin?.length ? { kin: kin.slice(0, 6) } : {}), ...(like?.length ? { like: like.slice(0, 8) } : {}) };
 }
 
+const cell = v => { let s = String(v ?? '').replace(/\s+/g, ' ').trim(); if (/^[=+\-@]/.test(s)) s = `'${s}`; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const sheet = rows => '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+
 export function csv(bills) {
   const cols = ['State', 'Bill', 'Session', 'About', 'What it does', 'Effect on nuclear', 'Weight (1 to 3)', 'Official title', 'Status', 'Introduced', 'Last action date', 'Last action', 'Next hearing', 'Hearing', 'Topics', 'Sponsors', 'Committee', 'Why it matters', 'Page on the tracker', "Legislature's page", 'Text'];
-  const cell = v => { let s = String(v ?? '').replace(/\s+/g, ' ').trim(); if (/^[=+\-@]/.test(s)) s = `'${s}`; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const topic = Object.fromEntries(TOPICS.map(t => [t.id, t.label]));
   const rows = bills.map(b => [STATES[b.st], b.num, b.ses, b.tier === 'core' ? 'Nuclear' : 'Affects nuclear', b.read?.h, EFFECT[b.read?.e], b.read?.i, b.title, stageLabel(b), b.intro, b.last?.d, b.last?.a, b.hear?.at?.slice(0, 16).replace('T', ' '), b.hear?.what, (b.topics || []).map(t => topic[t] || t).join(', '), (b.sponsors || []).join(', '), b.committee, b.read?.w, `${SITE}#${b.id}`, b.links?.page, b.links?.text]);
-  return '\ufeff' + [cols, ...rows].map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  return sheet([cols, ...rows]);
+}
+
+const KIND = { grant: 'Grant', loan: 'Loan', tax: 'Tax break', recovery: 'Cost recovery', power: 'Power contract', training: 'Training and research' };
+const OPEN = { open: 'Open', soon: 'Announced, not open yet', closed: 'Closed', rolling: 'Open all year', none: 'No application date yet', unclear: 'Unclear' };
+export function offersCsv(p) {
+  return sheet([['State', 'Kind', 'Offer', 'Who qualifies', 'How much', 'What it asks in return', 'Who runs it', 'Ends', 'Law', 'Applications', 'Deadline or opening date', 'Checked', 'Agency page'],
+    ...Object.values(p.states).flatMap(s => s.offers.map(o => [s.name, KIND[o.k], o.n, o.who, o.pay, o.back, o.by, o.end, o.bills ? o.bills.map(id => `${p.bills[id]?.num || id}${p.bills[id]?.yr ? ` (${p.bills[id].yr})` : ''}`).join(', ') : o.law, OPEN[o.open?.is], o.open?.until, o.open?.on, o.open?.url || o.url]))]);
+}
+export function answersCsv(p) {
+  const say = { build: { yes: 'No state ban', limits: 'Only on conditions', no: 'Not now' }, early: { both: 'Customers and the state', customers: 'Utility customers', state: 'The state', advance: 'Nobody, but the terms can be fixed first', barred: 'Not customers, for a new plant', none: 'No law found' }, clean: { yes: 'Yes', partly: 'In part', no: 'No', none: 'No law found' } };
+  const ask = { build: 'Can you build a new reactor?', early: 'Who can pay for a reactor before it runs?', clean: 'Does nuclear count as clean energy?' };
+  return sheet([['State', 'Question', 'Answer', 'In a sentence', 'Sources', 'Checked by', 'Date'], ...Object.values(p.states).flatMap(s => Object.keys(ask).filter(q => s[q]).map(q => [s.name, ask[q], say[q][s[q].a], s[q].s, (s[q].src || []).map(x => `${x.n}: ${x.u}`).join(' | '), s[q].by || 'nobody yet', s[q].on]))]);
 }
 
 const what = e => {
@@ -80,7 +98,7 @@ const what = e => {
 
 export function rss(changes, { title, self, about, now }) {
   const items = changes.slice(0, 200).map(e => {
-    const lines = [e.h ? e.title : '', EFFECT[e.e] && e.e !== 'neutral' ? EFFECT[e.e] + '.' : '', e.hear ? `Hearing ${e.hear.at.slice(0, 10)}: ${e.hear.what}.` : '', ...(e.acts || []).slice(0, 4).map(a => `${a.d}: ${a.a}`)].filter(Boolean);
+    const lines = [e.h ? e.title : '', e.ver && e.text ? `New text: ${e.text}` : '', EFFECT[e.e] && e.e !== 'neutral' ? EFFECT[e.e] + '.' : '', e.hear ? `Hearing ${e.hear.at.slice(0, 10)}: ${e.hear.what}.` : '', ...(e.acts || []).slice(0, 4).map(a => `${a.d}: ${a.a}`)].filter(Boolean);
     return `<item><title>${xml(`${e.st} ${e.num}, ${what(e)}: ${e.h || e.title}`.slice(0, 280))}</title><link>${xml(`${SITE}#${e.id}`)}</link><guid isPermaLink="false">${xml(`${e.on}-${e.id}-${e.kind}-${sha(JSON.stringify([e.acts, e.was, e.hear, e.text]), 6)}`)}</guid><pubDate>${new Date(e.on + 'T12:00:00Z').toUTCString()}</pubDate><category>${xml(STATES[e.st])}</category><description>${xml(lines.map(l => xml(l)).join('<br>'))}</description></item>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${xml(title)}</title><link>${SITE}</link><description>${xml(about)}</description><language>en-us</language><lastBuildDate>${new Date(now).toUTCString()}</lastBuildDate><atom:link href="${xml(self)}" rel="self" type="application/rss+xml"/>\n${items.join('\n')}\n</channel></rss>\n`;
@@ -104,16 +122,23 @@ export function ics(bills, now) {
 export function build({ out = '_site', data = load(), today = todayUTC(), now = Date.now(), src = 'site' } = {}) {
   fs.rmSync(out, { recursive: true, force: true });
   fs.cpSync(src, out, { recursive: true });
-  // the page's own file names carry a stamp of their contents, so a change is never hidden by a browser's cache
-  const file = path.join(out, 'index.html');
-  let html = fs.readFileSync(file, 'utf8').replaceAll(' %WORKER%', WORKER ? ` ${WORKER}` : '').replaceAll('%API%', WORKER).replaceAll('%REPO%', REPO);
-  html = html.replace(/(assets\/[\w.-]+\.(?:css|js))\b/g, f => `${f}?v=${sha(fs.readFileSync(path.join(out, f)), 8)}`).replace(/<!--(?!\[)[\s\S]*?-->\s*/g, '');
-  fs.writeFileSync(file, html);
+  // the pages' own file names carry a stamp of their contents, so a change is never hidden by a browser's cache
+  const icon = /<link rel="icon"[^\n]*/.exec(fs.readFileSync(path.join(out, 'index.html'), 'utf8'))?.[0] || '';
+  for (const page of ['index.html', 'states/index.html']) {
+    const file = path.join(out, page);
+    let html = fs.readFileSync(file, 'utf8').replaceAll(' %WORKER%', WORKER ? ` ${WORKER}` : '').replaceAll('%API%', WORKER).replaceAll('%REPO%', REPO).replaceAll('%ICON%', icon);
+    html = html.replace(/(assets\/[\w.-]+\.(?:css|js))\b/g, f => `${f}?v=${sha(fs.readFileSync(path.join(out, f)), 8)}`).replace(/<!--(?!\[)[\s\S]*?-->\s*/g, '');
+    fs.writeFileSync(file, html);
+  }
   const bills = once(data.bills.filter(b => !b.gone)).map(b => aged(b, data.status, today));
   const changes = data.changes.filter(e => e.on >= addDays(today, -45));
   const newest = CODES.map(c => data.status[c]?.tried || '').sort().pop() || new Date(now).toISOString();
   const read = Object.values(data.readings).filter(r => r.by !== 'triage').length;
-  writeJson(path.join(out, 'data/bills.json'), { date: today, checked: newest, topics: TOPICS.map(({ id, label }) => ({ id, label })), states: coverage(data.status, bills, today), law: LAW, lawSource: LAW_SOURCE, read, screened: Object.keys(data.readings).length, bills: bills.map(slim) });
+  const p = profiles({ bills, readings: data.readings, ...(data.notes || loadNotes()), today });
+  writeJson(path.join(out, 'data/bills.json'), { date: today, checked: newest, topics: TOPICS.map(({ id, label }) => ({ id, label })), states: coverage(data.status, bills, today), law: Object.fromEntries(Object.entries(p.states).filter(([, x]) => x.build && x.build.a !== 'yes').map(([st, x]) => [st, x.build.s])), read, screened: Object.keys(data.readings).length, bills: bills.map(slim) });
+  writeJson(path.join(out, 'data/states.json'), { date: today, ...p });
+  fs.writeFileSync(path.join(out, 'state-offers.csv'), offersCsv(p));
+  fs.writeFileSync(path.join(out, 'state-answers.csv'), answersCsv(p));
   // The page lists a new bill under the day it was filed, which can be before the day it was found.
   const intro = new Map(bills.map(b => [b.id, b.intro]));
   const shown = changes.map(e => { const d = e.kind === 'new' && intro.get(e.id); return d && d < e.on ? { ...e, on: d, found: e.on } : e; }).filter(e => e.on >= addDays(today, -45)).sort((a, b) => (a.on === b.on ? 0 : a.on < b.on ? 1 : -1));
