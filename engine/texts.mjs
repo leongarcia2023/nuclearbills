@@ -144,22 +144,27 @@ const STRONG = /\b(nuclear|reactors?|uranium|fission\w*|fusion (energy|power|mac
 const ENERGY = /\b(clean energy|zero[- ](carbon|emissions?)|carbon[- ]free|renewable|portfolio standard|baseload|dispatchable|firm (power|capacity|resources?)|resource adequacy|capacity|integrated resource|data cent(er|re)s?|large (electric )?loads?|co-?locat\w*|behind[- ]the[- ]meter|interconnection|transmission|generators?|generat(ing|ion) (facility|facilities|unit|units|resource|resources|stations?)|power plants?|electric (utility|utilities|generation|company|companies)|public utilit\w*|cost recovery|rate ?payers?|siting|certificate of (public )?(convenience|need)|emissions?|greenhouse|electricity)\b/gi;
 const DEFINITION = /["\u201c'\u2018][^"\u201d'\u2019]{2,80}["\u201d'\u2019]\s+(means|includes|shall mean)\b/i;
 // A ban on new reactors, or the words of one being lifted.
-const BAN = /\b(moratorium|no (?:construction|certificate|permit|license|person|new|electric|utility|site)\b[^.]{0,200}\bnuclear|nuclear[^.]{0,240}\b(?:shall not|may not|until|prohibited)\b|demonstrable technology|disposal of high[- ]level)/i;
+const BAN = /\b(moratorium|no (?:construction|certificate|permit|license|person|new|electric|utility|site)\b[^.]{0,200}\bnuclear|nuclear (?:(?:power|electric|energy|generating|generation|fission) )*(?:plants?|facilit\w+|reactors?|stations?)\b[^.]{0,160}\b(?:shall not|may not|prohibited)\b|(?:shall not|may not|prohibit\w*)\b[^.]{0,120}\b(?:construct|build|site|licens|certif)\w*[^.]{0,120}\bnuclear|demonstrable technology|disposal of high[- ]level)/i;
+const LIMIT = /\b(moratorium|no (?:new )?construction|demonstrable technology|disposal of high[- ]level)/i;      // its plainest words
 const nuclearIn = s => (s.match(STRONG) || []).length;
 const score = p => nuclearIn(p) * 6 + (p.match(ENERGY) || []).length * 2 + (DEFINITION.test(p) && (p.match(ENERGY) || nuclearIn(p)) ? 5 : 0);
 // In a thousand-page bill, pages of old law mention nuclear more often than the one paragraph being changed. So there,
 // what is added or struck counts for more than what is only reprinted, and a ban for more than a definition.
 const NAMED = /\b(nuclear|reactors?|uranium|fission\w*|fusion (energy|power|machines?|devices?)|radioactive|spent fuel|SMRs?|HALEU|thorium)\b/gi;
 const MARKET = /\b(integrated resource plan\w*|(clean|carbon[- ]free|zero[- ]carbon|zero[- ]emissions?) (energy|electricity|resources?|generation|power|facilit\w+|credits?)|portfolio standard|baseload|dispatchable|firm (power|capacity|resources?)|resource adequacy|large (electric )?loads?|data cent(er|re)s?|cost recovery|construction work in progress|certificate of (public )?(convenience|need)|new generation)\b/gi;
+// What a law does about nuclear, against what it only mentions.
+const ACTION = /\b(advanced (?:nuclear|reactors?)|new nuclear|small modular|micro-?reactors?|site readiness|construct\w*|pilot|programs?|grants?|loans?|fund(?:ing|ed)?|study|task force|working group|council|tax credits?|exempt\w*|incentives?|procure\w*|solicitations?|authority|establish\w*|creat(?:e|es|ed)|long-term (?:contract|pricing)|early site permit|licens\w+)\b/gi;
 // Maryland and Colorado print what they add in capitals.
 const changes = p => [...p.matchAll(/\{\+([\s\S]*?)(?:\+\}|$)|\{-([\s\S]*?)(?:-\}|$)|(\b[A-Z][A-Z0-9 ,;:.()'"\u2018-\u201d\u00a7/-]{40,})/g)].map(m => ({ add: m[2] == null, s: (m[1] ?? m[2] ?? m[3] ?? '').trim() })).filter((c, i, all) => all.findIndex(x => x.s === c.s) === i);
 function scoreLong(text) {
   const p = text.replace(/[\u2010-\u2015]/g, '-');
   const n = (p.match(NAMED) || []).length, market = new Set((p.match(MARKET) || []).map(w => w.toLowerCase())).size;
   const by = changes(p).filter(c => (n ? c.s.match(NAMED) || /megawatt/i.test(c.s) : c.add && c.s.match(MARKET))), weight = by.reduce((t, c) => t + Math.min(30, 8 + c.s.length / 8) * (c.add ? 1 : 0.4), 0);
-  const power = Math.min((p.match(ENERGY) || []).length, 6) * 2 + Math.min(market, 3) * 8;
-  if (!n) return power + Math.min(20, weight);
-  return Math.min(n, 5) * 6 + power + Math.min(80, weight) + (BAN.test(p) ? 40 : 0) + (by.some(c => BAN.test(c.s)) ? 80 : 0) - (DEFINITION.test(p) ? 15 : 0);
+  const power = Math.min((p.match(ENERGY) || []).length, 6);
+  if (!n) return power * 2 + Math.min(market, 3) * 8 + Math.min(20, weight);
+  const does = new Set((p.match(ACTION) || []).map(w => w.toLowerCase())).size, gone = by.reduce((t, c) => t + (c.add ? 0 : c.s.length), 0) > p.length * 0.75 && !LIMIT.test(p);
+  const base = Math.min(n, 4) * 5 + Math.min(does, 5) * 6 + power + Math.min(market, 3) * 4 + Math.min(80, weight) + (BAN.test(p) ? 30 : 0) + (LIMIT.test(p) ? 40 : 0) + (by.some(c => BAN.test(c.s)) ? 80 : 0) - (DEFINITION.test(p) ? 15 : 0);
+  return gone ? base / 2 : base;      // old law on its way out says less than what replaces it
 }
 // How passages are picked. Raise it when that changes, and long bills already read are cut and read again (LONG).
 export const EXCERPT_V = 3, LONG = 60000;
@@ -177,7 +182,8 @@ function pieces(t) {
   const out = [];
   let cur = '', open = '';
   const end = () => { if (cur) out.push(cur); cur = ''; };
-  for (const sentence of t.replace(/\s*\n\s*/g, ' ').replace(/-\} \{-|\+\} \{\+/g, ' ').split(/(?<=[.;:][+-]?\}?)\s+/)) {
+  const sentences = t.replace(/\s*\n\s*/g, ' ').replace(/-\} \{-|\+\} \{\+/g, ' ').split(/(?<=[.;:][+-]?\}?)\s+/).flatMap(x => (x.length > 1100 ? x.match(/.{1,700}(?:,(?=\s)|\s(?=(?:and|or|if|unless|except) )|$)|.{1,900}(?=\s|$)|.+/g) : [x])).map(x => x.trim()).filter(Boolean);
+  for (const sentence of sentences) {
     if (cur.length > 200 && /^(?:\{[+-])?\W{0,3}(?:sec(?:tion|\.)|article|\u00a7) ?[\dIVX]/i.test(sentence)) end();
     cur += (cur ? ' ' : '') + sentence;
     if (cur.length > 700) end();
@@ -189,7 +195,11 @@ function pieces(t) {
     return `${from ? `{${from}` : ''}${p}${open ? `${open}}` : ''}`;
   });
 }
-const grams = p => { const w = p.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean); return new Set(w.slice(3).map((_, i) => w.slice(i, i + 4).join(' '))); };
+// What a passage says around its words on nuclear and power, to tell whether another one has said it already.
+const grams = p => {
+  const near = [...p.matchAll(NAMED), ...p.matchAll(MARKET)].map(m => p.slice(Math.max(0, m.index - 70), m.index + 90)).join(' ') || p, w = near.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
+  return new Set(w.slice(3).map((_, i) => w.slice(i, i + 4).join(' ')));
+};
 
 // The passages worth a reader's tokens: the opening (title and enacting clause), then the paragraphs that most
 // concern nuclear and power, with their neighbors for context, in the bill's own order.
@@ -202,7 +212,7 @@ export function excerpt(text, { maxChars = 9000, head = 1100 } = {}) {
   const middle = paras.map(p => p.length).sort((a, b) => a - b)[Math.floor(paras.length / 2)];
   if (long || paras.length < 8 || middle < 130 || paras.some(p => p.length > maxChars / 2)) paras = pieces(t);      // flowing text, or a line at a time
   const keep = new Set(), had = new Set();
-  const lead = Math.min(head, maxChars / 4);
+  const lead = Math.min(long ? head * 0.6 : head, maxChars / 4);
   const budget = maxChars - lead;
   let used = 0;
   const scored = paras.map((p, i) => ({ i, s: long ? scoreLong(p) : score(p) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.i - b.i);
@@ -213,18 +223,23 @@ export function excerpt(text, { maxChars = 9000, head = 1100 } = {}) {
     return true;
   };
   if (long) {
-    // The best passage, then the next best, and so on. Each one taken makes its neighbors worth less, so that a long
-    // section on fees doesn't crowd out the rest, and the same definition in one Act after another is read once. The last
-    // quarter is for what the bill does to the power business around nuclear.
-    let left = scored.slice(0, 600), around = false;
-    while (left.length && used < budget - 200) {
-      if (!around && used > budget * 0.75) { around = true; left = left.map(x => (paras[x.i].match(NAMED) ? { ...x, s: x.s / 10 } : x)); }
-      let best = 0, top = -1;
-      left.forEach((x, k) => { let v = x.s; for (const j of keep) if (Math.abs(j - x.i) <= 15) v *= 0.75; if (v > top) { top = v; best = k; } });
-      const [{ i }] = left.splice(best, 1), g = grams(paras[i]);
-      if ([...g].filter(x => had.has(x)).length > g.size * 0.5) continue;
-      if (take(i)) for (const x of g) had.add(x);
-    }
+    // The best passage, then the next best, and so on. Each one taken makes its neighbors worth a little less, so that a
+    // long section on fees doesn't crowd out the rest, and the same definition in one Act after another is read once.
+    let bans = 0;
+    const pick = (list, limit) => {
+      while (list.length && used < limit - 200) {
+        let best = 0, top = -1;
+        list.forEach((x, k) => { let v = x.s; for (const j of keep) if (Math.abs(j - x.i) <= 15) v *= 0.88; if (v > top) { top = v; best = k; } });
+        const [{ i }] = list.splice(best, 1), g = grams(paras[i]);
+        if (keep.has(i) || [...g].filter(x => had.has(x)).length > g.size * 0.5 || !take(i)) continue;
+        for (const x of g) had.add(x);
+        // a limit on new reactors is read with what comes after it, where the exceptions are
+        if (!bans && paras[i].match(NAMED) && LIMIT.test(paras[i])) { bans++; if (paras[i + 1] && !keep.has(i + 1)) take(i + 1); }
+      }
+    };
+    // What names nuclear comes first, with a quarter kept for what the bill does to the power business around it.
+    const named = scored.filter(x => paras[x.i].match(NAMED)).slice(0, 500), rest = scored.filter(x => !paras[x.i].match(NAMED)).slice(0, 300);
+    pick(named, budget * 0.75); pick(rest, budget); pick(named, budget);
   } else {
     for (const { i, s } of scored) {
       for (const j of s >= 6 ? [i, i - 1, i + 1] : [i]) if (j >= 0 && j < paras.length && !keep.has(j)) take(j);
