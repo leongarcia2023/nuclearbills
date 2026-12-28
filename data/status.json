@@ -675,5 +675,50 @@
    "left": 0
   },
   "min": 34
+ },
+ "FL": {
+  "tried": "2026-12-28T08:55:15.213Z",
+  "ok": true,
+  "last": "2026-12-28T08:55:15.213Z",
+  "bills": 95,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "2027 Regular Session",
+    "start": "2027-03-02",
+    "end": "2027-04-30",
+    "bills": 95
+   }
+  ],
+  "texts": {
+   "read": 40,
+   "failed": 15,
+   "left": 0,
+   "error": "HTTP 429 (https://flsenate.gov/Session/Bill/2027/12/BillText/Filed/PDF)"
+  },
+  "min": 36
+ },
+ "MT": {
+  "tried": "2026-12-28T08:55:17.963Z",
+  "ok": true,
+  "last": "2026-12-28T08:55:17.963Z",
+  "bills": 4675,
+  "sessions": [
+   {
+    "key": "2027",
+    "ident": "2027",
+    "name": "2027 Regular Session",
+    "start": "2027-01-04",
+    "end": "2027-04-30",
+    "bills": 4675
+   }
+  ],
+  "texts": {
+   "read": 440,
+   "failed": 0,
+   "left": 0
+  },
+  "min": 49
  }
 }
