@@ -27,7 +27,7 @@ function show() {
   const hard = r.open.filter(o => o.kind === 'second'), rest = r.open.filter(o => o.kind !== 'second');
   console.log(`${r.open.length} ${r.open.length === 1 ? 'batch is' : 'batches are'} waiting. Start a separate agent for each one, up to 8 at the same time, with exactly the message shown. If one won't start, wait for another to finish and start it again. When they have all finished, run: node reader/tonight.mjs next\n`);
   if (rest.length) { console.log(`Agent type: bill-reader. If that type isn't available, use general-purpose with model sonnet.\n`); rest.forEach(say); }
-  if (hard.length) { console.log(`${rest.length ? 'For the rest, a' : 'A'}gent type: bill-judge, a stronger model. These are laws the first reader couldn't judge. If that type isn't available, use general-purpose with model opus.\n`); hard.forEach(say); }
+  if (hard.length) { console.log(`Agent type: bill-reader again, but set the agent's model to opus. These are laws the first reader couldn't judge, so a stronger model looks at them. If that type isn't available, use general-purpose with model opus.\n`); hard.forEach(say); }
 }
 
 const cmd = process.argv[2];
