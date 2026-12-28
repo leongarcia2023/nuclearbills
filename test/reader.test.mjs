@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkReading } from '../reader/reader.mjs';
+import { checkReading, missed } from '../reader/reader.mjs';
 
 const item = { from: 'text', th: 'x', ex: 'SECTION 1. {+(2) an electric generating facility that uses nuclear energy is considered to be dispatchable.+}' };
 const answer = { v: 'affects', h: 'Counts nuclear as dispatchable', s: 'Defines plants that run on nuclear energy as dispatchable for the state energy fund.', w: 'A reactor could ask for a loan.', e: 'helps', i: 2, t: ['funding'], q: '', c: 'high' };
@@ -17,4 +17,11 @@ test('a quote is checked against the text, and loses the marks for added words',
   const q = x => checkReading({ ...answer, q: x }, item);
   assert.equal(q('an electric generating facility that uses nuclear energy is considered to be dispatchable.+}').reading.q, 'an electric generating facility that uses nuclear energy is considered to be dispatchable.');
   assert.equal(q('a reactor is always eligible for a loan').quoteError, 'the quote is not in the text');
+});
+
+test('a night GitHub skipped is noticed the next morning', () => {
+  const now = Date.parse('2026-12-29T12:19:00Z');
+  assert.equal(missed({ TX: { tried: '2026-12-29T05:20:00Z' }, OH: { tried: '2026-12-28T07:53:00Z' } }, now), false);
+  assert.equal(missed({ TX: { tried: '2026-12-28T13:10:00Z' } }, now), true);
+  assert.equal(missed({}, now), true);
 });

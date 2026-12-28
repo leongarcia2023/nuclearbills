@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { next } from './reader.mjs';
+import { missed, next } from './reader.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'tonight');
@@ -28,6 +28,7 @@ function show() {
 
 const cmd = process.argv[2];
 if (cmd === 'start') {
+  git('fetch', '-q', '--depth', '1', 'origin', '+main:refs/remotes/origin/main');
   git('fetch', '-q', '--depth', '1', 'origin', 'queue');
   fs.rmSync(DIR, { recursive: true, force: true });
   fs.mkdirSync(DIR, { recursive: true });
@@ -39,6 +40,13 @@ if (cmd === 'start') {
   const fresh = id => (!have[id] || have[id].stale || have[id].th !== q.items[id].th) && (!only.length || only.includes(q.items[id].st));
   q.read = q.read.filter(fresh); q.triage = q.triage.filter(fresh);
   fs.writeFileSync(path.join(DIR, 'queue.json'), JSON.stringify(q));
+  // If last night's scrape never started, ask for it now, with a branch that starts it (readings.yml). It is read tomorrow.
+  try {
+    if (missed(JSON.parse(git('show', 'origin/main:data/status.json')))) {
+      git('push', '-q', 'origin', `origin/main:refs/heads/claude/scrape-${new Date().toISOString().slice(0, 16).replace(/\D/g, '')}`);
+      console.log('No state was scraped last night, so this asked GitHub to start now. What it finds is read tomorrow.\n');
+    }
+  } catch (e) { console.log(`Last night's scrape seems to be missing, and asking for it failed: ${String(e.message).split('\n')[0]}\n`); }
   console.log(`Scraped ${q.date}: ${q.triage.length} bills to screen, ${q.read.length} to read${q.later ? `, ${q.later} more for another night` : ''}.\n`);
   show();
 } else if (cmd === 'next') show();

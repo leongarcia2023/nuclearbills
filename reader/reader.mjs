@@ -129,3 +129,9 @@ export function next(dir) {
   return { open: open.map(n => ({ name: n, kind: S.batches[n].kind, bills: S.batches[n].ids.length, batch: file('batches', `${n}.md`), answer: file('answers', `${n}.json`) })), done: !open.length, q, S, readings };
 }
 const it0 = (q, id) => q.items[id] || {};
+
+// Has nobody scraped since yesterday? GitHub now and then starts a scheduled run hours late, or not at all.
+export function missed(status, now = Date.now()) {
+  const last = Object.values(status || {}).map(s => s.tried || '').sort().pop();
+  return !last || now - Date.parse(last) > 15 * 3600e3;
+}
