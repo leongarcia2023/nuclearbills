@@ -71,7 +71,7 @@ export function fromScrape(b, { st, session, today }) {
   const num = fmtNumber(b.identifier);
   const title = tidy(b.title);
   const abs = tidy((b.abstracts || []).map(a => a.abstract || '').sort((x, y) => y.length - x.length)[0] || '');
-  const desc = abs && abs.toLowerCase() !== title.toLowerCase() ? abs.slice(0, 1600) : '';
+  const desc = abs && abs.toLowerCase() !== title.toLowerCase() ? (abs.length > 1200 ? abs.slice(0, 1200).replace(/\s+\S*$/, '') + ' ...' : abs) : '';
   const resolution = isResolution(b.classification, b.identifier);
   const actions = (b.actions || []).map((a, i) => ({ d: day(a.date), a: tidy(a.description), c: chamberOf(a.organization_id), k: a.classification || [], i }))
     .filter(a => a.d && a.a)
@@ -91,7 +91,7 @@ export function fromScrape(b, { st, session, today }) {
     res: resolution || undefined, intro: actions[0]?.d || '', last: last ? { d: last.d, a: last.a } : null, stage,
     acts: actions.slice(-14).reverse().map(({ d, a, c }) => (c ? { d, a, c } : { d, a })),
     sponsors: sponsors.slice(0, 5), nsp: sponsors.length || undefined, committee: committee || undefined,
-    links: { page, ...(v ? { text: v.url } : {}) }, ver: v ? { n: v.note, d: v.date } : undefined, _v: v,
+    links: { page, ...(v ? { text: v.url } : {}) }, ver: v ? { n: v.note, d: v.date } : undefined, _v: v, _abs: abs.toLowerCase() !== title.toLowerCase() ? (b.abstracts || []).map(a => String(a.abstract || '')).sort((x, y) => y.length - x.length)[0] || '' : '',
     topics: topicsOf({ title, desc, resolution }),
   };
 }

@@ -17,11 +17,25 @@ import { currentSessions, fromScrape, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
 import { excerpt, fetchText, signature } from './texts.mjs';
 
-const IMAGE = process.env.NB_IMAGE || 'openstates/scrapers:latest';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+// California's image carries a database, because the legislature publishes its whole one every night.
+const image = ST => (ST === 'CA' ? 'openstates/scrapers-california:latest' : 'openstates/scrapers:latest');
 const MIN = 60e3;
 const LIMITS = { scrape: Number(process.env.NB_SCRAPE_MIN || 150), events: Number(process.env.NB_EVENTS_MIN || 12), texts: Number(process.env.NB_TEXT_MIN || 90) };
-// Sites that show a bill's text only to a browser running their scripts. The official summary is read instead.
-const NO_TEXT = new Set(['VA']);
+// Where the text itself can't be downloaded (Virginia shows it only to a browser running its scripts, California
+// turns away downloads), the legislature's own summary is read instead. California's covers the whole bill.
+const NO_TEXT = new Set(['VA', 'CA']);
+
+// A session that starts later may have nothing yet. These are what the scrapers say then. Anything else is a failure.
+const NOT_OPEN = /no objects returned|\b404\b|KeyError|IndexError|not (yet )?(available|found)/i;
+
+// The command for one state's scraper. California's image starts its database first. Texas goes through tx.py.
+function command(ST, args) {
+  const st = ST.toLowerCase();
+  if (ST === 'CA' && args[0] === 'bills') return [image(ST), ...args];
+  if (ST === 'TX' && args[0] === 'bills') return ['-v', `${HERE}:/engine:ro`, '--entrypoint', 'python', image(ST), '/engine/tx.py', st, ...args];
+  return ['--entrypoint', 'os-update', image(ST), st, ...args];
+}
 
 const SESSIONS_PY = `import json,sys
 from openstates.cli.update import get_jurisdiction
@@ -57,7 +71,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
   let list;
   if (scraped) list = readJson(path.join(scraped, 'sessions.json'))?.sessions || [];
   else {
-    const r = await docker(['--entrypoint', 'python', IMAGE, '-c', SESSIONS_PY, st], { minutes: 8, name: `nb-${st}-sessions` });
+    const r = await docker(['--entrypoint', 'python', image(ST), '-c', SESSIONS_PY, st], { minutes: 12, name: `nb-${st}-sessions` });
     const m = /@@(\{.*\})/.exec(r.out);
     if (!m) return { ...result, note: `couldn't list sessions: ${lastLine(r.out)}` };
     list = JSON.parse(m[1]).sessions;
@@ -77,13 +91,14 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
       const label = s.key;
       dir = path.join(work, 'data', label, st);
       const left = Math.max(5, LIMITS.scrape - (Date.now() - t0) / MIN);
-      r = await docker(['-v', `${work}:/w`, ...env, '--entrypoint', 'os-update', IMAGE, st, SCRAPER[ST] || 'bills', `session=${s.ident}`, '--scrape', '--datadir', `/w/data/${label}`, '--cachedir', '/w/cache'],
+      r = await docker(['-v', `${work}:/w`, ...env, ...command(ST, [SCRAPER[ST] || 'bills', `session=${s.ident}`, '--scrape', '--datadir', `/w/data/${label}`, '--cachedir', '/w/cache'])],
         { minutes: left, name: `nb-${st}-${label}`, log: path.join(work, `${label}.log`) });
     }
     const raw = readDir(dir, 'bill_');
     const future = s.start && s.start > today;
-    const ok = (r.code === 0 && raw.length > 0) || (future && !raw.length);
-    const note = ok ? (raw.length ? '' : 'not open yet') : r.timedOut ? `stopped after ${Math.round((Date.now() - started) / MIN)} minutes` : raw.length ? `ended early: ${lastLine(r.out)}` : lastLine(r.out) || 'no bills found';
+    const waiting = future && !raw.length && (r.code === 0 || NOT_OPEN.test(lastLine(r.out)));
+    const ok = (r.code === 0 && raw.length > 0) || waiting;
+    const note = waiting ? 'not open yet' : ok ? '' : r.timedOut ? `stopped after ${Math.round((Date.now() - started) / MIN)} minutes` : raw.length ? `ended early: ${lastLine(r.out)}` : lastLine(r.out) || 'no bills found';
     result.sessions.push({ ...s, bills: raw.length, ok, ...(note ? { note } : {}) });
     log(`${ST} ${s.ident}: ${raw.length} bills in ${((Date.now() - started) / MIN).toFixed(1)} min${note ? ` (${note})` : ''}`);
     for (const b of raw) {
@@ -96,7 +111,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
 
   // ---- hearings
   if (!scraped && records.length) {
-    const r = await docker(['-v', `${work}:/w`, ...env, '--entrypoint', 'os-update', IMAGE, st, 'events', '--scrape', '--datadir', '/w/data/events', '--cachedir', '/w/cache'], { minutes: LIMITS.events, name: `nb-${st}-events`, log: path.join(work, 'events.log') });
+    const r = await docker(['-v', `${work}:/w`, ...env, ...command(ST, [ST === 'CA' ? 'events_web' : 'events', '--scrape', '--datadir', '/w/data/events', '--cachedir', '/w/cache'])], { minutes: LIMITS.events, name: `nb-${st}-events`, log: path.join(work, 'events.log') });
     if (r.code !== 0) log(`${ST}: hearings: ${r.timedOut ? 'stopped at the time limit' : lastLine(r.out)}`);
   }
   const hearings = hearingsOf(readDir(scraped ? path.join(scraped, 'events') : path.join(work, 'data', 'events', st), 'event_'), today);
@@ -143,13 +158,14 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
   for (const r of records) {
     let hit = cache.hits[r.id];
     if (!hit || (hit.h !== r._h && cache.seen[r.id] === r._h)) {   // no text, or not scanned yet: the title and summary decide for now
-      const way = route({ title: r.title, desc: r.desc });
+      const full = r._abs || '';
+      const s = scanText(`${r.title}. ${full}`);
+      const way = route({ title: r.title, desc: r.desc, scan: full.length > 700 ? s : null });
       if (!way) { if (!hit) continue; } else {
-        const s = scanText(`${r.title}. ${r.desc || ''}`);
-        hit = { h: r._h, ...way, nuc: s.nuc, snips: s.snips, ex: r.desc ? `${r.title}\n\nOfficial summary: ${r.desc}` : r.title, th: sha(`${r.title}|${r.desc || ''}`), sig: '', len: 0, from: 'summary', v: r._v?.note || '' };
+        hit = { h: r._h, ...way, nuc: s.nuc, snips: s.snips, ex: excerpt(full, { maxChars: 7000 }) || r.title, th: sha(`${r.title}|${full}`), sig: full.length > 600 ? signature(full) : '', len: full.length, from: 'summary', v: r._v?.note || '' };
       }
     }
-    const { _v, _h, ...rec } = r;
+    const { _v, _h, _abs, ...rec } = r;
     const hear = hearings.get(normNumber(r.num));
     if (hear) rec.hear = hear;
     result.bills.push({ ...rec, sig: hit.sig || undefined, nuc: hit.nuc || undefined, src: hit.from });

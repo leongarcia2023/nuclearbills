@@ -18,7 +18,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: nightly
+  group: nightly-${{ inputs.states || 'all' }}
   cancel-in-progress: false
 jobs:
   plan:
@@ -61,7 +61,7 @@ jobs:
           AR_FTP_USER: ${{ secrets.AR_FTP_USER }}
           AR_FTP_PASSWORD: ${{ secrets.AR_FTP_PASSWORD }}
         run: |
-          docker pull -q openstates/scrapers:latest
+          docker pull -q openstates/scrapers${{ matrix.st == 'CA' && '-california' || '' }}:latest
           node engine/scrape.mjs ${{ matrix.st }}
       - if: always()
         name: The end of the scraper's log
@@ -82,6 +82,10 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # one thing at a time writes the data
+    concurrency:
+      group: data
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
