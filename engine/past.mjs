@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { CODES } from './states.mjs';
 import { sha, tidy, day, todayUTC, readJson, writeJson, daysBetween } from './util.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
-import { excerpt, signature, toText, unmark, EXCERPT_V } from './texts.mjs';
+import { excerpt, signature, toText, unmark, EXCERPT_V, LONG } from './texts.mjs';
 import { client, rows, sessionOf, fromList, fromBill, outdated, NUCLEAR, ENERGY } from './legiscan.mjs';
 
 export const SINCE = 2025;
@@ -66,7 +66,7 @@ export async function lookBack(ST, { key, limit = 500, today = todayUTC(), statu
           const text = t.doc ? await toText(Buffer.from(t.doc, 'base64'), String(t.mime || '').toLowerCase()).catch(() => null) : null;
           if (text && text.length > 200) {
             const plain = unmark(text), scan = scanText(`${got.rec.title}\n${plain}`);
-            c.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: plain.length > 60000 ? 6000 : 3600, head: 600 }), xv: EXCERPT_V, th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note, way: route({ title: got.rec.title, desc: w.desc, scan }) };
+            c.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: plain.length > LONG ? 9000 : 3600, head: 600 }), xv: EXCERPT_V, th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note, way: route({ title: got.rec.title, desc: w.desc, scan }) };
             out.texts.read++;
           } else { out.texts.failed++; out.texts.error = `no text in LegiScan's copy of ${w.rec.num}`; }
         }

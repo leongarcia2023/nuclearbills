@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanLines, excerpt, htmlToText, newestVersion, unmark } from '../engine/texts.mjs';
+import { cleanLines, excerpt, htmlToText, newestVersion, unmark, LONG } from '../engine/texts.mjs';
 
 const words = ['the commission shall', 'adopt rules within', '30 days after the', 'effective date of', 'this section and shall', 'report to the', 'governor by January 1,', '2028 on the cost of', 'nuclear energy and', 'other firm power', 'resources in the', 'state of Ohio and', 'its public utilities'];
 const plain = words.join('\n');
@@ -61,3 +61,33 @@ test('in a very long bill, the ban being struck comes before pages of old law', 
   assert.match(ex, /No construction shall commence on any new nuclear power plant/);
 });
 
+
+test('a thousand pages of a printed bill: the ban it lifts, its fees and the power law around them, each once', () => {
+  let n = 0;
+  const page = body => `\n\nSB0025 Enrolled - ${++n} - LRB104 07069 BAB 17106 b\n\n${body}`;
+  const filler = k => Array.from({ length: 9 }, (_, i) => `(${i + 1}) The clerk of county number ${k * 9 + i} shall keep a record of every deed, plat and notice\nfiled during the year and shall report the total to the board before ${1 + (k % 28)} March.`).join('\n');
+  const smr = act => `Section ${act}. The Act of that number is amended as follows:\n"Nuclear facilities" means nuclear power plants, nuclear test reactors and nuclear research reactors. {-"Small modular\nreactor" means an advanced nuclear reactor with a rated capacity of 300 electrical megawatts or less that may be built with others at one site.-}`;
+  const fee = k => `(${k}) {+For nuclear power reactors, nuclear research reactors and spent nuclear fuel of class ${k}, an annual fee of $${k}00,000 is due from each nuclear owner in month ${k}.+} {-Each nuclear station owed the nuclear program $${k}0,000 under prior rule ${k}.-}`;
+  const parts = ['AN ACT concerning regulation.\n\nBe it enacted by the People:'];
+  for (let k = 0; k < 90; k++) {
+    if (k === 20) parts.push(page(`(c) "Nuclear power reactor" has the meaning given in the Safety Law. {-No construction shall commence on any new nuclear\npower reactor of more than 300 megawatts in this State, and no certificate shall be issued therefor,-}`), page(`{-until the United States has approved a demonstrable technology for the disposal of high level nuclear waste.-} Beginning\nJanuary 1, 2026, construction may commence on a new nuclear power reactor within this State.`));
+    if (k === 40) parts.push(page('Section 9. {+Every utility shall file an integrated resource plan that weighs clean energy resources, dispatchable generation and large loads against their cost to ratepayers.+}'));
+    if ([55, 60, 65, 70].includes(k)) parts.push(page(smr(k)));
+    if (k === 80) for (let f = 1; f <= 30; f++) parts.push(page(fee(f)));
+    parts.push(page(filler(k)));
+  }
+  const text = parts.join(''), e = excerpt(text);
+  assert.ok(text.length > LONG && e.length <= 9100);
+  assert.match(e, /\{-No construction shall commence on any new nuclear power reactor of more than 300 megawatts in this State, and no certificate shall be issued therefor, until the United States/);
+  assert.match(e, /integrated resource plan/);
+  assert.match(e, /annual fee of/);
+  assert.equal((e.match(/"Small modular/g) || []).length, 1);
+  assert.doesNotMatch(e, /LRB104 07069 BAB[\s\S]*LRB104 07069 BAB/);
+  assert.equal((e.match(/\{-/g) || []).length, (e.match(/-\}/g) || []).length);
+});
+
+test('a letter in a tag of its own stays in its word, and Minnesota\u2019s line numbers go', () => {
+  assert.equal(htmlToText('<p><span>S</span><span>ection 1. </span><b>N</b>uclear plants</p>'), 'Section 1. Nuclear plants');
+  const mn = Array.from({ length: 30 }, (_, i) => `24.${i + 1} words of line ${i + 1}.\u200b`).join('\n');
+  assert.ok(cleanLines(mn).startsWith('words of line 1.\nwords of line 2.'));
+});

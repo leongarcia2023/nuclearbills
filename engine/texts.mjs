@@ -86,6 +86,7 @@ export function htmlToText(html) {
     .replace(/<(s|strike|del)\b[^>]*>([\s\S]*?)<\/\1>/gi, (m, tag, x) => (/[A-Za-z0-9]/.test(x.replace(/<[^>]*>|&\w+;/g, '')) ? `{-${x}-}` : x))
     .replace(/<(br|\/p|\/div|\/li|\/tr|\/h\d|\/section|\/blockquote)\b[^>]*>/gi, '\n')
     .replace(/<(p|div|li|tr|h\d|section)\b[^>]*>/gi, '\n')
+    .replace(/<\/?(span|b|i|em|strong|font|a|sub|sup|small|big|tt|w)\b[^>]*>/gi, '')      // inside a word, as in South Carolina's S<span>ection</span>
     .replace(/<[^>]+>/g, ' ')
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e) => {
       if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? m;
@@ -125,7 +126,10 @@ const COMPOUND = /^(zero|carbon|low|non|co|behind|the|clean|net|emissions?|micro
 
 // The plain text of a bill: numbers, page furniture and stray spacing gone, lines rejoined.
 export function cleanLines(t) {
-  let lines = String(t).replace(/\r/g, '').replace(/\u00a0/g, ' ').split('\n');
+  let lines = String(t).replace(/\r|[\u200b-\u200f\ufeff]/g, '').replace(/\u00a0/g, ' ').split('\n');
+  // Minnesota numbers its lines with the page: 24.13
+  const paged = /^\s*\d{1,3}\.\d{1,2}(?=\s|$)/, filled = lines.filter(l => l.trim());
+  if (filled.length > 12 && filled.filter(l => paged.test(l)).length > filled.length * 0.5) lines = lines.map(l => l.replace(paged, ''));
   lines = unnumber(unnumber(lines, /^\s*(\d{1,5})(?=\s|$)/), /\s{2,}(\d{1,5})\s*$/);
   lines = lines.map(l => (/^\s*(page \d+( of \d+)?|\d+|-\s?\d+\s?-)\s*$/i.test(l) ? '' : l));
   return singleSpace(lines)
@@ -142,42 +146,90 @@ const DEFINITION = /["\u201c'\u2018][^"\u201d'\u2019]{2,80}["\u201d'\u2019]\s+(m
 // A ban on new reactors, or the words of one being lifted.
 const BAN = /\b(moratorium|no (?:construction|certificate|permit|license|person|new|electric|utility|site)\b[^.]{0,200}\bnuclear|nuclear[^.]{0,240}\b(?:shall not|may not|until|prohibited)\b|demonstrable technology|disposal of high[- ]level)/i;
 const nuclearIn = s => (s.match(STRONG) || []).length;
-// In a thousand-page bill, pages of old law mention nuclear more often than the one paragraph being changed. So what
-// is added or struck counts for more than what is only reprinted, and a ban for more than a definition.
-const changed = p => Math.min(3, [...p.matchAll(/\{\+([\s\S]*?)(?:\+\}|$)|\{-([\s\S]*?)(?:-\}|$)/g)].filter(m => nuclearIn(m[1] || m[2] || '')).length);
-const score = p => nuclearIn(p) * 6 + (p.match(ENERGY) || []).length * 2 + (DEFINITION.test(p) && (p.match(ENERGY) || nuclearIn(p)) ? 5 : 0) + changed(p) * 30 + (nuclearIn(p) && BAN.test(p) ? 40 : 0);
+const score = p => nuclearIn(p) * 6 + (p.match(ENERGY) || []).length * 2 + (DEFINITION.test(p) && (p.match(ENERGY) || nuclearIn(p)) ? 5 : 0);
+// In a thousand-page bill, pages of old law mention nuclear more often than the one paragraph being changed. So there,
+// what is added or struck counts for more than what is only reprinted, and a ban for more than a definition.
+const NAMED = /\b(nuclear|reactors?|uranium|fission\w*|fusion (energy|power|machines?|devices?)|radioactive|spent fuel|SMRs?|HALEU|thorium)\b/gi;
+const MARKET = /\b(integrated resource plan\w*|(clean|carbon[- ]free|zero[- ]carbon|zero[- ]emissions?) (energy|electricity|resources?|generation|power|facilit\w+|credits?)|portfolio standard|baseload|dispatchable|firm (power|capacity|resources?)|resource adequacy|large (electric )?loads?|data cent(er|re)s?|cost recovery|construction work in progress|certificate of (public )?(convenience|need)|new generation)\b/gi;
+// Maryland and Colorado print what they add in capitals.
+const changes = p => [...p.matchAll(/\{\+([\s\S]*?)(?:\+\}|$)|\{-([\s\S]*?)(?:-\}|$)|(\b[A-Z][A-Z0-9 ,;:.()'"\u2018-\u201d\u00a7/-]{40,})/g)].map(m => ({ add: m[2] == null, s: (m[1] ?? m[2] ?? m[3] ?? '').trim() })).filter((c, i, all) => all.findIndex(x => x.s === c.s) === i);
+function scoreLong(text) {
+  const p = text.replace(/[\u2010-\u2015]/g, '-');
+  const n = (p.match(NAMED) || []).length, market = new Set((p.match(MARKET) || []).map(w => w.toLowerCase())).size;
+  const by = changes(p).filter(c => (n ? c.s.match(NAMED) || /megawatt/i.test(c.s) : c.add && c.s.match(MARKET))), weight = by.reduce((t, c) => t + Math.min(30, 8 + c.s.length / 8) * (c.add ? 1 : 0.4), 0);
+  const power = Math.min((p.match(ENERGY) || []).length, 6) * 2 + Math.min(market, 3) * 8;
+  if (!n) return power + Math.min(20, weight);
+  return Math.min(n, 5) * 6 + power + Math.min(80, weight) + (BAN.test(p) ? 40 : 0) + (by.some(c => BAN.test(c.s)) ? 80 : 0) - (DEFINITION.test(p) ? 15 : 0);
+}
 // How passages are picked. Raise it when that changes, and long bills already read are cut and read again (LONG).
-export const EXCERPT_V = 2, LONG = 60000;
+export const EXCERPT_V = 3, LONG = 60000;
+
+// The line at the top or foot of every printed page: "SB0025 Enrolled - 964 - LRB104 07069 BAB 17106 b".
+const HEADING = /LRB|engrossment|engrossed|\benrolled\b|governor ch\.|laws of|public act no|bill no\. #$|session law #|\bpage #|^(?:HEA|LB|SS#|[HS]\.?B\.?|HF|SF|AB) ?#|^[\u2013\u2014-]? ?# ?[\u2013\u2014-]?$|^# #$/i;
+function dropHeadings(t) {
+  const lines = t.split('\n'), shape = l => l.trim().replace(/\d+/g, '#'), seen = new Map();
+  for (const l of lines) if (/\d/.test(l) && l.length < 100) seen.set(shape(l), (seen.get(shape(l)) || 0) + 1);
+  return lines.filter(l => !(seen.get(shape(l)) >= 8 && HEADING.test(shape(l)))).join('\n');
+}
+// Running text in pieces of about 700 characters that end where a sentence does, or where a new section starts. What was
+// being added or struck when one ended still is when the next begins.
+function pieces(t) {
+  const out = [];
+  let cur = '', open = '';
+  const end = () => { if (cur) out.push(cur); cur = ''; };
+  for (const sentence of t.replace(/\s*\n\s*/g, ' ').replace(/-\} \{-|\+\} \{\+/g, ' ').split(/(?<=[.;:][+-]?\}?)\s+/)) {
+    if (cur.length > 200 && /^(?:\{[+-])?\W{0,3}(?:sec(?:tion|\.)|article|\u00a7) ?[\dIVX]/i.test(sentence)) end();
+    cur += (cur ? ' ' : '') + sentence;
+    if (cur.length > 700) end();
+  }
+  end();
+  return out.map(p => {
+    const from = open;
+    for (const m of p.matchAll(/\{([+-])|[+-]\}/g)) open = m[1] || '';
+    return `${from ? `{${from}` : ''}${p}${open ? `${open}}` : ''}`;
+  });
+}
+const grams = p => { const w = p.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean); return new Set(w.slice(3).map((_, i) => w.slice(i, i + 4).join(' '))); };
 
 // The passages worth a reader's tokens: the opening (title and enacting clause), then the paragraphs that most
 // concern nuclear and power, with their neighbors for context, in the bill's own order.
 export function excerpt(text, { maxChars = 9000, head = 1100 } = {}) {
-  const t = String(text || '').trim();
+  let t = String(text || '').trim();
   if (t.length <= maxChars) return t;
+  const long = t.length > LONG;
+  if (long) t = dropHeadings(t);
   let paras = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
   const middle = paras.map(p => p.length).sort((a, b) => a - b)[Math.floor(paras.length / 2)];
-  if (paras.length < 8 || middle < 130 || paras.some(p => p.length > maxChars / 2)) {   // flowing text, or a line at a time: cut into ~700-character chunks at sentence ends
-    paras = [];
-    let cur = '';
-    for (const sentence of t.replace(/\s*\n\s*/g, ' ').split(/(?<=[.;:])\s+/)) {
-      cur += (cur ? ' ' : '') + sentence;
-      if (cur.length > 700) { paras.push(cur); cur = ''; }
-    }
-    if (cur) paras.push(cur);
-  }
-  const keep = new Set();
+  if (long || paras.length < 8 || middle < 130 || paras.some(p => p.length > maxChars / 2)) paras = pieces(t);      // flowing text, or a line at a time
+  const keep = new Set(), had = new Set();
   const lead = Math.min(head, maxChars / 4);
   const budget = maxChars - lead;
   let used = 0;
-  const scored = paras.map((p, i) => ({ i, s: score(p) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.i - b.i);
-  for (const { i, s } of scored) {
-    for (const j of s >= 6 ? [i, i - 1, i + 1] : [i]) {
-      if (j < 0 || j >= paras.length || keep.has(j)) continue;
-      const cost = Math.min(paras[j].length, 2000) + 6;
-      if (used + cost > budget) continue;
-      keep.add(j); used += cost;
+  const scored = paras.map((p, i) => ({ i, s: long ? scoreLong(p) : score(p) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.i - b.i);
+  const take = j => {
+    const cost = Math.min(paras[j].length, 2000) + 6;
+    if (used + cost > budget) return false;
+    keep.add(j); used += cost;
+    return true;
+  };
+  if (long) {
+    // The best passage, then the next best, and so on. Each one taken makes its neighbors worth less, so that a long
+    // section on fees doesn't crowd out the rest, and the same definition in one Act after another is read once. The last
+    // quarter is for what the bill does to the power business around nuclear.
+    let left = scored.slice(0, 600), around = false;
+    while (left.length && used < budget - 200) {
+      if (!around && used > budget * 0.75) { around = true; left = left.map(x => (paras[x.i].match(NAMED) ? { ...x, s: x.s / 10 } : x)); }
+      let best = 0, top = -1;
+      left.forEach((x, k) => { let v = x.s; for (const j of keep) if (Math.abs(j - x.i) <= 15) v *= 0.75; if (v > top) { top = v; best = k; } });
+      const [{ i }] = left.splice(best, 1), g = grams(paras[i]);
+      if ([...g].filter(x => had.has(x)).length > g.size * 0.5) continue;
+      if (take(i)) for (const x of g) had.add(x);
     }
-    if (used >= budget) break;
+  } else {
+    for (const { i, s } of scored) {
+      for (const j of s >= 6 ? [i, i - 1, i + 1] : [i]) if (j >= 0 && j < paras.length && !keep.has(j)) take(j);
+      if (used >= budget) break;
+    }
   }
   const out = [t.slice(0, lead).trim()];
   let last = -2;
