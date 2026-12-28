@@ -1,6 +1,7 @@
 // The few states whose own sites a scraper can't use: some give out their bills only with a key, Illinois turns away
-// automated visits, and Pennsylvania's and Georgia's often don't answer GitHub's machines. LegiScan carries all of them. Its free key allows 10,000 queries a month, so this spends them
-// carefully:
+// automated visits, and Pennsylvania's and Georgia's often don't answer GitHub's machines. LegiScan carries all of them.
+// Virginia and California are scraped, but don't let their texts be downloaded, so LegiScan lends those (borrowTexts).
+// Its free key allows 10,000 queries a month, so this spends them carefully:
 //   - one query lists every bill in a session with its title, summary, status and last action
 //   - a few full-text searches find the bills whose text mentions nuclear or the energy law around it
 //   - a bill's full record and text (two more) are fetched only if it names nuclear, its text mentions it, or Claude
@@ -13,11 +14,12 @@ import { excerpt, signature, toText, unmark } from './texts.mjs';
 
 // Which states, how many queries each may spend a night (310 in all, 9,600 a month), and when their next session runs.
 export const LEGISCAN = {
-  NY: { nightly: 80, start: '2027-01-06', end: '2028-12-31' }, IL: { nightly: 60, start: '2027-01-13', end: '2028-12-31' },
-  PA: { nightly: 45, start: '2027-01-05', end: '2028-11-30' }, IN: { nightly: 35, start: '2027-01-11', end: '2027-04-29' },
-  AR: { nightly: 35, start: '2027-01-11', end: '2027-04-28' }, GA: { nightly: 35, start: '2027-01-11', end: '2028-04-04' },
-  DC: { nightly: 20, start: '2027-01-02', end: '2028-12-31' },
+  NY: { nightly: 65, start: '2027-01-06', end: '2028-12-31' }, IL: { nightly: 50, start: '2027-01-13', end: '2028-12-31' },
+  PA: { nightly: 30, start: '2027-01-05', end: '2028-11-30' }, IN: { nightly: 25, start: '2027-01-11', end: '2027-04-29' },
+  AR: { nightly: 20, start: '2027-01-11', end: '2027-04-28' }, GA: { nightly: 20, start: '2027-01-11', end: '2028-04-04' },
+  DC: { nightly: 15, start: '2027-01-02', end: '2028-12-31' },
 };
+export const LENDS = { VA: 50, CA: 35 };      // the same allowance: queries a night for borrowed texts
 
 // Every night the first, and one of the others in turn.
 const NUCLEAR = 'nuclear OR reactor OR reactors OR uranium OR "radioactive waste" OR "fusion energy"';
@@ -100,8 +102,11 @@ export async function viaLegiscan(ST, { key, today = todayUTC(), log = console.l
     const over = n(raw.sine_die) === 1 || session.end < today;
     const all = rows((await L.call('getMasterList', { id: session.id })).masterlist).filter(m => m.bill_id != null);
     result.sessions.push({ ident: session.ident, key: session.key, name: session.name, start: session.start, end: session.end, special: session.special, bills: all.length, ok: true, ...(all.length ? {} : { note: session.start > today ? 'not open yet' : 'no bills yet' }) });
+    // adjourned some time ago (Indiana's 2026 session): nothing in it moves any more
+    const moved = all.map(m => day(m.last_action_date)).filter(d => d && d <= today).sort().pop();
+    if (over && daysBetween(n(raw.sine_die) === 1 && moved ? moved : session.end, today) > 45) { result.sessions.at(-1).note = 'over'; continue; }
     result.total += all.length;
-    if (!all.length || (over && daysBetween(session.end, today) > 45)) continue;
+    if (!all.length) continue;
     // whose text mentions it
     const hits = new Set(cache.ls[`hits-${session.key}`] || []);
     for (const q of [NUCLEAR, ENERGY[Math.floor(Date.parse(today) / 864e5) % ENERGY.length]]) {
@@ -117,6 +122,8 @@ export async function viaLegiscan(ST, { key, today = todayUTC(), log = console.l
       if (way) wanted.push({ m, rec, way, session, over, matters: way.p <= 2 || ['nuclear', 'affects', 'unsure'].includes(readings[rec.id]?.v) });
     }
   }
+  const own = LEGISCAN[ST];
+  if (own.start > today && !result.sessions.some(s => !s.special && s.key === own.start.slice(0, 4))) result.sessions.push({ ident: '', key: own.start.slice(0, 4), name: `${own.start.slice(0, 4)} session`, start: own.start, end: own.end, bills: 0, ok: true, note: 'not open yet' });
   // the full record and text, for the ones that matter, likeliest first, until the night's queries run out
   wanted.sort((a, b) => a.way.p - b.way.p || (String(a.m.last_action_date) < String(b.m.last_action_date) ? 1 : -1));
   let spent = false;
@@ -152,4 +159,44 @@ export async function viaLegiscan(ST, { key, today = todayUTC(), log = console.l
   result.ok = true; result.queries = L.used();
   log(`${ST}: ${result.total} bills by way of LegiScan, ${result.bills.length} caught, ${result.texts.read} texts, ${L.used()} queries`);
   return result;
+}
+
+// The texts of a scraped state's bills that its own site won't let anyone download. wanted(record) says which bills
+// matter by their summary. LegiScan's full-text search adds those whose text mentions nuclear and whose summary doesn't.
+// Calls take(record, text, note) for each new text.
+export async function borrowTexts(ST, records, { key, wanted, take, cache, today = todayUTC(), log = console.log, get, gapMs, nightly = LENDS[ST] } = {}) {
+  const L = client({ key, limit: nightly, get, gapMs });
+  const lent = (cache.lent ||= {});
+  const byId = new Map(records.map(r => [r.id, r]));
+  const year = Math.max(...records.map(r => n(r.ses.slice(0, 4))));
+  const out = { read: 0, failed: 0, left: 0 };
+  let spent = false;
+  try {
+    // Virginia carries bills over from the even year, and numbers straight on through the odd one
+    const list = rows((await L.call('getSessionList', { state: ST })).sessions).filter(s => n(s.special) !== 1 && n(s.year_start) <= year && n(s.year_start) >= year - (ST === 'VA' ? 1 : 0)).sort((a, b) => n(b.year_start) - n(a.year_start));
+    const found = new Map(), nuclear = new Set();
+    for (const raw of list) {
+      const all = rows((await L.call('getMasterList', { id: n(raw.session_id) })).masterlist).filter(m => m.bill_id != null);
+      const sr = all.length ? (await L.call('getSearchRaw', { id: n(raw.session_id), query: NUCLEAR })).searchresult || {} : {};
+      for (const r of rows(sr.results || sr)) nuclear.add(n(r.bill_id));
+      for (const m of all) { const id = billId(ST.toLowerCase(), String(year), fmtNumber(m.number)); if (byId.has(id) && !found.has(id)) found.set(id, m); }
+    }
+    const todo = [...found].map(([id, m]) => ({ r: byId.get(id), m, hit: nuclear.has(n(m.bill_id)) })).filter(x => (x.hit || wanted(x.r)) && lent[x.r.id]?.hash !== x.m.change_hash)
+      .sort((a, b) => Number(b.hit) - Number(a.hit) || (String(a.m.last_action_date) < String(b.m.last_action_date) ? 1 : -1));
+    for (const { r, m } of todo) {
+      if (spent) { out.left++; continue; }
+      try {
+        const doc = [...((await L.call('getBill', { id: m.bill_id })).bill.texts || [])].filter(t => t.doc_id).sort((x, y) => String(x.date).localeCompare(String(y.date)) || n(x.doc_id) - n(y.doc_id)).pop();
+        if (doc && lent[r.id]?.doc !== n(doc.doc_id)) {
+          const t = (await L.call('getBillText', { id: n(doc.doc_id) })).text || {};
+          const text = t.doc ? await toText(Buffer.from(t.doc, 'base64'), String(t.mime || '').toLowerCase()).catch(() => null) : null;
+          if (text && text.length > 200) { take(r, text, tidy(doc.type)); out.read++; } else { out.failed++; out.error = `no text in LegiScan's copy of ${r.num}`; }
+        }
+        lent[r.id] = { hash: m.change_hash, doc: n(doc?.doc_id) };
+      } catch (e) { if (e.spent) { spent = true; out.left++; } else { out.failed++; out.error = tidy(e.message).slice(0, 160); if (e.fatal && /key|limit/i.test(e.message)) spent = true; } }
+    }
+  } catch (e) { out.error = tidy(e.message).slice(0, 160); }
+  for (const id of Object.keys(lent)) if (!byId.has(id)) delete lent[id];
+  log(`${ST}: borrowed ${out.read} texts from LegiScan${out.left ? `, ${out.left} left for another night` : ''}, ${L.used()} queries${out.error ? ` (${out.error})` : ''}`);
+  return out;
 }

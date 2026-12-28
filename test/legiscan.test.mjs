@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { viaLegiscan, LEGISCAN } from '../engine/legiscan.mjs';
+import { viaLegiscan, borrowTexts, LEGISCAN, LENDS } from '../engine/legiscan.mjs';
 
 const TEXT = `<html><body><p>AN ACT to amend the public authorities law, in relation to advanced nuclear reactors.</p><p>The power authority may own and operate a nuclear reactor of up to 1,000 megawatts and may contract for nuclear fuel.</p>${'<p>The authority shall report each year to the governor on its progress.</p>'.repeat(5)}</body></html>`;
 
@@ -50,6 +50,42 @@ test('a state by way of LegiScan, and the second night costs almost nothing', as
 });
 
 test('the monthly allowance holds', () => {
-  const night = Object.values(LEGISCAN).reduce((t, s) => t + s.nightly, 0);
+  const night = Object.values(LEGISCAN).reduce((t, s) => t + s.nightly, 0) + Object.values(LENDS).reduce((t, n) => t + n, 0);
   assert.ok(night * 31 < 10000, String(night * 31));
+});
+
+test('a session that adjourned months ago is left out, and the next one is announced', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nbl-'));
+  const get = async url => {
+    const q = Object.fromEntries(new URL(url).searchParams), ok = o => ({ status: 200, json: async () => ({ status: 'OK', ...o }) });
+    if (q.op === 'getSessionList') return ok({ sessions: [{ session_id: 9, year_start: 2026, year_end: 2026, sine_die: 1, prior: 0, special: 0, session_title: '2026 Regular Session' }] });
+    if (q.op === 'getMasterList') return ok({ masterlist: { session: {}, 0: { bill_id: 1, number: 'HB1007', change_hash: 'x', title: 'Small modular nuclear reactors', status: 4, last_action: 'Signed', last_action_date: '2026-03-12' } } });
+    throw new Error(`no need to ask for ${q.op}`);
+  };
+  try {
+    const r = await viaLegiscan('IN', { key: 'k', today: '2026-12-28', get, gapMs: 0, cacheDir: dir, readings: {}, log() {} });
+    assert.deepEqual([r.ok, r.total, r.bills.length], [true, 0, 0]);
+    assert.deepEqual(r.sessions.map(s => [s.key, s.note, s.start]), [['2026', 'over', '2026-01-01'], ['2027', 'not open yet', '2027-01-11']]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('texts are borrowed for the bills that matter, once', async () => {
+  const text = `<p>${'The Commission shall count electricity from a nuclear reactor toward the standard. '.repeat(8)}</p>`;
+  const make = hash => { const ops = []; return { ops, get: async url => {
+    const q = Object.fromEntries(new URL(url).searchParams), ok = o => ({ status: 200, json: async () => ({ status: 'OK', ...o }) }); ops.push(`${q.op} ${q.id || q.state}`);
+    if (q.op === 'getSessionList') return ok({ sessions: [{ session_id: 27, year_start: 2027, special: 0 }, { session_id: 26, year_start: 2026, special: 0 }, { session_id: 25, year_start: 2025, special: 0 }] });
+    if (q.op === 'getMasterList') return ok({ masterlist: q.id === '27' ? { 0: { bill_id: 1, number: 'SB856', change_hash: hash }, 1: { bill_id: 2, number: 'HB9', change_hash: 'b' }, 2: { bill_id: 3, number: 'HB10', change_hash: 'c' } } : { 0: { bill_id: 4, number: 'HB503', change_hash: 'd' } } });
+    if (q.op === 'getSearchRaw') return ok({ searchresult: { results: q.id === '27' ? [{ bill_id: 3 }] : [] } });
+    if (q.op === 'getBill') return ok({ bill: { texts: [{ doc_id: 100 + Number(q.id), date: '2027-01-02', type: 'Introduced' }] } });
+    return ok({ text: { mime: 'text/html', doc: Buffer.from(text).toString('base64') } });
+  } }; };
+  const records = ['sb856', 'hb9', 'hb10', 'hb503'].map(x => ({ id: `va-2027-${x}`, ses: '2027', num: x })), cache = {}, got = [];
+  const go = f => borrowTexts('VA', records, { key: 'k', cache, today: '2027-01-05', get: f.get, gapMs: 0, log() {}, wanted: r => ['sb856', 'hb503'].includes(r.num), take: (r, t, note) => got.push([r.num, /nuclear reactor/.test(t), note]) });
+  const first = make('a'), out = await go(first);
+  assert.deepEqual(got.map(g => g[0]).sort(), ['hb10', 'hb503', 'sb856'], 'two by their summary, one because its text says nuclear, none for the rest');
+  assert.deepEqual([out.read, got[0][1], got[0][2]], [3, true, 'Introduced']);
+  const second = make('a'); await go(second);
+  assert.equal(second.ops.filter(o => /getBill/.test(o)).length, 0, 'nothing changed, nothing fetched');
+  const third = make('a2'); await go(third);
+  assert.deepEqual([third.ops.filter(o => /getBill /.test(o)).length, got.length], [1, 3], 'it moved, but the text is the same document');
 });

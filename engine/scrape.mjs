@@ -16,7 +16,7 @@ import { addDays, sha, sleep, todayUTC, readJson, writeJson, normNumber, daysBet
 import { currentSessions, fromScrape, settleDrafts, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
 import { excerpt, fetchText, signature, unmark, TEXT_V } from './texts.mjs';
-import { LEGISCAN, viaLegiscan } from './legiscan.mjs';
+import { LEGISCAN, LENDS, borrowTexts, viaLegiscan } from './legiscan.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // California's image carries a database, because the legislature publishes its whole one every night.
@@ -65,11 +65,11 @@ export function lastSessions(raw, s) {
 
 const readDir = (dir, prefix) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(f => f.startsWith(prefix) && f.endsWith('.json')).map(f => readJson(path.join(dir, f))).filter(Boolean);
 
-export async function pass(ST, { today = todayUTC(), work = path.resolve('work', ST), log = console.log, scraped = process.env.NB_SCRAPED || '', fetcher = fetchText, pauseMs = 20000, sessions: only = process.env.NB_SESSIONS ? process.env.NB_SESSIONS.split(',') : null } = {}) {
+export async function pass(ST, { today = todayUTC(), work = path.resolve('work', ST), log = console.log, scraped = process.env.NB_SCRAPED || '', fetcher = fetchText, pauseMs = 20000, borrow = process.env.LEGISCAN_API_KEY ? { key: process.env.LEGISCAN_API_KEY } : null, sessions: only = process.env.NB_SESSIONS ? process.env.NB_SESSIONS.split(',') : null } = {}) {
   const st = ST.toLowerCase(), t0 = Date.now();
   fs.mkdirSync(work, { recursive: true }); fs.mkdirSync('cache', { recursive: true });
   const cache = { seen: {}, hits: {}, fail: {}, ...(readJson(path.join('cache', `${ST}.json`)) || {}) };
-  if (cache.v !== TEXT_V) Object.assign(cache, { v: TEXT_V, seen: {}, fail: {} });
+  if (cache.v !== TEXT_V) Object.assign(cache, { v: TEXT_V, seen: {}, fail: {}, lent: {} });
   const result = { st: ST, at: new Date().toISOString(), ok: false, note: '', sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } };
 
   const missing = (NEEDS[ST] || []).filter(k => !process.env[k]);
@@ -187,6 +187,11 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     if (go.text) scanned(r, go.text); else failed(r, go.err);
   }
   result.texts.left = todo.length - done;
+  if (NO_TEXT.has(ST) && LENDS[ST] && borrow) {
+    const lent = await borrowTexts(ST, records, { ...borrow, cache, today, log, take: (r, text, note) => { r._v = { ...(r._v || {}), note }; scanned(r, text); }, wanted: r => route({ title: r.title, desc: r.desc, scan: scanText(`${r.title}. ${r._abs || ''}`), brief: true }) });
+    result.texts = { ...result.texts, ...lent, read: result.texts.read };
+    result.lent = lent.read > 0 || Object.values(cache.hits).some(h => h.from === 'text');
+  }
   if (blocked) result.texts.note = 'the site refused the downloads';
 
   // ---- what the rules caught, and what Claude should see

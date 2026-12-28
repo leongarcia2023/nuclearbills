@@ -65,7 +65,7 @@ export function merge({ states, prev, today }) {
     status[st] = {
       tried: r.at, ok: r.ok, ...(r.note ? { note: r.note } : {}), ...(r.waiting ? { waiting: r.waiting } : {}),
       last: r.ok ? r.at : was.last, bills: r.total || was.bills || 0, sessions: r.sessions?.length ? r.sessions.map(({ key, ident, name, start, end, special, bills, note }) => ({ key, ident, name, start, end, ...(special ? { special } : {}), bills, ...(note ? { note } : {}) })) : was.sessions || [],
-      texts: r.texts, ...(r.minutes != null ? { min: r.minutes } : {}), ...(r.via ? { via: r.via } : {}),
+      texts: r.texts, ...(r.minutes != null ? { min: r.minutes } : {}), ...(r.via ? { via: r.via } : {}), ...(r.lent ? { lent: true } : {}),
     };
     const items = new Map((r.queue || []).map(q => [q.id, q]));
     // A two-year session in its last three weeks: whatever hasn't passed is about to die. Only what names nuclear, or

@@ -126,8 +126,9 @@
       return;
     }
     render();
-    const lent = STATES.filter(([code]) => ((DATA.states || {})[code] || {}).via === 'legiscan').map(s => s[1]).sort();
-    if (lent.length) $('#via').replaceChildren(`${joinAnd(lent)} from `, h('a', { href: 'https://legiscan.com/', rel: 'noopener', text: 'LegiScan' }), ', under a ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', rel: 'noopener', text: 'Creative Commons license' }), '. ');
+    const names = f => STATES.filter(([code]) => f((DATA.states || {})[code] || {})).map(s => s[1]).sort();
+    const via = names(s => s.via === 'legiscan'), lent = names(s => s.lent);
+    if (via.length || lent.length) $('#via').replaceChildren(cap([via.length && joinAnd(via), lent.length && `the bill texts for ${joinAnd(lent)}`].filter(Boolean).join(via.length && lent.length ? ', and ' : '')) + (via.length && lent.length ? ', come from ' : ' come from '), h('a', { href: 'https://legiscan.com/', rel: 'noopener', text: 'LegiScan' }), ', under a ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', rel: 'noopener', text: 'Creative Commons license' }), '. ');
     openFromHash();
     store.set('seen', DATA.date);
     if (API) {
