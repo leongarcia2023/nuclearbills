@@ -68,12 +68,17 @@ export function merge({ states, prev, today }) {
       texts: r.texts, ...(r.minutes != null ? { min: r.minutes } : {}), ...(r.via ? { via: r.via } : {}),
     };
     const items = new Map((r.queue || []).map(q => [q.id, q]));
+    // A two-year session in its last three weeks: whatever hasn't passed is about to die. Only what names nuclear, or
+    // has got through both chambers, is still worth reading and showing.
+    const fading = new Set((r.sessions || []).filter(s => s.end && s.start && daysBetween(today, s.end) <= 21 && daysBetween(s.start, today) > 300).map(s => s.key));
+    const past = (b, item) => fading.has(b.ses) && (item?.p ?? 9) > 1 && !['passed_both', 'enacted'].includes(b.stage);
     // On a state's first night everything is new to the tracker. An undated bill found then isn't called new.
     if (!was.last) for (const b of r.bills || []) if (!b.intro) b.first = true;
     const found = new Set();
     for (const b of r.bills || []) {
       const item = items.get(b.id);
       const reading = readings[b.id] && !readings[b.id].stale ? readings[b.id] : null;
+      if (!reading && past(b, item)) continue;
       if (item && needsReading(item, b.sig, reading)) queue.push({ ...item, st, num: b.num, title: b.title, desc: b.desc, stage: b.stage, res: b.res, sig: b.sig, last: b.last });
       const tier = tierOf(item || { p: 1 }, reading);
       if (!tier) continue;

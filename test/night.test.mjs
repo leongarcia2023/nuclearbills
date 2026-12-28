@@ -194,3 +194,13 @@ test('unread bills keep their place when a run leaves their state out, or their 
   assert.deepEqual(carry(before, states, [q('c', 'VA')], readings).map(x => x.id), ['a', 'd']);
   assert.deepEqual(carry(undefined, states, [], readings), []);
 });
+
+test('in a two-year session\'s last weeks only nuclear bills and passed ones are read', () => {
+  const bill = (id, stage) => ({ id, st: 'NY', ses: '2025', num: id, title: id, stage, last: { d: '2026-05-01', a: 'x' }, topics: [], links: {} });
+  const q = (id, p) => ({ id, to: p === 1 ? 'read' : 'triage', p, why: '', th: id, from: 'summary', snips: [], ex: 'x' });
+  const state = end => ({ st: 'NY', at: '2026-12-28T08:00:00Z', ok: true, total: 4, texts: {}, sessions: [{ key: '2025', name: '2025-2026', start: '2025-01-08', end, bills: 4 }],
+    bills: [bill('ny-2025-a1', 'introduced'), bill('ny-2025-a2', 'introduced'), bill('ny-2025-a3', 'enacted'), bill('ny-2025-a4', 'passed_one')], queue: [q('ny-2025-a1', 1), q('ny-2025-a2', 3), q('ny-2025-a3', 4), q('ny-2025-a4', 4)] });
+  const run = end => merge({ states: { NY: state(end) }, prev: { bills: [], changes: [], status: {}, readings: {} }, today: '2026-12-28' }).queue.map(x => x.id);
+  assert.deepEqual(run('2026-12-31'), ['ny-2025-a1', 'ny-2025-a3']);
+  assert.equal(run('2027-12-31').length, 4, 'with a year to go, all of them');
+});
