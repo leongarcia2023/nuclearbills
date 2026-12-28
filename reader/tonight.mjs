@@ -22,7 +22,8 @@ function show() {
     console.log('Now run: node reader/tonight.mjs push');
     return;
   }
-  console.log(`${r.open.length} ${r.open.length === 1 ? 'batch is' : 'batches are'} waiting. Start a separate agent for each one, up to 8 at the same time, with exactly the message shown. When they have all finished, run: node reader/tonight.mjs next\n`);
+  const kind = r.open[0].kind === 'triage' ? ['bill-screener', 'haiku'] : ['bill-reader', 'sonnet'];
+  console.log(`${r.open.length} ${r.open.length === 1 ? 'batch is' : 'batches are'} waiting. Start a separate agent for each one, up to 8 at the same time, with exactly the message shown. Agent type: ${kind[0]}. If that type isn't available, use general-purpose with model ${kind[1]}. When they have all finished, run: node reader/tonight.mjs next\n`);
   for (const o of r.open) console.log(`Read the file ${o.batch} and follow the instructions at its top. Write your answer, JSON only, to ${o.answer}. Use only what is in that file. Do nothing else, and reply with the word done.\n`);
 }
 
