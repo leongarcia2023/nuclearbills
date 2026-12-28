@@ -7,7 +7,7 @@ Send it on (1) if it could change where, whether or how large power plants get b
 - utility resource plans, power procurement, capacity payments, who may own, build or sell from a power plant
 - siting, certificates, local approval or moratoriums for power plants, transmission or energy facilities
 - recovering the cost of new plants from customers, or limits on it
-- data centers and other large power users: their rates, siting, moratoriums, taxes, or power plants on their own sites
+- data centers and other large power users: who may supply them, what they pay for power, how they connect, power plants on their own sites, or a statewide ban or pause on them
 - taxes on power plants, on generation or on fuel, and incentives for energy projects
 - state energy plans, energy offices, energy authorities and energy studies
 - radioactive waste, radiation control programs, emergency planning around plants, uranium
@@ -15,6 +15,7 @@ Send it on (1) if it could change where, whether or how large power plants get b
 Drop it (0) if it is clearly about something else:
 - The title is on another subject and the passage is old law being reprinted around a small change, such as a list of sales tax exemptions, a definitions section or a sunset list.
 - Net metering, community solar, rooftop solar, solar carports, home batteries, energy efficiency, electric vehicles and chargers, utility shutoffs and bill help.
+- Data centers' water, noise, zoning, tax breaks, jobs or reporting, when nothing in the title or passages is about their power.
 - Nuclear medicine, weapons, war or terrorism lists, insurance exclusions, hazardous materials lists, oil-field radioactivity, power line trees, telecom, general criminal, labor or school law.
 
 If you honestly can't tell, send it on. A missed bill costs more than an extra read, but a pile of irrelevant ones buries the reader too.

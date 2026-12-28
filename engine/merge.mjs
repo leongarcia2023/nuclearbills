@@ -34,7 +34,7 @@ const shown = r => ({ h: r.h || undefined, s: r.s || undefined, w: r.w || undefi
 export function tierOf(item, reading) {
   if (reading) {
     if (reading.v === 'nuclear') return 'core';
-    if (reading.v === 'affects') return 'indirect';
+    if (reading.v === 'affects') return reading.e === 'neutral' && reading.i === 1 && reading.c === 'low' ? null : 'indirect';      // a shrug isn't worth a reader's time
     if (reading.v === 'unsure') return item.p === 1 ? 'core' : null;
     return null;
   }
