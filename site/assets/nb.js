@@ -240,7 +240,7 @@
         type: 'button', class: `tile l${LEVELS.filter(t => n >= t).length}${missing ? ' off' : ''}${law ? ' law' : ''}`, style: `grid-column:${col + 1};grid-row:${row + 1}`,
         'aria-pressed': F.states.has(code) ? 'true' : 'false', 'aria-label': `${name}, ${say}`, title: `${name}: ${say}`,
         onclick: () => { F.states.has(code) ? F.states.delete(code) : F.states.add(code); P.all = false; writeHash(); P.asked = false; refilter(); },
-      }, h('span', { text: code }), h('span', { class: wait ? 'n opens' : 'n' }, missing ? null : !wait ? String(n) : both(wait, `${Number(turn.slice(5, 7))}/${Number(turn.slice(8, 10))}`)), fresh[code] ? h('span', { class: 'fresh' }) : null);
+      }, h('span', { text: code }), h('span', { class: wait ? 'n opens' : 'n' }, missing ? null : !wait ? String(n) : /, /.test(wait) ? turn.slice(0, 4) : both(wait, `${Number(turn.slice(5, 7))}/${Number(turn.slice(8, 10))}`)), fresh[code] ? h('span', { class: 'fresh' }) : null);
     }));
     $('#key').replaceChildren(...[
       h('span', null, 'Bills', h('span', { class: 'ramp' }, ...[0, 1, 2, 3, 4, 5].map(l => h('span', { style: `background:var(--t${l})` }))), `0 to ${LEVELS[4]}+`),
