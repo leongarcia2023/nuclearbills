@@ -1,6 +1,52 @@
 # State Nuclear Bills
 
-Every bill in the state legislatures that matters to nuclear power, found and read every day.
-The page is [leonmgarcia.com/nuclearbills](https://leonmgarcia.com/nuclearbills/).
+[leonmgarcia.com/nuclearbills](https://leonmgarcia.com/nuclearbills/) tracks every bill in the state legislatures that is about nuclear power, or would change conditions for it without saying so. It is rebuilt every night. You can follow bills and get an email when they move.
 
-This is being set up. A full description comes with the first live version.
+Built by León Garcia.
+
+## What happens each night
+
+Times are UTC.
+
+1. **Scrape** (06:11, `.github/workflows/nightly.yml`). One job per state runs [Open States](https://github.com/openstates/openstates-scrapers)' scraper for each current session, at the pace they set for that legislature. Then it downloads the text of every bill that is new or has a new version (`engine/scrape.mjs`).
+2. **Rules** (`engine/rules.mjs`). Keyword rules read all of that text, for free. Anything that names nuclear, or touches the energy law nuclear power lives under, goes on. The rules only ever send a bill on or leave it out for lack of any sign. They never overrule a reading.
+3. **Merge** (`engine/merge.mjs`). Every state's results become one snapshot in `data/`, along with what changed since yesterday. What still needs reading goes to the `queue` branch.
+4. **Read** (about 11:20). A scheduled Claude task on León's plan clones this repository and runs `reader/tonight.mjs`. A light model (Haiku) screens titles and key passages. A stronger one (Sonnet) reads what is left and writes the verdict, headline, summary, effect and quote. The script checks every answer, including that each quote is really in the bill, and sends bad ones back. The results are pushed on a `claude/readings-...` branch.
+5. **Publish** (`.github/workflows/publish.yml`). Checks the answers again, saves them, builds the site, publishes it, and tells the alerts Worker, which sends the morning's emails. If no reading arrives, it still publishes and sends at 13:40.
+
+Nothing here calls the Claude API, and there is no API key. A bill is read once, and again only when its text really changes.
+
+## What is in here
+
+| | |
+| --- | --- |
+| `engine/` | The nightly pass. `rules.mjs` decides what gets looked at. `states.mjs` holds each state's quirks. |
+| `reader/` | The reading session's script, and the instructions Claude reads by (`triage.md`, `read.md`). |
+| `site/` | The page. `engine/site.mjs` adds the data, the spreadsheet, the RSS feeds and the hearings calendar. |
+| `worker/` | The email alerts: a Cloudflare Worker with a small database. |
+| `data/` | The bills, their changes, each state's last check, and every reading. |
+| `test/`, `worker/test/` | `npm test` in each folder. |
+
+## States that need help
+
+Four legislatures give out their bills only with a key (New York, Indiana, DC, Arkansas), and Illinois turns away automated visits. A free [LegiScan](https://legiscan.com/legiscan) key covers all five (`engine/legiscan.mjs`). Add it as a repository secret named `LEGISCAN_API_KEY`. Until then those states show as "not checked yet".
+
+Virginia and California don't allow their texts to be downloaded, so those bills are judged from the legislature's own summary.
+
+`AHEAD` in `engine/states.mjs` lists sessions that Open States hadn't added yet in December 2026. If a new special session or legislature is missing, add it there.
+
+## Running it
+
+A single state, or a few, on GitHub: Actions, Nightly, Run workflow, and type `TX,VA`. To read what is waiting by hand, in any Claude Code session in this repository:
+
+```
+node reader/tonight.mjs start
+node reader/tonight.mjs next     # until it says DONE
+node reader/tonight.mjs push
+```
+
+The alerts Worker deploys itself from `worker/` when it changes. It needs one secret, `RESEND_API_KEY`, set in the Cloudflare dashboard. It makes its own tables and its own signing key.
+
+## Using the data
+
+`https://leonmgarcia.com/nuclearbills/data/bills.json`, `/nuclear-bills.csv`, `/feed.xml`, `/feeds/tx.xml` and `/hearings.ics` are rebuilt every morning. The bills are public records. The summaries and verdicts are Claude's and can be wrong, so check a bill's text before relying on one.
