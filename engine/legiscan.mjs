@@ -74,7 +74,7 @@ export function fromList(ST, m, session, today, over) {
   const res = isResolution([], num);
   return {
     id: billId(ST.toLowerCase(), session.key, num), st: ST, ses: session.key, num, title: title || desc, ...(desc && desc.toLowerCase() !== title.toLowerCase() ? { desc: desc.slice(0, 1200) } : {}), res: res || undefined,
-    intro: '', last: m.last_action && day(m.last_action_date) <= today ? { d: day(m.last_action_date), a: tidy(m.last_action) } : null, stage: stageFrom(m.status, session, today, over), acts: m.last_action ? [{ d: day(m.last_action_date), a: tidy(m.last_action) }] : [],
+    intro: '', last: m.last_action && day(m.last_action_date) <= today ? { d: day(m.last_action_date), a: tidy(m.last_action) } : null, stage: stageFrom(m.status, session, today, over), acts: m.last_action && day(m.last_action_date) <= today ? [{ d: day(m.last_action_date), a: tidy(m.last_action) }] : [],
     sponsors: [], links: { page: m.url || '' }, topics: topicsOf({ title, desc, resolution: res }),
   };
 }

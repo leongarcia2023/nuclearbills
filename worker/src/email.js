@@ -67,30 +67,35 @@ export function digestEmail({ date, site, manageLink, tracked, fresh, laws = [],
     hear: e.hear ? `Hearing ${short(e.hear.at)}${clock(e.hear.at) && !e.hear.day ? ` at ${clock(e.hear.at)}` : ''}: ${e.hear.what}${e.hear.where ? `, ${e.hear.where}` : ''}` : '',
     link: `${site}#${e.id}`, page: e.page,
   });
-  const T = tracked.map(bill), F = fresh.map(bill), L = laws.map(bill);
+  // A bill about nuclear gets a full entry. One that only affects nuclear, such as a data center bill, gets a line.
+  const about = fresh.filter(e => e.tier !== 'indirect'), around = fresh.filter(e => e.tier === 'indirect');
+  const T = tracked.map(bill), F = fresh.map(bill), A = about.map(bill), L = laws.map(bill);
   const names = list => [...new Set(list.map(e => stateNames[e.st] || e.st))];
   let subject;
   if (T.length === 1 && !F.length && !L.length) subject = clip(`${T[0].head}: ${T[0].acts[0]?.a || T[0].hear || T[0].stage}`, 90);
   else if (T.length && !F.length && !L.length) subject = `${T.length} of your nuclear bills moved`;
   else if (L.length && !T.length && !F.length) subject = L.length === 1 ? clip(`New nuclear law in ${names(laws)[0]}: ${L[0].say}`, 90) : `${L.length} new nuclear laws in ${listOf(names(laws), 3)}`;
-  else if (!T.length && !L.length) subject = F.length === 1 ? clip(`New nuclear bill in ${names(fresh)[0]}: ${F[0].say}`, 90) : `${F.length} new nuclear bills in ${listOf(names(fresh), 3)}`;
+  else if (!T.length && !L.length && F.length === 1) subject = clip(`New ${A.length ? 'nuclear bill' : 'bill that affects nuclear'} in ${names(fresh)[0]}: ${F[0].say}`, 90);
+  else if (!T.length && !L.length && A.length && around.length) subject = `${A.length} new nuclear bill${A.length > 1 ? 's' : ''} and ${around.length} that affect${around.length > 1 ? '' : 's'} nuclear`;
+  else if (!T.length && !L.length) subject = `${F.length} new ${A.length ? 'nuclear bills' : 'bills that affect nuclear'} in ${listOf(names(fresh), 3)}`;
   else subject = `Nuclear bills: ${[T.length && `${T.length} moved`, F.length && `${F.length} new`, L.length && `${L.length} signed into law`].filter(Boolean).join(', ')}`;
   if (weekly) subject = `This week: ${/^[A-Z][a-z]/.test(subject) ? subject[0].toLowerCase() + subject.slice(1) : subject}`;
 
   const heading = `${weekly ? 'The week in nuclear bills' : 'Nuclear bills'}, ${long(date)}`;
   const text = [heading, ''];
   const html = [`<p style="margin:0 0 18px;color:${MUTED};font-size:14px">${esc(heading)}</p>`];
+  const label = name => `<p style="margin:22px 0 8px;color:${NAVY};font-size:13px;letter-spacing:.08em;text-transform:uppercase">${esc(name)}</p>`;
   const section = (name, items) => {
     if (!items.length) return;
     text.push(name.toUpperCase(), '');
-    html.push(`<p style="margin:22px 0 8px;color:${NAVY};font-size:13px;letter-spacing:.08em;text-transform:uppercase">${esc(name)}</p>`);
+    html.push(label(name));
     for (const b of items) {
       text.push(`${b.head}  (${b.stage})`, b.say + (b.effect ? ` (${b.effect})` : ''), ...(b.title ? [`Title: ${clip(b.title, 240)}`] : []), ...(b.hear ? [b.hear] : []), ...(b.text ? [b.text] : []), ...b.acts.map(a => `${short(a.d)}: ${a.a}`), b.link, '');
       html.push(
         `<div style="margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid #D9D9DE">` +
         `<p style="margin:0;font-size:17px;color:${NAVY}"><a href="${esc(b.link)}" style="color:${NAVY};text-decoration:none">${esc(b.head)}</a>` +
         ` <span style="font-size:13px;color:${MUTED};border:1px solid #9AA3B8;padding:1px 6px;margin-left:6px">${esc(b.stage)}</span></p>` +
-        `<p style="margin:4px 0 6px">${esc(b.say)}${b.effect ? ` <span style="color:${MUTED};font-size:14px">(${b.effect})</span>` : ''}</p>` +
+        `<p style="margin:4px 0 6px">${esc(b.say)}${b.effect ? ` <span style="color:${MUTED};font-size:14px;white-space:nowrap">(${b.effect})</span>` : ''}</p>` +
         (b.title ? `<p style="margin:0 0 6px;color:${MUTED};font-size:14px">${esc(clip(b.title, 240))}</p>` : '') +
         (b.hear ? `<p style="margin:0 0 6px;font-size:15px;color:${NAVY}">${esc(b.hear)}</p>` : '') + (b.text ? `<p style="margin:0 0 6px;font-size:15px">${esc(b.text)}</p>` : '') +
         b.acts.map(a => `<p style="margin:0 0 2px;font-size:15px"><span style="color:${MUTED};display:inline-block;min-width:56px">${esc(short(a.d))}</span> ${esc(a.a)}</p>`).join('') +
@@ -101,7 +106,27 @@ export function digestEmail({ date, site, manageLink, tracked, fresh, laws = [],
   };
   section('Bills you follow', T);
   section('Signed into law', L);
-  section(`New in ${listOf(names(fresh), 4)}`, F);
+  section('New bills about nuclear', A);
+  if (around.length) {
+    const lines = around.filter(e => e.i !== 1), quiet = around.length - lines.length;      // those with little at stake are only counted
+    text.push('NEW BILLS THAT AFFECT NUCLEAR', '');
+    html.push(label('New bills that affect nuclear'));
+    for (const name of names(lines).sort()) {
+      text.push(name);
+      html.push(`<p style="margin:14px 0 4px;font-size:15px;color:${MUTED}">${esc(name)}</p>`);
+      for (const e of lines.filter(e => (stateNames[e.st] || e.st) === name)) {
+        const b = bill(e), more = [b.effect, ['prefiled', 'introduced'].includes(e.stage) ? '' : b.stage.toLowerCase()].filter(Boolean).join(', ');
+        text.push(`  ${e.num}: ${clip(b.say, 200)}${more ? ` (${more})` : ''}`, `  ${b.link}`);
+        html.push(`<p style="margin:0 0 6px;font-size:15px"><a href="${esc(b.link)}" style="color:${NAVY};white-space:nowrap">${esc(e.num)}</a> ${esc(clip(b.say, 200))}${more ? ` <span style="color:${MUTED};font-size:14px;white-space:nowrap">(${esc(more)})</span>` : ''}</p>`);
+      }
+      text.push('');
+    }
+    if (quiet) {
+      const say = `${quiet}${lines.length ? ' more' : ''} with little at stake ${quiet > 1 ? 'are' : 'is'} on the tracker`;
+      text.push(`${say}: ${site}`, '');
+      html.push(`<p style="margin:14px 0 6px;font-size:15px;color:${MUTED}"><a href="${esc(site)}" style="color:${MUTED}">${esc(say)}</a></p>`);
+    }
+  }
   const why = 'You get this because you asked for it at leonmgarcia.com/nuclearbills. The one-line summaries are written by Claude, an AI model, from each bill\'s text. Check the text before relying on one.';
   text.push(`Change what you follow, or stop these emails: ${manageLink}`, '', why);
   html.push(

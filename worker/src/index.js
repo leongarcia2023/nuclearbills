@@ -261,7 +261,8 @@ async function digest(ctx, body, origin) {
     const tracked = merge(evs.filter(mine));
     const fresh = merge(evs.filter(e => born.has(e.id))).map(e => ({ ...e, kind: 'new' }));
     const laws = merge(evs.filter(e => watched(e) && !born.has(e.id) && e.stage === 'enacted' && e.was && !e.res));
-    if (!tracked.length && !fresh.length && !laws.length) continue;
+    // Not worth an email by themselves: bills that only touch nuclear, with little at stake.
+    if (!tracked.length && !laws.length && !fresh.some(e => e.tier !== 'indirect' || e.i !== 1)) continue;
     const token = await manageToken(ctx, s);
     const msg = digestEmail({ date, site: env.SITE_URL, manageLink: `${env.SITE_URL}?manage=${token}`, tracked, fresh, laws, weekly: s.frequency === 'weekly', stateNames: STATES });
     messages.push({ to: s.email, ...msg, headers: { 'List-Unsubscribe': `<${origin}/api/unsubscribe?t=${token}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } });
