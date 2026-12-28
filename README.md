@@ -14,13 +14,17 @@ Times are UTC.
 4. **Read** (about 12:20). A scheduled Claude task on León's plan clones this repository and runs `reader/tonight.mjs`. Small agents on Claude Sonnet, a mid-size model, first screen titles and key passages, then read what is left and write the verdict, headline, summary, effect and quote. The script checks every answer, including that each quote is really in the bill, and sends bad ones back. The results are pushed on a `claude/readings-...` branch.
 5. **Publish** (`.github/workflows/publish.yml`). Checks the answers again, saves them, builds the site, publishes it, and tells the alerts Worker, which sends the morning's emails. If no reading arrives, it still publishes and sends at 13:40. If GitHub skipped the night's scrape, the reading task notices and starts it.
 
-Nothing here calls the Claude API, and there is no API key. A bill is read once, and again only when its text really changes.
+Nothing here calls the Claude API, and there is no API key. A bill is read once, and again only when its text really changes. Of a very long one, Claude reads the passages that matter most (`excerpt` in `engine/texts.mjs`): a limit on new reactors being lifted or added, then what the law does about nuclear, then what it does to the power business around it.
+
+## Sessions that are over
+
+Most legislatures sit for a few months, so for much of the year a state has nothing filed. `engine/past.mjs` (`.github/workflows/look-back.yml`, by hand and on the 9th of each month) goes back over every session since January 2025 by way of LegiScan. It keeps every bill whose title or summary names nuclear, the laws whose text touches it, and, a dozen more for each state every time it runs, the energy bills that died with nuclear in their text. The map can show those sessions, the current ones, or both. In a state whose next session hasn't opened it shows the day it does, so a 0 means the bills were searched and none matters.
 
 ## What is in here
 
 | | |
 | --- | --- |
-| `engine/` | The nightly pass. `rules.mjs` decides what gets looked at. `states.mjs` holds each state's quirks. |
+| `engine/` | The nightly pass. `rules.mjs` decides what gets looked at. `states.mjs` holds each state's quirks. `past.mjs` looks back. |
 | `reader/` | The reading session's script, and the instructions Claude reads by (`triage.md`, `read.md`). |
 | `site/` | The page. `engine/site.mjs` adds the data, the spreadsheet, the RSS feeds and the hearings calendar. |
 | `worker/` | The email alerts: a Cloudflare Worker with a small database. |

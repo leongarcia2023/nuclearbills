@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { lookBack } from '../engine/past.mjs';
+import { lookBack, DEAD } from '../engine/past.mjs';
 import { addPast, merge } from '../engine/merge.mjs';
 
 const law = `SECTION 1. ${'The commission shall adopt rules for the siting of an advanced nuclear reactor. '.repeat(8)}`;
@@ -26,9 +26,9 @@ function fake(ops, sessions = SESSIONS, more = {}) {
     ops.push(q.op);
     if (q.op === 'getSessionList') return ok({ sessions });
     if (q.op === 'getMasterList') return ok({ masterlist: { session: {}, ...Object.fromEntries(Object.values(bills).map((b, i) => [i, b])) } });
-    if (q.op === 'getSearchRaw') return ok({ searchresult: { results: /nuclear/.test(q.query) ? [1, 2, 3, 4].map(bill_id => ({ bill_id })) : [] } });
+    if (q.op === 'getSearchRaw') return ok({ searchresult: { results: /nuclear/.test(q.query) ? [1, 2, 3, 4, ...Object.values(more).filter(b => b.hit).map(b => b.bill_id)].map(bill_id => ({ bill_id })) : [] } });
     if (q.op === 'getBill') { const b = bills[q.id]; return ok({ bill: { ...b, bill_number: b.number, history: [{ date: '2025-02-01', action: 'Introduced', chamber: 'A' }, { date: b.last_action_date, action: b.last_action, chamber: 'A' }], texts: [{ doc_id: Number(q.id) * 10, date: '2025-07-01', type: 'Enrolled' }], sponsors: [{ name: 'Lee' }] } }); }
-    if (q.op === 'getBillText') return ok({ text: { mime: 'text/html', doc: Buffer.from(`<html><body><p>${texts[Number(q.id) / 10]}</p></body></html>`).toString('base64') } });
+    if (q.op === 'getBillText') return ok({ text: { mime: 'text/html', doc: Buffer.from(`<html><body><p>${texts[Number(q.id) / 10] || more[Number(q.id) / 10]?.hit}</p></body></html>`).toString('base64') } });
     throw new Error(q.op);
   };
 }
@@ -73,5 +73,20 @@ test('of a session that began before 2025, only what was signed since', async ()
     const prev = { bills: r.bills.map(b => ({ ...b, tier: 'core', seen: '2026-12-28' })).concat({ ...r.bills[0], id: 'nj-2024-ab2', stage: 'died', tier: 'core', seen: '2026-12-28' }), changes: [], status: {}, readings: {} };
     const m = merge({ states: { NJ: { at: '2027-01-05T05:10:00Z', ok: true, total: 9, texts: {}, sessions: [{ key: '2026', bills: 9 }], bills: [], queue: [] } }, prev, today: '2027-01-05' });
     assert.deepEqual(m.bills.map(b => b.id).sort(), ['nj-2024-ab1', 'nj-2024-ab3', 'nj-2024-ab5']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a dead energy bill that counts nuclear only in its text is found too, a few at a time', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nbp-')), ops = [];
+  const more = Object.fromEntries(Array.from({ length: DEAD + 2 }, (_, i) => [20 + i, { bill_id: 20 + i, number: `SB${20 + i}`, change_hash: `x${i}`, title: `Renewable portfolio standard ${i}`, status: 1, last_action: 'Died in committee', last_action_date: `2026-02-${String(i + 1).padStart(2, '0')}`, hit: `SECTION 1. ${'A utility shall meet the standard with wind, solar, hydroelectric or nuclear generation. '.repeat(6)}` }]));
+  more[50] = { bill_id: 50, number: 'SB50', change_hash: 'z', title: 'Hospital licensing', status: 1, last_action: 'Died in committee', last_action_date: '2026-02-20', hit: passing };
+  const how = { key: 'k', today: '2026-12-28', status: {}, readings: {}, get: fake(ops, undefined, more), gapMs: 0, cacheDir: dir, log() {} };
+  try {
+    const found = r => r.queue.filter(q => /^wi-2025-sb/.test(q.id)).map(q => q.id);
+    const one = await lookBack('WI', how);
+    assert.equal(found(one).length, DEAD);
+    assert.ok(found(one).includes(`wi-2025-sb${20 + DEAD + 1}`) && !found(one).includes('wi-2025-sb20') && !found(one).includes('wi-2025-sb50'), 'the latest first, and only those about energy');
+    assert.deepEqual([one.later, one.queue.find(q => q.id === 'wi-2025-sb30').from, one.queue.find(q => q.id === 'wi-2025-sb30').to], [2, 'text', 'read']);
+    assert.equal(found(await lookBack('WI', how)).length, DEAD + 2);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
