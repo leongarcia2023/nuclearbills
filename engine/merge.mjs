@@ -15,7 +15,7 @@ import { CODES, STATES } from './states.mjs';
 import { todayUTC, readJson, writeJson, writeLines, daysBetween, addDays } from './util.mjs';
 import { diff, event, sortBills } from './bills.mjs';
 import { similarity, LONG } from './texts.mjs';
-import { TOPICS } from './rules.mjs';
+import { TOPICS, route } from './rules.mjs';
 import { writeQueue } from './queue.mjs';
 
 export const KEEP_DAYS = 45;          // changes kept on the page
@@ -81,10 +81,10 @@ export function merge({ states, prev, today }) {
       texts: r.texts, ...(r.minutes != null ? { min: r.minutes } : {}), ...(r.via ? { via: r.via } : {}), ...(r.filled ? { part: true } : {}), ...(r.lent ? { lent: true } : {}), ...(was.past ? { past: was.past } : {}),
     };
     const items = new Map((r.queue || []).map(q => [q.id, q]));
-    // A two-year session in its last three weeks: whatever hasn't passed is about to die. Only what names nuclear, or
-    // has got through both chambers, is still worth reading and showing.
+    // A two-year session in its last three weeks: whatever hasn't passed is about to die. Still worth reading is what the
+    // look back keeps of a finished one: what names nuclear, what passed, and energy bills with nuclear in their text.
     const fading = new Set((r.sessions || []).filter(s => s.end && s.start && daysBetween(today, s.end) <= 21 && daysBetween(s.start, today) > 300).map(s => s.key));
-    const past = (b, item) => fading.has(b.ses) && (item?.p ?? 9) > 1 && !['passed_both', 'enacted'].includes(b.stage);
+    const past = (b, item) => fading.has(b.ses) && (item?.p ?? 9) > 1 && !['passed_both', 'enacted'].includes(b.stage) && !(item?.p <= 3 && item.nuc && route({ title: b.title, desc: b.desc || '' }));
     // On a state's first night everything is new to the tracker. An undated bill found then isn't called new.
     if (!was.last) for (const b of r.bills || []) if (!b.intro) b.first = true;
     const found = new Set();

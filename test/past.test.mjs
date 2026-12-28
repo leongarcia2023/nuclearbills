@@ -90,3 +90,12 @@ test('a dead energy bill that counts nuclear only in its text is found too, a fe
     assert.equal(found(await lookBack('WI', how)).length, DEAD + 2);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('in a session about to end, the nightly pass still reads what a look back would keep', () => {
+  const bill = (n, title, stage) => ({ id: `ny-2025-s${n}`, st: 'NY', ses: '2025', num: `S ${n}`, title, stage, ls: true, last: { d: '2026-06-04', a: 'Referred' }, acts: [], topics: [], links: {} });
+  const item = (n, p, nuc) => ({ id: `ny-2025-s${n}`, to: 'read', p, why: 'x', th: `t${n}`, from: 'text', nuc, ex: 'x', len: 900 });
+  const bills = [bill(1, 'Nuclear plant siting', 'died'), bill(2, 'Clean energy standard for electric utilities', 'died'), bill(3, 'Hospital licensing', 'died'), bill(4, 'Data centers and electric utilities', 'died'), bill(5, 'Data centers and electric utilities', 'enacted')];
+  const queue = [item(1, 1, 4), item(2, 2, 3), item(3, 2, 3), item(4, 4, 0), item(5, 4, 0)];
+  const m = merge({ states: { NY: { at: '2026-12-28T05:10:00Z', ok: true, total: 5, texts: {}, sessions: [{ key: '2025', bills: 5, start: '2025-01-01', end: '2026-12-31' }], bills, queue } }, prev: { bills: [], changes: [], status: {}, readings: {} }, today: '2026-12-28' });
+  assert.deepEqual(m.queue.map(q => q.num), ['S 1', 'S 2', 'S 5']);
+});
