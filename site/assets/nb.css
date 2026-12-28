@@ -57,6 +57,8 @@ html.night .tile.l5 { color: #10131B; }
 .tile:hover { outline: 2px solid var(--ink); outline-offset: 0; z-index: 1; }
 .tile[aria-pressed=true] { outline: 3px solid var(--orange); outline-offset: 1px; z-index: 2; }
 .tile.off { background: repeating-linear-gradient(135deg, var(--t0) 0 4px, var(--rule) 4px 5px); }
+.tile.law { box-shadow: inset 0 -4px 0 var(--orange); }
+.bans { display: inline-block; width: 14px; height: 4px; background: var(--orange); margin-right: 7px; vertical-align: middle; }
 .tile .fresh { position: absolute; top: 0; right: 0; width: 7px; height: 7px; background: var(--gold); }
 .key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 10px 0 0; font-size: 14px; color: var(--muted); }
 .key .ramp { display: inline-flex; gap: 2px; vertical-align: middle; margin: 0 6px; }
@@ -64,6 +66,7 @@ html.night .tile.l5 { color: #10131B; }
 .key .gold { display: inline-block; width: 9px; height: 9px; background: var(--gold); margin-right: 6px; vertical-align: middle; }
 .side h2 { margin-bottom: 4px; }
 .side .facts { color: var(--muted); font-size: 16px; margin: 0 0 12px; }
+.side .lawline { color: var(--ink); }
 .side .watchrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 0; }
 .sq { display: inline-block; width: 11px; height: 11px; flex: none; }
 

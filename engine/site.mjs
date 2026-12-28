@@ -14,6 +14,7 @@ import { SITE, WORKER, REPO } from './config.mjs';
 import { todayUTC, writeJson, daysBetween, addDays, day, sha } from './util.mjs';
 import { load } from './merge.mjs';
 import { TOPICS } from './rules.mjs';
+import { LAW, LAW_SOURCE } from './law.mjs';
 
 const LABEL = { prefiled: 'Prefiled', introduced: 'Introduced', passed_one: 'Passed one chamber', passed_both: 'Passed both chambers', enacted: 'Enacted', vetoed: 'Vetoed', failed: 'Failed', died: 'Died at adjournment' };
 export const stageLabel = b => (b.stage === 'enacted' && b.res ? 'Adopted' : LABEL[b.stage] || b.stage);
@@ -96,7 +97,7 @@ export function build({ out = '_site', data = load(), today = todayUTC(), now = 
   const changes = data.changes.filter(e => e.on >= addDays(today, -45));
   const newest = CODES.map(c => data.status[c]?.tried || '').sort().pop() || new Date(now).toISOString();
   const read = Object.values(data.readings).filter(r => r.by !== 'triage').length;
-  writeJson(path.join(out, 'data/bills.json'), { date: today, checked: newest, topics: TOPICS.map(({ id, label }) => ({ id, label })), states: coverage(data.status, bills, today), read, screened: Object.keys(data.readings).length, bills: bills.map(slim) });
+  writeJson(path.join(out, 'data/bills.json'), { date: today, checked: newest, topics: TOPICS.map(({ id, label }) => ({ id, label })), states: coverage(data.status, bills, today), law: LAW, lawSource: LAW_SOURCE, read, screened: Object.keys(data.readings).length, bills: bills.map(slim) });
   writeJson(path.join(out, 'data/changes.json'), changes);
   fs.writeFileSync(path.join(out, 'nuclear-bills.csv'), csv(bills));
   const about = 'New state bills on nuclear power, and what happens to them. Checked every night.';

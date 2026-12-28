@@ -33,6 +33,8 @@ Four legislatures give out their bills only with a key (New York, Indiana, DC, A
 
 Virginia and California don't allow their texts to be downloaded, so those bills are judged from the legislature's own summary.
 
+`engine/law.mjs` is the one thing typed in by hand: which states' laws restrict new reactors today. Change it when one is lifted or added.
+
 `AHEAD` in `engine/states.mjs` lists sessions that Open States hadn't added yet in December 2026. If a new special session or legislature is missing, add it there.
 
 ## Running it

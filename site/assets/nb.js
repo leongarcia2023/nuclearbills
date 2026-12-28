@@ -211,9 +211,10 @@
       const n = count[code] || 0, s = (DATA.states || {})[code] || {};
       const missing = s.is === 'off' && !n;
       if (missing) off.push(code);
-      const say = missing ? 'not checked yet' : n ? plural(n, 'bill') : s.is === 'soon' ? 'nothing filed yet' : 'no nuclear bills yet';
+      const law = (DATA.law || {})[code];
+      const say = (missing ? 'not checked yet' : n ? plural(n, 'bill') : s.is === 'soon' ? 'nothing filed yet' : 'no nuclear bills yet') + (law ? '. State law restricts new reactors' : '');
       return h('button', {
-        type: 'button', class: `tile l${LEVELS.filter(t => n >= t).length}${missing ? ' off' : ''}`, style: `grid-column:${col + 1};grid-row:${row + 1}`,
+        type: 'button', class: `tile l${LEVELS.filter(t => n >= t).length}${missing ? ' off' : ''}${law ? ' law' : ''}`, style: `grid-column:${col + 1};grid-row:${row + 1}`,
         'aria-pressed': F.states.has(code) ? 'true' : 'false', 'aria-label': `${name}, ${say}`, title: `${name}: ${say}`,
         onclick: () => { F.states.has(code) ? F.states.delete(code) : F.states.add(code); P.all = false; writeHash(); refilter(); },
       }, h('span', { text: code }), h('span', { class: 'n', text: n || '' }), fresh[code] ? h('span', { class: 'fresh' }) : null);
@@ -221,6 +222,7 @@
     $('#key').replaceChildren(...[
       h('span', null, 'Bills', h('span', { class: 'ramp' }, ...[0, 1, 2, 3, 4, 5].map(l => h('span', { style: `background:var(--t${l})` }))), `0 to ${LEVELS[4]}+`),
       h('span', null, h('span', { class: 'gold' }), 'A bill filed this week'),
+      h('span', null, h('span', { class: 'bans' }), 'State law restricts new reactors'),
       off.length ? h('span', null, h('span', { class: 'tile off', style: 'display:inline-block;width:14px;height:14px;aspect-ratio:auto;padding:0;margin-right:6px;vertical-align:middle' }), 'Not checked yet') : null,
     ].filter(Boolean));
   }
@@ -244,6 +246,8 @@
     const inPick = x => !pick.length || F.states.has(x.st);
     const out = [h('h2', { text: one ? NAME[one] : pick.length ? listOf(pick.map(s => NAME[s]), 3) : 'All states' })];
     if (one) out.push(h('p', { class: 'facts', text: facts(one) }));
+    const law = one && (DATA.law || {})[one];
+    if (law) out.push(h('p', { class: 'facts lawline' }, h('span', { class: 'bans' }), `State law today: ${law} `, h('a', { href: DATA.lawSource.url, rel: 'noopener', text: DATA.lawSource.name })));
     const changes = CHANGES.filter(e => inPick(e) && DATA.byId.has(e.id));
     const hearings = DATA.bills.filter(b => b.hear && inPick(b)).sort((a, b) => (a.hear.at < b.hear.at ? -1 : 1));
     const tabs = [['changes', 'What changed'], ['hearings', `Hearings ahead${hearings.length ? ` (${hearings.length})` : ''}`]];
