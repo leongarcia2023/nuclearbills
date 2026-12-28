@@ -154,6 +154,8 @@ const NAMED = /\b(nuclear|reactors?|uranium|fission\w*|fusion (energy|power|mach
 const MARKET = /\b(integrated resource plan\w*|(clean|carbon[- ]free|zero[- ]carbon|zero[- ]emissions?) (energy|electricity|resources?|generation|power|facilit\w+|credits?)|portfolio standard|baseload|dispatchable|firm (power|capacity|resources?)|resource adequacy|large (electric )?loads?|data cent(er|re)s?|cost recovery|construction work in progress|certificate of (public )?(convenience|need)|new generation)\b/gi;
 // What a law does about nuclear, against what it only mentions.
 const ACTION = /\b(advanced (?:nuclear|reactors?)|new nuclear|small modular|micro-?reactors?|site readiness|construct\w*|pilot|programs?|grants?|loans?|fund(?:ing|ed)?|study|task force|working group|council|tax credits?|exempt\w*|incentives?|procure\w*|solicitations?|authority|establish\w*|creat(?:e|es|ed)|long-term (?:contract|pricing)|early site permit|licens\w+)\b/gi;
+// How a plant's cost is paid before it runs. No other clause of a power bill matters as much to a reactor.
+const PAYS = /\b(construction work in progress|CWIP|early site permit|abandon\w* (?:plant|costs?)|(?:cost|price) overruns?)\b/i;
 // Maryland and Colorado print what they add in capitals.
 const changes = p => [...p.matchAll(/\{\+([\s\S]*?)(?:\+\}|$)|\{-([\s\S]*?)(?:-\}|$)|(\b[A-Z][A-Z0-9 ,;:.()'"\u2018-\u201d\u00a7/-]{40,})/g)].map(m => ({ add: m[2] == null, s: (m[1] ?? m[2] ?? m[3] ?? '').trim() })).filter((c, i, all) => all.findIndex(x => x.s === c.s) === i);
 function scoreLong(text) {
@@ -161,7 +163,7 @@ function scoreLong(text) {
   const n = (p.match(NAMED) || []).length, market = new Set((p.match(MARKET) || []).map(w => w.toLowerCase())).size;
   const by = changes(p).filter(c => (n ? c.s.match(NAMED) || /megawatt/i.test(c.s) : c.add && c.s.match(MARKET))), weight = by.reduce((t, c) => t + Math.min(30, 8 + c.s.length / 8) * (c.add ? 1 : 0.4), 0);
   const power = Math.min((p.match(ENERGY) || []).length, 6);
-  if (!n) return power * 2 + Math.min(market, 3) * 8 + Math.min(20, weight);
+  if (!n) return power * 2 + Math.min(market, 3) * 8 + Math.min(20, weight) + (PAYS.test(p) ? 20 : 0);
   const does = new Set((p.match(ACTION) || []).map(w => w.toLowerCase())).size, gone = by.reduce((t, c) => t + (c.add ? 0 : c.s.length), 0) > p.length * 0.75 && !LIMIT.test(p);
   const base = Math.min(n, 4) * 5 + Math.min(does, 5) * 6 + power + Math.min(market, 3) * 4 + Math.min(80, weight) + (BAN.test(p) ? 30 : 0) + (LIMIT.test(p) ? 40 : 0) + (by.some(c => BAN.test(c.s)) ? 80 : 0) - (DEFINITION.test(p) ? 15 : 0);
   return gone ? base / 2 : base;      // old law on its way out says less than what replaces it
