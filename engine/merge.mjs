@@ -96,7 +96,7 @@ export function merge({ states, prev, today }) {
       if ((r.bills || []).some(x => x.drafts?.includes(b.id))) continue;                       // a draft, now filed as a bill
       const reading = readings[b.id];
       if (reading && tierOf({ p: 1 }, reading) === null) continue;                          // read since, and ruled out
-      if (r.ok && current.has(b.ses) && !(r.bills || []).some(x => x.id === b.id) && r.total > 0) {   // withdrawn, or renumbered
+      if (r.ok && !r.standIn && current.has(b.ses) && !(r.bills || []).some(x => x.id === b.id) && r.total > 0) {   // withdrawn, or renumbered
         if (daysBetween(b.gone || today, today) > 10) continue;
         next.set(b.id, { ...b, gone: b.gone || today }); continue;
       }

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { viaLegiscan, borrowTexts, LEGISCAN, LENDS } from '../engine/legiscan.mjs';
+import { merge } from '../engine/merge.mjs';
+import { viaLegiscan, borrowTexts, LEGISCAN, LENDS, SPARE } from '../engine/legiscan.mjs';
 
 const TEXT = `<html><body><p>AN ACT to amend the public authorities law, in relation to advanced nuclear reactors.</p><p>The power authority may own and operate a nuclear reactor of up to 1,000 megawatts and may contract for nuclear fuel.</p>${'<p>The authority shall report each year to the governor on its progress.</p>'.repeat(5)}</body></html>`;
 
@@ -51,7 +52,7 @@ test('a state by way of LegiScan, and the second night costs almost nothing', as
 
 test('the monthly allowance holds', () => {
   const night = Object.values(LEGISCAN).reduce((t, s) => t + s.nightly, 0) + Object.values(LENDS).reduce((t, n) => t + n, 0);
-  assert.ok(night * 31 < 10000, String(night * 31));
+  assert.ok(night * 31 + 3 * SPARE * 31 < 10000, `${night} a night, and room for three states whose sites are down`);
 });
 
 test('a session that adjourned months ago is left out, and the next one is announced', async () => {
@@ -88,4 +89,32 @@ test('texts are borrowed for the bills that matter, once', async () => {
   assert.equal(second.ops.filter(o => /getBill/.test(o)).length, 0, 'nothing changed, nothing fetched');
   const third = make('a2'); await go(third);
   assert.deepEqual([third.ops.filter(o => /getBill /.test(o)).length, got.length], [1, 3], 'it moved, but the text is the same document');
+});
+
+test('a state whose site is down for the night, with Florida\'s numbers and the text it already has', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nbl-'));
+  fs.writeFileSync(path.join(dir, 'FL.json'), JSON.stringify({ hits: { 'fl-2027-hb11': { nuc: 4, snips: ['nuclear plant'], ex: 'the text from last night', th: 't1', sig: '', len: 900, from: 'text', v: 'Filed' } } }));
+  const get = async url => {
+    const q = Object.fromEntries(new URL(url).searchParams), ok = o => ({ status: 200, json: async () => ({ status: 'OK', ...o }) });
+    if (q.op === 'getSessionList') return ok({ sessions: [{ session_id: 5, year_start: 2027, year_end: 2027, sine_die: 0, prior: 0, special: 0, session_title: '2027 Regular Session' }] });
+    if (q.op === 'getMasterList') return ok({ masterlist: { session: {}, 0: { bill_id: 1, number: 'H0011', change_hash: 'x', title: 'Public Service Commission', status: 1, last_action: 'Filed', last_action_date: '2026-12-04' } } });
+    if (q.op === 'getSearchRaw') return ok({ searchresult: { results: [{ bill_id: 1 }] } });
+    return { status: 200, json: async () => ({ status: 'ERROR', alert: { message: 'busy' } }) };
+  };
+  try {
+    const r = await viaLegiscan('FL', { key: 'k', own: { nightly: SPARE, start: '2027-03-02', end: '2027-04-30' }, today: '2026-12-28', get, gapMs: 0, cacheDir: dir, readings: {}, log() {} });
+    assert.deepEqual(r.bills.map(b => [b.id, b.num, b.stage]), [['fl-2027-hb11', 'HB 11', 'prefiled']]);
+    assert.deepEqual([r.queue[0].from, r.queue[0].ex], ['text', 'the text from last night']);
+    const got = [];
+    await borrowTexts('FL', [{ id: 'fl-2027-hjr11', ses: '2027', num: 'HJR 11' }], { key: 'k', cache: {}, today: '2026-12-28', gapMs: 0, log() {}, wanted: () => true, take: b => got.push(b.num), get: async url => (/op=getBill&/.test(url) ? { status: 200, json: async () => ({ status: 'OK', bill: { texts: [{ doc_id: 3, date: '', type: 'Filed' }] } }) } : /op=getBillText/.test(url) ? { status: 200, json: async () => ({ status: 'OK', text: { mime: 'text/html', doc: Buffer.from('<p>' + 'A nuclear plant. '.repeat(30) + '</p>').toString('base64') } }) } : get(url)) });
+    assert.deepEqual(got, ['HJR 11']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a night LegiScan stood in doesn\'t make other bills look withdrawn', () => {
+  const old = { id: 'mt-2027-lc8', st: 'MT', ses: '2027', num: 'LC 8', title: 'Nuclear', stage: 'prefiled', tier: 'core', last: { d: '2026-12-20', a: 'Drafted' }, topics: [], links: {} };
+  const r = { st: 'MT', at: '2026-12-29T08:00:00Z', ok: true, total: 360, texts: {}, sessions: [{ key: '2027', name: '2027', start: '2027-01-04', end: '2027-05-01', bills: 360 }], bills: [], queue: [] };
+  const go = x => merge({ states: { MT: x }, prev: { bills: [old], changes: [], status: {}, readings: {} }, today: '2026-12-29' }).bills.find(b => b.id === old.id);
+  assert.equal(go({ ...r, standIn: true }).gone, undefined);
+  assert.equal(go(r).gone, '2026-12-29');
 });

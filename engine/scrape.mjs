@@ -16,7 +16,7 @@ import { addDays, sha, sleep, todayUTC, readJson, writeJson, normNumber, daysBet
 import { currentSessions, fromScrape, settleDrafts, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
 import { excerpt, fetchText, signature, unmark, TEXT_V } from './texts.mjs';
-import { LEGISCAN, LENDS, borrowTexts, viaLegiscan } from './legiscan.mjs';
+import { LEGISCAN, SPARE, borrowTexts, viaLegiscan } from './legiscan.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // California's image carries a database, because the legislature publishes its whole one every night.
@@ -187,10 +187,12 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     if (go.text) scanned(r, go.text); else failed(r, go.err);
   }
   result.texts.left = todo.length - done;
-  if (NO_TEXT.has(ST) && LENDS[ST] && borrow) {
-    const lent = await borrowTexts(ST, records, { ...borrow, cache, today, log, take: (r, text, note) => { r._v = { ...(r._v || {}), note }; scanned(r, text); }, wanted: r => route({ title: r.title, desc: r.desc, scan: scanText(`${r.title}. ${r._abs || ''}`), brief: true }) });
-    result.texts = { ...result.texts, ...lent, read: result.texts.read };
-    result.lent = lent.read > 0 || Object.values(cache.hits).some(h => h.from === 'text');
+  // Texts the site won't give (Virginia, California) or mostly fails to (Florida) are borrowed, for the bills that matter.
+  const lacking = borrow && records.length ? records.filter(r => NO_TEXT.has(ST) || (r._v && cache.seen[r.id] !== r._h)) : [];
+  if (NO_TEXT.has(ST) ? lacking.length : result.texts.failed >= 3 && lacking.length) {
+    const lent = await borrowTexts(ST, lacking, { ...borrow, cache, today, log, take: (r, text, note) => { r._v = { ...(r._v || {}), note }; scanned(r, text); }, wanted: r => route({ title: r.title, desc: r.desc, scan: scanText(`${r.title}. ${r._abs || ''}`), brief: true }) });
+    if (NO_TEXT.has(ST)) result.texts = { ...result.texts, ...lent, read: result.texts.read };
+    result.lent = lent.read > 0 || Object.keys(cache.lent || {}).length > 0;
   }
   if (blocked) result.texts.note = 'the site refused the downloads';
 
@@ -248,7 +250,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const nobody = (NEEDS[ST] || []).some(k => !process.env[k]) || REFUSES.includes(ST);      // no way in but LegiScan
   try {
     r = nobody && key && LEGISCAN[ST] ? null : await pass(ST);
-    if (key && LEGISCAN[ST] && !(r?.ok || r?.total)) r = await viaLegiscan(ST, { key });      // the site can't be reached tonight
+    if (key && !(r?.ok || r?.total)) {      // the site can't be reached tonight, so LegiScan stands in
+      const known = (readJson('data/status.json', {})[ST]?.sessions || []).filter(s => !s.special && s.end >= todayUTC()).sort((a, b) => (a.start < b.start ? 1 : -1))[0];
+      const why = r?.note, year = todayUTC().slice(0, 4);
+      try {
+        r = await viaLegiscan(ST, { key, own: LEGISCAN[ST] || { nightly: SPARE, start: known?.start || `${year}-01-01`, end: known?.end || `${year}-12-31` } });
+        if (!LEGISCAN[ST]) Object.assign(r, { standIn: true, note: `LegiScan stood in: ${why}`.slice(0, 300) });
+      } catch (e) { if (!r) throw e; console.log(`${ST}: LegiScan couldn't stand in: ${tidy(e.message).slice(0, 160)}`); }
+    }
   } catch (e) { console.error(e); r = { st: ST, at: new Date().toISOString(), ok: false, note: `crashed: ${tidy(e.message).slice(0, 200)}`, sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } }; }
   writeJson(path.join('out', `${ST}.json`), r);
   console.log(`${ST}: ${r.ok ? 'ok' : 'NOT OK'} ${r.note || ''}`);
