@@ -1,0 +1,168 @@
+// A whole night on five invented Texas bills: scrape results in, texts scanned, merged, queued, read, published.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pass } from '../engine/scrape.mjs';
+import { merge, addChanges, needsReading, linkTwins } from '../engine/merge.mjs';
+import { writeQueue } from '../engine/queue.mjs';
+import { take, accept, retell } from '../engine/readings.mjs';
+import { next } from '../reader/reader.mjs';
+import { build, ics, csv, coverage } from '../engine/site.mjs';
+import { tell } from '../engine/alerts.mjs';
+import { scraped } from './helpers.mjs';
+
+const REACTORS = 'AN ACT relating to advanced nuclear reactors. The Texas Advanced Nuclear Energy Office is created. The office shall award grants of not more than $80 million for construction of a nuclear reactor in this state. '.repeat(5);
+const CAPACITY = 'AN ACT relating to electric capacity. The commission shall adopt a methodology that accredits each generator according to its contribution during the highest-risk hours. Generators capable of sustained output receive capacity payments. '.repeat(4);
+const TEXT = { HB14: REACTORS, SB7: CAPACITY, SB8: 'AN ACT relating to tuition. The board shall set tuition and fees at each institution each year. '.repeat(9), HCR3: 'Resolved, that the Legislature supports nuclear energy. '.repeat(9) };
+
+function setUp() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-'));
+  const w = (f, o) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), JSON.stringify(o)); };
+  w('scr/sessions.json', { sessions: [{ identifier: '90R', name: '90th Legislature (2027)', start_date: '2027-01-12', end_date: '2027-05-31', classification: 'primary' }] });
+  const bill = (identifier, title, o = {}) => w(`scr/2027/bill_${identifier.replace(' ', '')}.json`, scraped({ identifier, title, versions: [{ note: 'Introduced', date: '', links: [{ url: `https://leg.example/${identifier.replace(' ', '')}.html`, media_type: 'text/html' }] }], ...o }));
+  bill('HB 14', 'Relating to advanced nuclear reactors.'); bill('SB 7', 'Relating to electric capacity.'); bill('SB 8', 'Relating to tuition.');
+  bill('HB 20', 'Relating to fees.', { versions: [] }); bill('HCR 3', 'Urging Congress to support nuclear energy.', { classification: ['concurrent resolution'] });
+  w('scr/events/event_1.json', { name: 'House State Affairs', start_date: '2027-01-20T10:00:00-06:00', location: { name: 'Room 140' }, status: 'confirmed', sources: [{ url: 'https://leg.example/hearing/1' }], agenda: [{ related_entities: [{ entity_type: 'bill', name: 'HB14' }] }] });
+  return dir;
+}
+
+test('a night, from the scrape to the morning email', async () => {
+  const dir = setUp(), was = process.cwd();
+  process.chdir(dir);
+  try {
+    const today = '2027-01-15';
+    const fetched = [];
+    const fetcher = async u => { fetched.push(u); return TEXT[u.split('/').pop().replace('.html', '')]; };
+    const go = async day => ({ ...(await pass('TX', { today: day, scraped: path.join(dir, 'scr'), fetcher, log() {} })), at: `${day}T08:00:00Z` });
+    const r = await go(today);
+    assert.equal(r.ok, true); assert.equal(r.total, 5); assert.equal(r.texts.read, 4);
+    assert.deepEqual(r.bills.map(b => b.id).sort(), ['tx-2027-hb14', 'tx-2027-hcr3', 'tx-2027-sb7']);
+    assert.deepEqual(r.bills.find(b => b.num === 'HB 14').hear, { at: '2027-01-20T10:00:00', what: 'House State Affairs', where: 'Room 140', url: 'https://leg.example/hearing/1' });
+    const n = fetched.length;
+    await go(today);
+    assert.equal(fetched.length, n, 'a text is only downloaded once');
+
+    // merged: the ones that name nuclear are on the page at once, the capacity bill waits for a reading
+    const data = { bills: [], changes: [], status: {}, readings: {} };
+    const m = merge({ states: { TX: r }, prev: data, today });
+    assert.deepEqual(m.bills.map(b => b.id).sort(), ['tx-2027-hb14', 'tx-2027-hcr3']);
+    assert.deepEqual(writeQueue(m.queue, Object.fromEntries(r.bills.map(b => [b.id, b])), today), { read: 2, triage: 1, waiting: 3 });
+
+    // the reading session: screens one, reads three, and one answer comes back with a made-up quote
+    let step = next('queue');
+    assert.deepEqual(step.open.map(o => o.kind), ['triage']);
+    assert.match(fs.readFileSync(step.open[0].batch, 'utf8'), /tx-2027-sb7/);
+    fs.writeFileSync(step.open[0].answer, '```json\n{"tx-2027-sb7": 1}\n```');
+    step = next('queue');
+    assert.deepEqual(step.open.map(o => [o.kind, o.bills]), [['read', 3]]);
+    const good = {
+      'tx-2027-hb14': { id: 'tx-2027-hb14', v: 'nuclear', h: 'Creates a state office with grants for new reactors', s: 'Creates the Texas Advanced Nuclear Energy Office \u2014 it can award up to $80 million a project.', w: 'A developer could cover part of early construction cost.', e: 'helps', i: 3, t: ['funding', 'advanced'], q: 'The office shall award grants of not more than $80 million', c: 'high' },
+      'tx-2027-hcr3': { id: 'tx-2027-hcr3', v: 'nuclear', h: 'Asks Congress to support nuclear energy', s: 'A resolution with no force of law that supports nuclear energy.', w: 'Symbolic.', e: 'helps', i: 1, t: ['general'], q: 'something it does not say at all', c: 'high' },
+      'tx-2027-sb7': { id: 'tx-2027-sb7', v: 'affects', h: 'Pays plants for power at the riskiest hours', s: 'The commission would credit each generator for output in the highest-risk hours and pay for it.', w: 'A reactor runs through those hours, so it would be paid for capacity.', e: 'helps', i: 2, t: ['utilities'], q: 'Generators capable of sustained output receive capacity payments.', c: 'medium' },
+    };
+    fs.writeFileSync(step.open[0].answer, JSON.stringify(Object.values(good)));
+    step = next('queue');
+    assert.deepEqual(step.open.map(o => o.bills), [1], 'only the bad quote goes round again');
+    assert.match(fs.readFileSync(step.open[0].batch, 'utf8'), /sent back: the quote is not in the text/);
+    fs.writeFileSync(step.open[0].answer, JSON.stringify([{ ...good['tx-2027-hcr3'], q: 'Resolved, that the Legislature supports nuclear energy.' }]));
+    step = next('queue');
+    assert.equal(step.done, true);
+    const answers = JSON.parse(fs.readFileSync('queue/readings.json', 'utf8')).readings;
+
+    // taken in
+    const queue = JSON.parse(fs.readFileSync('queue/queue.json', 'utf8')), records = JSON.parse(fs.readFileSync('queue/records.json', 'utf8'));
+    const prev = { bills: m.bills, changes: [], status: m.status, readings: {} };
+    const t = take(prev, answers, queue, records, today);
+    assert.deepEqual([t.ok, t.bad], [3, 0]);
+    const hb = t.bills.find(b => b.num === 'HB 14');
+    assert.equal(hb.read.h, 'Creates a state office with grants for new reactors');
+    assert.doesNotMatch(hb.read.s, /\u2014/);
+    assert.equal(t.bills.find(b => b.num === 'SB 7').tier, 'indirect');
+    assert.deepEqual(hb.topics, ['funding', 'advanced']);
+
+    // the next night: nothing changed, so nothing is read again. Then the capacity bill moves and is ruled out.
+    const again = await go('2027-01-16');
+    const m2 = merge({ states: { TX: again }, prev: { bills: t.bills, changes: t.changes, status: m.status, readings: prev.readings }, today: '2027-01-16' });
+    assert.equal(m2.queue.length, 0); assert.equal(m2.events.length, 0); assert.equal(m2.bills.length, 3);
+    assert.equal(m2.bills.find(b => b.num === 'HB 14').read.i, 3);
+
+    // the site
+    const src = path.join(was, 'site');
+    build({ out: '_site', data: { bills: m2.bills, changes: t.changes, status: m2.status, readings: prev.readings }, today: '2027-01-16', now: Date.parse('2027-01-16T12:00:00Z'), src });
+    const pub = JSON.parse(fs.readFileSync('_site/data/bills.json', 'utf8'));
+    assert.equal(pub.bills.length, 3);
+    assert.equal(pub.bills.some(b => b.sig || b.src), false);
+    assert.equal(pub.states.TX.is, 'on'); assert.equal(pub.states.NY.is, 'off');
+    const html = fs.readFileSync('_site/index.html', 'utf8');
+    assert.doesNotMatch(html, /%[A-Z]+%|<!--/); assert.match(html, /assets\/nb\.js\?v=[0-9a-f]{8}"/);
+    assert.match(fs.readFileSync('_site/hearings.ics', 'utf8'), /DTSTART:20270120T100000\r\nDTEND:20270120T110000\r\nSUMMARY:TX HB 14 hearing/);
+    assert.match(fs.readFileSync('_site/nuclear-bills.csv', 'utf8'), /Texas,HB 14,2027,Nuclear,Creates a state office/);
+
+    // the alerts Worker hears about it
+    const calls = [];
+    const call = async (url, o) => { calls.push([url, JSON.parse(o.body)]); return { ok: true, text: async () => JSON.stringify(url.endsWith('publish') ? { ok: true, saved: 1, subscribers: 2 } : calls.length < 3 ? { next: 9, sent: 1 } : { next: null, sent: 1 }) }; };
+    const sent = await tell({ worker: 'https://w.example', token: async () => 't', data: { bills: m2.bills, changes: [{ on: '2027-01-16', id: 'tx-2027-hb14' }, { on: '2027-01-02', id: 'tx-2027-hb14' }] }, today: '2027-01-16', mail: true, call });
+    assert.equal(sent.sent, 2);
+    assert.equal(calls[0][1].events.length, 1);
+    assert.equal(calls[0][1].index['tx-2027-hb14'], 'TX HB 14');
+    assert.equal(calls[2][1].cursor, 9);
+  } finally { process.chdir(was); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('when a bill is read again', () => {
+  const text = { th: 'a', from: 'text', nuc: 3, p: 2 };
+  assert.equal(needsReading(text, '', null), true);
+  assert.equal(needsReading(text, '', { th: 'a', from: 'text', nuc: 3 }), false);
+  assert.equal(needsReading({ ...text, th: 'b' }, '', { th: 'a', from: 'text', nuc: 3 }), true);
+  assert.equal(needsReading(text, '', { th: 'z', from: 'summary', v: 'nuclear' }), true, 'the text has arrived');
+  assert.equal(needsReading({ ...text, from: 'summary' }, '', { th: 'z', from: 'text', v: 'nuclear' }), false, 'a summary never replaces a text');
+});
+
+test('answers that should not get in', () => {
+  const ok = { v: 'nuclear', c: 'high', th: 'a', from: 'text', h: 'Lifts the ban on new reactors', s: 'Repeals the state law that bars new reactors.', e: 'helps', i: 3, t: ['moratorium'], q: 'The ban is repealed' };
+  const item = { th: 'a', from: 'text', ex: 'Section 1. The ban is repealed. Section 2.' };
+  assert.equal(accept('tx-2027-hb1', ok, item).q, 'The ban is repealed');
+  assert.equal(accept('tx-2027-hb1', { ...ok, q: 'Not in there anywhere at all' }, item).q, undefined, 'a quote nobody can find is dropped');
+  assert.equal(accept('../../etc', ok, item), null);
+  assert.equal(accept('zz-2027-hb1', ok, item), null);
+  assert.equal(accept('tx-2027-hb1', { ...ok, v: 'great' }, item), null);
+  assert.equal(accept('tx-2027-hb1', { ...ok, failed: true }, item), null);
+  assert.doesNotMatch(accept('tx-2027-hb1', { ...ok, s: 'Repeals it <script>alert(1)</script> now, see https://evil.example/x' }, item).s, /<|https?:/);
+});
+
+test('a state that fails keeps its bills, and one that shrinks is not trusted blindly', () => {
+  const b = { id: 'ut-2027-hb1', st: 'UT', ses: '2027', num: 'HB 1', title: 'Nuclear', stage: 'introduced', tier: 'core', last: { d: '2027-01-20', a: 'x' }, acts: [], links: {} };
+  const failed = { st: 'UT', at: '2027-01-25T06:00:00Z', ok: false, note: 'HTTP 500', sessions: [{ key: '2027', bills: 0 }], bills: [], queue: [], total: 0 };
+  const m = merge({ states: { UT: failed }, prev: { bills: [b], changes: [], status: { UT: { last: '2027-01-24T06:00:00Z', bills: 200 } }, readings: {} }, today: '2027-01-25' });
+  assert.equal(m.bills.length, 1); assert.equal(m.bills[0].gone, undefined);
+  assert.equal(m.status.UT.last, '2027-01-24T06:00:00Z');
+  const c = coverage(m.status, m.bills, '2027-01-29');
+  assert.equal(c.UT.is, 'late');
+});
+
+test('companion bills and copies in other states find each other', () => {
+  const text = i => `${'The commission shall approve the construction of an advanced nuclear reactor upon a finding of public convenience and necessity and shall allow recovery of prudently incurred costs during construction '.repeat(3)} section ${i}`;
+  return import('../engine/texts.mjs').then(({ signature }) => {
+    const mk = (id, st, t) => ({ id, st, ses: '2027', sig: signature(t) });
+    const bills = [mk('tx-2027-hb1', 'TX', text(1)), mk('tx-2027-sb1', 'TX', text(1)), mk('ut-2027-hb5', 'UT', text(2)), mk('va-2027-sb9', 'VA', 'Barbers shall be licensed by the board and shall pay an annual fee set by rule after a hearing. '.repeat(6))];
+    linkTwins(bills);
+    assert.deepEqual(bills[0].twins, ['tx-2027-sb1']);
+    assert.ok(bills[0].like.includes('ut-2027-hb5'));
+    assert.equal(bills[3].twins || bills[3].like, undefined);
+  });
+});
+
+test('changes from two passes on one day become one, and take on the headline Claude wrote', () => {
+  const a = [{ on: '2027-02-01', id: 'x', kind: 'new', acts: [{ d: '2027-02-01', a: 'Filed' }], stage: 'introduced' }];
+  const both = addChanges(a, [{ on: '2027-02-01', id: 'x', kind: 'update', acts: [{ d: '2027-02-01', a: 'Referred' }], stage: 'introduced' }], '2027-02-01');
+  assert.equal(both.length, 1); assert.equal(both[0].kind, 'new'); assert.equal(both[0].acts.length, 2);
+  assert.equal(retell(both, [{ id: 'x', tier: 'core', read: { h: 'Lifts the ban', e: 'helps', i: 3 } }], '2027-02-02')[0].h, 'Lifts the ban');
+});
+
+test('spreadsheet cells cannot run as formulas', () => {
+  const row = csv([{ id: 'tx-2027-hb1', st: 'TX', ses: '2027', num: 'HB 1', tier: 'core', title: '=HYPERLINK("x")', stage: 'introduced', topics: [], links: {} }]);
+  assert.match(row, /'=HYPERLINK/);
+  assert.match(ics([], 0), /^BEGIN:VCALENDAR\r\n/);
+});

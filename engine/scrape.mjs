@@ -192,7 +192,7 @@ export function hearingsOf(events, today) {
         if (rel.entity_type !== 'bill' || !rel.name) continue;
         const k = normNumber(rel.name);
         const cur = out.get(k);
-        if (!cur || at < cur.at) out.set(k, { at: at.slice(0, 19), day: e.all_day || !/T/.test(at) || undefined, what: tidy(e.name).slice(0, 140), ...(loc && !/^(unknown|tbd|see agenda)$/i.test(loc) ? { where: loc.slice(0, 140) } : {}), ...(url ? { url } : {}) });
+        if (!cur || at < cur.at) out.set(k, { at: at.slice(0, 19), ...(e.all_day || !/T/.test(at) ? { day: true } : {}), what: tidy(e.name).slice(0, 140), ...(loc && !/^(unknown|tbd|see agenda)$/i.test(loc) ? { where: loc.slice(0, 140) } : {}), ...(url ? { url } : {}) });
       }
     }
   }
