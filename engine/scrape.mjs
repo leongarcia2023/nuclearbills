@@ -15,7 +15,7 @@ import { SCRAPER, NEEDS, REFUSES, CODES, aheadSession } from './states.mjs';
 import { addDays, sha, sleep, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
 import { currentSessions, fromScrape, settleDrafts, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
-import { excerpt, fetchText, signature } from './texts.mjs';
+import { excerpt, fetchText, signature, unmark, TEXT_V } from './texts.mjs';
 import { LEGISCAN, viaLegiscan } from './legiscan.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -69,6 +69,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
   const st = ST.toLowerCase(), t0 = Date.now();
   fs.mkdirSync(work, { recursive: true }); fs.mkdirSync('cache', { recursive: true });
   const cache = { seen: {}, hits: {}, fail: {}, ...(readJson(path.join('cache', `${ST}.json`)) || {}) };
+  if (cache.v !== TEXT_V) Object.assign(cache, { v: TEXT_V, seen: {}, fail: {} });
   const result = { st: ST, at: new Date().toISOString(), ok: false, note: '', sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } };
 
   const missing = (NEEDS[ST] || []).filter(k => !process.env[k]);
@@ -159,9 +160,9 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     delete cache.fail[r.id];
     result.texts.read++;
     cache.seen[r.id] = r._h;
-    const scan = scanText(`${r.title}\n${text}`);
+    const plain = unmark(text), scan = scanText(`${r.title}\n${plain}`);
     const way = route({ title: r.title, desc: r.desc, scan });
-    if (way) cache.hits[r.id] = { h: r._h, ...way, nuc: scan.nuc, snips: scan.snips, ex: way.to === 'read' || scan.nuc || scan.gen ? excerpt(text) : excerpt(text, { maxChars: 5000 }), th: sha(text.replace(/\s+/g, ' ')), sig: signature(text), len: text.length, from: 'text', v: r._v.note };
+    if (way) cache.hits[r.id] = { h: r._h, ...way, nuc: scan.nuc, snips: scan.snips, ex: way.to === 'read' || scan.nuc || scan.gen ? excerpt(text) : excerpt(text, { maxChars: 5000 }), th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: r._v.note };
     else delete cache.hits[r.id];
   };
   const failed = (r, err) => {

@@ -88,7 +88,7 @@ export function fromScrape(b, { st, session, today }) {
     return m ? tidy(m[1]) : '';
   }).find(Boolean) || '';
   const sponsors = (b.sponsorships || []).slice().sort((x, y) => Number(Boolean(y.primary)) - Number(Boolean(x.primary))).map(s => jurisdictionless(s.name)).filter(Boolean);
-  const v = newestVersion(b);
+  const v = newestVersion(b, { htmlFirst: st === 'TX' });
   // Some legislatures list a new bill before they list anything happening to it. Its text still has a date.
   const written = (b.versions || []).map(x => day(x.date)).filter(d => d && d <= today).sort()[0] || '';
   const intro = actions[0]?.d || written;

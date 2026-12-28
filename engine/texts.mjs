@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { sleep } from './util.mjs';
 
+// Raise this when the way texts are read changes: every state then reads its bills again, once.
+export const TEXT_V = 2;
 const UA = 'Mozilla/5.0 (compatible; nuclearbills/2.0; +https://leonmgarcia.com/nuclearbills/)';
 const lastHit = new Map();
 
@@ -19,12 +21,15 @@ async function polite(url, gapMs) {
 }
 
 // The newest version of a bill, and the link to read it by.
+// PDFs before web pages, which often wrap the text in the site's own menus. Texas is the other way round: its web
+// version is the bare bill, and its PDFs stretch every line until the words come out in the wrong order.
 const RANK = t => (/pdf/i.test(t) ? 0 : /html/i.test(t) ? 1 : /xml/i.test(t) ? 3 : /word|officedocument|rtf/i.test(t) ? 4 : 2);
-export function newestVersion(bill) {
+export function newestVersion(bill, { htmlFirst = false } = {}) {
   const versions = (bill.versions || []).filter(v => (v.links || []).some(l => /^https?:\/\//.test(l.url || '')));
   if (!versions.length) return null;
   const best = versions.map((v, i) => ({ v, i })).sort((a, b) => String(a.v.date || '').localeCompare(String(b.v.date || '')) || a.i - b.i).pop().v;
-  const links = best.links.filter(l => /^https?:\/\//.test(l.url || '')).sort((a, b) => RANK(a.media_type || a.url) - RANK(b.media_type || b.url));
+  const rank = l => (htmlFirst && /html/i.test(l.media_type || l.url) ? -1 : RANK(l.media_type || l.url));
+  const links = best.links.filter(l => /^https?:\/\//.test(l.url || '')).sort((a, b) => rank(a) - rank(b));
   return { url: links[0].url, alt: links.slice(1).map(l => l.url), note: String(best.note || '').replace(/\s+/g, ' ').trim().slice(0, 80), date: String(best.date || '').slice(0, 10) };
 }
 
@@ -67,14 +72,18 @@ async function viaFile(buf, ext, fn) {
   fs.writeFileSync(file, buf);
   try { return await fn(file); } finally { fs.rmSync(file, { force: true }); }
 }
-const pdfToText = buf => viaFile(buf, 'pdf', f => run('pdftotext', ['-enc', 'UTF-8', '-nopgbrk', f, '-'], 'pdftotext'));
+const pdfToText = buf => viaFile(buf, 'pdf', f => run('pdftotext', ['-layout', '-enc', 'UTF-8', '-nopgbrk', f, '-'], 'pdftotext'));
 const docxToText = buf => viaFile(buf, 'docx', async f => htmlToText((await run('unzip', ['-p', f, 'word/document.xml'], 'unzip')).replace(/<\/w:p>/g, '\n').replace(/<w:(tab|br)[^>]*>/g, ' ').replace(/<w:t[^>]*>|<\/w:t>/g, '')));
 const rtfToText = t => t.replace(/\\par[d]?\b/g, '\n').replace(/\{\\\*[^{}]*\}/g, '').replace(/\\'([0-9a-f]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\[a-z]+-?\d* ?/gi, '').replace(/[{}]/g, '');
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', sect: '\u00a7', mdash: '\u2014', ndash: '\u2013', rsquo: '\u2019', lsquo: '\u2018', rdquo: '\u201d', ldquo: '\u201c' };
+// Where a web page marks what the bill adds to the law and what it strikes, the text keeps that: {+added+}, {-struck-}.
+export const unmark = t => String(t || '').replace(/\{[+-]|[+-]\}/g, '');
 export function htmlToText(html) {
   return cleanLines(html
     .replace(/<(script|style|head|noscript|nav|footer)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(u|ins)\b[^>]*>([\s\S]*?)<\/\1>/gi, (m, tag, x) => (/[A-Za-z0-9]/.test(x.replace(/<[^>]*>|&\w+;/g, '')) ? `{+${x}+}` : x))
+    .replace(/<(s|strike|del)\b[^>]*>([\s\S]*?)<\/\1>/gi, (m, tag, x) => (/[A-Za-z0-9]/.test(x.replace(/<[^>]*>|&\w+;/g, '')) ? `{-${x}-}` : x))
     .replace(/<(br|\/p|\/div|\/li|\/tr|\/h\d|\/section|\/blockquote)\b[^>]*>/gi, '\n')
     .replace(/<(p|div|li|tr|h\d|section)\b[^>]*>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
@@ -82,18 +91,47 @@ export function htmlToText(html) {
       if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? m;
       const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
       return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ' ';
-    }));
+    }))
+    .replace(/\+\}(\s*)\{\+/g, '$1').replace(/-\}(\s*)\{-/g, '$1')      // each printed line is marked on its own
+    .replace(/\{([+-])\s+/g, '{$1').replace(/\s+([+-])\}/g, '$1}')
+    .replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n');
 }
 
-// Legislative PDFs carry line numbers in the margin and page furniture. Drop them and rejoin the prose.
+// Legislative texts number their lines, on the left (most states) or the right (Ohio). Take the numbers off, but only
+// where they really count up line by line: a line may also begin with "30 days" or end with "2027".
+function unnumber(lines, re) {
+  const hits = [];
+  lines.forEach((l, i) => { const m = re.exec(l); if (m) hits.push([i, Number(m[1]), m.index + m[0].trimEnd().length]); });
+  // a margin number has its neighbor in the count close by: the next line's, or the fifth line's where only those are numbered
+  const chain = step => hits.filter(([, n], k) => [1, 2, 3].some(j => hits[k + j]?.[1] - n === step || n - hits[k - j]?.[1] === step));
+  const best = [1, 5].map(chain).sort((a, b) => b.length - a.length)[0];
+  if (best.length < 8 || best.length < hits.length * 0.5) return lines;
+  const column = best.map(h => h[2]).sort((a, b) => a - b)[Math.floor(best.length / 2)];
+  const out = lines.slice();
+  for (const [i, , at] of best) if (Math.abs(at - column) <= 3) out[i] = out[i].replace(re, '');
+  return out;
+}
+// Double-spaced bills come out with an empty line or two after every printed line. Those aren't paragraphs.
+function singleSpace(lines) {
+  const full = lines.map((l, i) => i).filter(i => lines[i].trim());
+  if (full.length < 12) return lines;
+  const middle = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  const gaps = full.slice(1).map((i, k) => i - full[k] - 1), usual = middle(gaps);
+  if (!usual || middle(full.map(i => lines[i].trim().length)) > 130) return lines;      // single-spaced, or a whole paragraph to a line
+  return full.flatMap((i, k) => (k && gaps[k - 1] > usual ? ['', lines[i]] : [lines[i]]));
+}
+// A word cut at the end of a line is joined up again. A compound that happens to break there keeps its hyphen.
+const COMPOUND = /^(zero|carbon|low|non|co|behind|the|clean|net|emissions?|micro|multi|self|long|short|high|large|small|state|rate|base|load|cost|risk|two|three|four|one|public|private|on|off|in|re|pre|post|anti|inter|intra|utility|grid|energy|power|fuel|first|third|full|half|well|year|day)$/i;
+
+// The plain text of a bill: numbers, page furniture and stray spacing gone, lines rejoined.
 export function cleanLines(t) {
-  return String(t)
-    .replace(/\r/g, '')
-    .split('\n')
-    .map(l => l.replace(/^\s*\d{1,3}(\s{1,}|$)/, '').replace(/[ \t\u00a0]+/g, ' ').trim())
-    .filter(l => !/^(page \d+( of \d+)?|\d+|-\s?\d+\s?-)$/i.test(l))
+  let lines = String(t).replace(/\r/g, '').replace(/\u00a0/g, ' ').split('\n');
+  lines = unnumber(unnumber(lines, /^\s*(\d{1,5})(?=\s|$)/), /\s{2,}(\d{1,5})\s*$/);
+  lines = lines.map(l => (/^\s*(page \d+( of \d+)?|\d+|-\s?\d+\s?-)\s*$/i.test(l) ? '' : l));
+  return singleSpace(lines)
+    .map(l => l.replace(/[ \t]+/g, ' ').trim())
     .join('\n')
-    .replace(/(\w)-\n(?=[a-z])/g, '$1')
+    .replace(/([A-Za-z]+)-\n(?=[a-z])/g, (m, w) => (COMPOUND.test(w) ? `${w}-` : w))
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -109,10 +147,11 @@ export function excerpt(text, { maxChars = 9000, head = 1100 } = {}) {
   const t = String(text || '').trim();
   if (t.length <= maxChars) return t;
   let paras = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
-  if (paras.length < 8 || paras.some(p => p.length > maxChars / 2)) {   // flowing text: cut into ~700-character chunks at sentence ends
+  const middle = paras.map(p => p.length).sort((a, b) => a - b)[Math.floor(paras.length / 2)];
+  if (paras.length < 8 || middle < 130 || paras.some(p => p.length > maxChars / 2)) {   // flowing text, or a line at a time: cut into ~700-character chunks at sentence ends
     paras = [];
     let cur = '';
-    for (const sentence of t.replace(/\n/g, ' ').split(/(?<=[.;:])\s+/)) {
+    for (const sentence of t.replace(/\s*\n\s*/g, ' ').split(/(?<=[.;:])\s+/)) {
       cur += (cur ? ' ' : '') + sentence;
       if (cur.length > 700) { paras.push(cur); cur = ''; }
     }

@@ -19,10 +19,16 @@ export function parse(text) {
 }
 
 const tidy = (s, max) => {
-  let t = String(s || '').replace(/\s+/g, ' ').replace(/<[^>]*>/g, '').replace(/\bhttps?:\/\/\S+/g, '').trim();
+  let t = String(s || '').replace(/\{[+-]|[+-]\}/g, '').replace(/\s+/g, ' ').replace(/<[^>]*>/g, '').replace(/\bhttps?:\/\/\S+/g, '').trim();
   t = t.replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/;\s+/g, '. ').replace(/\. ([a-z])/g, (m, c) => `. ${c.toUpperCase()}`);
   return t.length > max ? t.slice(0, max).replace(/\s+\S*$/, '') + '...' : t;
 };
+
+// The page's readers see the bill, not the passages the reader was given. A model that forgets says it less directly.
+const outward = s => s
+  .replace(/\b(although|though|but|and) the (?:passages?|excerpts?|summary|text)(?: shown| given| provided| here)? (?:do|does) not (?:clearly |fully )?(?:say|show|specify|state|make clear|clarify|indicate|define)(?: exactly| clearly| clear)?\b(?= (?:how|whether|if|what|which|who|when))/gi, '$1 it is unclear')
+  .replace(/\bthe (?:passages?|excerpts?|summary|text)(?: shown| given| provided| here)? (?:do|does) not (?:clearly |fully )?(?:say|show|specify|state|make clear|clarify|indicate)(?: exactly| clearly| clear)?\b(?= (?:how|whether|if|what|which|who|when))/gi, (m, at, all) => (at === 0 || /[.] $/.test(all.slice(0, at)) ? 'It is unclear' : 'it is unclear'))
+  .replace(/\bthe (?:passages?|excerpts?) (?:indicate|show|suggest|say)s?(?: that)? ([a-z])/gi, (m, c, at, all) => (at === 0 || /[.] $/.test(all.slice(0, at)) ? c.toUpperCase() : c));
 
 // One bill's answer, checked. Returns { ok, reading } or { error }.
 export function checkReading(o, item) {
@@ -32,13 +38,13 @@ export function checkReading(o, item) {
   const c = ['high', 'medium', 'low'].includes(o.c) ? o.c : 'medium';
   const base = { v, c, th: item.th, from: item.from, nuc: item.nuc || 0, ...(item.sig ? { sig: item.sig } : {}), ...(item.v ? { ver: item.v } : {}) };
   if (v === 'no' || (v === 'unsure' && !o.s)) return { reading: base };
-  const h = tidy(o.h, 110).replace(/\.$/, ''), s = tidy(o.s, 520), w = tidy(o.w, 320);
+  const h = tidy(o.h, 110).replace(/\.$/, ''), s = outward(tidy(o.s, 520)), w = outward(tidy(o.w, 320));
   if (h.length < 8 || s.length < 20) return { error: '"h" or "s" is missing' };
   if (!['helps', 'hurts', 'mixed', 'neutral'].includes(o.e)) return { error: `"e" is ${JSON.stringify(o.e)}` };
   const i = Number(o.i);
   if (![1, 2, 3].includes(i)) return { error: `"i" is ${JSON.stringify(o.i)}` };
   const t = [...new Set((Array.isArray(o.t) ? o.t : []).filter(x => TOPICS.has(x)))].slice(0, 4);
-  let q = String(o.q || '').replace(/\s+/g, ' ').trim().replace(/^["\u201c]|["\u201d]$/g, '');
+  let q = String(o.q || '').replace(/\{[+-]|[+-]\}/g, '').replace(/\s+/g, ' ').trim().replace(/^["\u201c]|["\u201d]$/g, '');
   let quoteError = '';
   if (q && item.from === 'text') {
     const hay = squash(item.ex), parts = q.split(/\s*(?:\[\.\.\.\]|\.\.\.|\u2026)\s*/).map(squash).filter(x => x.length > 8);

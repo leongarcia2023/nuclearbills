@@ -9,7 +9,7 @@
 import path from 'node:path';
 import { sha, tidy, day, sleep, todayUTC, readJson, writeJson, fmtNumber, billId, daysBetween } from './util.mjs';
 import { isNuclear, isResolution, route, scanText, topicsOf } from './rules.mjs';
-import { excerpt, signature, toText } from './texts.mjs';
+import { excerpt, signature, toText, unmark } from './texts.mjs';
 
 // Which states, how many queries each may spend a night (310 in all, 9,600 a month), and when their next session runs.
 export const LEGISCAN = {
@@ -131,8 +131,8 @@ export async function viaLegiscan(ST, { key, today = todayUTC(), log = console.l
           const t = (await L.call('getBillText', { id: got.doc.id })).text || {};
           const text = t.doc ? await toText(Buffer.from(t.doc, 'base64'), String(t.mime || '').toLowerCase()).catch(() => null) : null;
           if (text && text.length > 200) {
-            const scan = scanText(`${got.rec.title}\n${text}`);
-            next.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text), th: sha(text.replace(/\s+/g, ' ')), sig: signature(text), len: text.length, from: 'text', v: got.doc.note };
+            const plain = unmark(text), scan = scanText(`${got.rec.title}\n${plain}`);
+            next.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text), th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note };
             result.texts.read++;
           } else { result.texts.failed++; result.texts.error = `no text in LegiScan's copy of ${w.rec.num}`; next.doc = 0; }
         }
