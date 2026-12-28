@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCRAPER, NEEDS, REFUSES, CODES, aheadSession } from './states.mjs';
-import { sha, sleep, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
+import { addDays, sha, sleep, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
 import { currentSessions, fromScrape, settleDrafts, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
 import { excerpt, fetchText, signature } from './texts.mjs';
@@ -56,6 +56,12 @@ function docker(args, { minutes = 5, name, log }) {
   });
 }
 const lastLine = out => tidy(out.split('\n').filter(l => /error|exception|not found|refused|timed out|\bHTTP\b/i.test(l)).pop() || out.trim().split('\n').pop() || '').slice(0, 240);
+
+// Asked for a session it doesn't have yet, a legislature's site may answer with the last one's bills (Alaska's does).
+export function lastSessions(raw, s) {
+  const old = raw.filter(b => (b.actions || []).some(a => String(a.date).slice(0, 10) < addDays(s.start, -300)));
+  return old.length > raw.length / 4;
+}
 
 const readDir = (dir, prefix) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(f => f.startsWith(prefix) && f.endsWith('.json')).map(f => readJson(path.join(dir, f))).filter(Boolean);
 
@@ -103,7 +109,8 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
         await sleep(go * 2 * MIN);
       }
     }
-    const raw = readDir(dir, 'bill_');
+    let raw = readDir(dir, 'bill_');
+    if (s.ident === ahead?.identifier && lastSessions(raw, s)) raw = [];
     const early = s.start && daysBetween(s.start, today) <= 10;      // not begun, or in its first days
     const waiting = early && !raw.length && (r.code === 0 || NOT_OPEN.test(lastLine(r.out)) || (s.ident === ahead?.identifier && s.start > today));
     const over = !raw.length && s.end && s.end < today && NOT_OPEN.test(lastLine(r.out));      // ended, and its data is gone
@@ -216,7 +223,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let r;
   const key = process.env.LEGISCAN_API_KEY;
   const nobody = (NEEDS[ST] || []).some(k => !process.env[k]) || REFUSES.includes(ST);      // no way in but LegiScan
-  try { r = nobody && key && LEGISCAN[ST] ? await viaLegiscan(ST, { key }) : await pass(ST); } catch (e) { console.error(e); r = { st: ST, at: new Date().toISOString(), ok: false, note: `crashed: ${tidy(e.message).slice(0, 200)}`, sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } }; }
+  try {
+    r = nobody && key && LEGISCAN[ST] ? null : await pass(ST);
+    if (key && LEGISCAN[ST] && !(r?.ok || r?.total)) r = await viaLegiscan(ST, { key });      // the site can't be reached tonight
+  } catch (e) { console.error(e); r = { st: ST, at: new Date().toISOString(), ok: false, note: `crashed: ${tidy(e.message).slice(0, 200)}`, sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } }; }
   writeJson(path.join('out', `${ST}.json`), r);
   console.log(`${ST}: ${r.ok ? 'ok' : 'NOT OK'} ${r.note || ''}`);
 }

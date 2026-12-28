@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sessionKey, currentSessions, fromScrape, stageOf, diff, settleDrafts } from '../engine/bills.mjs';
 import { aheadSession, AHEAD, CODES } from '../engine/states.mjs';
+import { lastSessions } from '../engine/scrape.mjs';
 import { scraped, TX } from './helpers.mjs';
 
 test('every session gets its own key, whatever the state calls it', () => {
@@ -82,4 +83,11 @@ test('a bill with no actions yet is dated by its text, and a holdover is not cal
   const old = fromScrape(scraped({ actions: [{ date: '2026-01-12', description: 'Prefiled', classification: ['filing'], organization_id: '' }, { date: '2026-02-12', description: 'Continued to next session', classification: [], organization_id: '' }] }), { st: 'VA', session: s, today: '2026-12-28' });
   assert.equal(old.stage, 'introduced');
   assert.equal(diff([b], [b, { ...b, id: 'wy-2027-27lso1', intro: '', first: true }], '2026-12-28').length, 0);
+});
+
+test('last session\'s bills are not taken for the next one\'s', () => {
+  const s = { start: '2027-01-19' }, b = date => ({ actions: [{ date }] });
+  assert.equal(lastSessions([b('2025-01-22'), b('2026-02-01'), b('2025-03-03')], s), true);
+  assert.equal(lastSessions([b('2027-01-08'), b('2026-12-31'), { actions: [] }], s), false);
+  assert.equal(lastSessions([], s), false);
 });

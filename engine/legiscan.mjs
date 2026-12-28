@@ -1,5 +1,5 @@
 // The few states whose own sites a scraper can't use: some give out their bills only with a key, Illinois turns away
-// automated visits. LegiScan carries all of them. Its free key allows 10,000 queries a month, so this spends them
+// automated visits, and Pennsylvania's and Georgia's often don't answer GitHub's machines. LegiScan carries all of them. Its free key allows 10,000 queries a month, so this spends them
 // carefully:
 //   - one query lists every bill in a session with its title, summary, status and last action
 //   - a few full-text searches find the bills whose text mentions nuclear or the energy law around it
@@ -13,9 +13,10 @@ import { excerpt, signature, toText } from './texts.mjs';
 
 // Which states, how many queries each may spend a night (310 in all, 9,600 a month), and when their next session runs.
 export const LEGISCAN = {
-  NY: { nightly: 90, start: '2027-01-06', end: '2028-12-31' }, IL: { nightly: 70, start: '2027-01-13', end: '2028-12-31' },
-  PA: { nightly: 50, start: '2027-01-05', end: '2028-11-30' }, IN: { nightly: 40, start: '2027-01-11', end: '2027-04-29' },
-  AR: { nightly: 40, start: '2027-01-11', end: '2027-04-28' }, DC: { nightly: 20, start: '2027-01-02', end: '2028-12-31' },
+  NY: { nightly: 80, start: '2027-01-06', end: '2028-12-31' }, IL: { nightly: 60, start: '2027-01-13', end: '2028-12-31' },
+  PA: { nightly: 45, start: '2027-01-05', end: '2028-11-30' }, IN: { nightly: 35, start: '2027-01-11', end: '2027-04-29' },
+  AR: { nightly: 35, start: '2027-01-11', end: '2027-04-28' }, GA: { nightly: 35, start: '2027-01-11', end: '2028-04-04' },
+  DC: { nightly: 20, start: '2027-01-02', end: '2028-12-31' },
 };
 
 // Every night the first, and one of the others in turn.
