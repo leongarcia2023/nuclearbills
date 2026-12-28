@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCRAPER, NEEDS, REFUSES, CODES, aheadSession } from './states.mjs';
 import { sha, sleep, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
-import { currentSessions, fromScrape, toSession } from './bills.mjs';
+import { currentSessions, fromScrape, settleDrafts, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
 import { excerpt, fetchText, signature } from './texts.mjs';
 import { LEGISCAN, viaLegiscan } from './legiscan.mjs';
@@ -85,7 +85,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
 
   // ---- the scraper, a session at a time
   const env = (NEEDS[ST] || []).flatMap(k => ['-e', k]);
-  const records = [];
+  let records = [];
   for (const s of chosen) {
     let dir, r = { code: 0, out: '', timedOut: false };
     const started = Date.now();
@@ -115,6 +115,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
       try { records.push(fromScrape(b, { st: ST, session: s, today })); } catch (e) { log(`${ST}: skipped ${b.identifier}: ${e.message}`); }
     }
   }
+  records = settleDrafts(records);
   result.total = records.length;
   result.ok = result.sessions.every(s => s.ok) && (records.length > 0 || result.sessions.every(s => /^((not open|no bills) yet|over)$/.test(s.note || '')));
   if (!result.ok) result.note = result.sessions.filter(s => !s.ok).map(s => `${s.ident}: ${s.note}`).join('; ');

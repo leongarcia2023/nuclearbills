@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sessionKey, currentSessions, fromScrape, stageOf, diff } from '../engine/bills.mjs';
+import { sessionKey, currentSessions, fromScrape, stageOf, diff, settleDrafts } from '../engine/bills.mjs';
 import { aheadSession, AHEAD, CODES } from '../engine/states.mjs';
 import { scraped, TX } from './helpers.mjs';
 
@@ -66,4 +66,11 @@ test('what changed overnight', () => {
   assert.equal(diff([], [base], '2027-02-03').length, 0, 'the first snapshot is not news');
   assert.equal(diff([next], [next, { ...base, id: 'tx-2027-hb15', intro: '2027-02-01' }], '2027-02-03')[0].kind, 'new');
   assert.equal(diff([next], [next, { ...base, id: 'tx-2027-hb16', intro: '2026-11-10' }], '2027-02-03').length, 0, 'an old bill found late is not announced as new');
+});
+
+test('a committee draft gives way to the bill it became', () => {
+  const r = (num, title) => ({ id: `wy-2027-${num.toLowerCase().replace(/\W/g, '')}`, num, title, ses: '2027' });
+  const out = settleDrafts([r('27LSO-0181', 'Utilities-electricity service exemptions.'), r('SF 11', 'Utilities-electricity service exemptions'), r('27LSO-0359', 'Electrical generation tax.')]);
+  assert.deepEqual(out.map(x => x.num), ['SF 11', '27LSO-0359']);
+  assert.deepEqual(out[0].drafts, ['wy-2027-27lso0181']);
 });

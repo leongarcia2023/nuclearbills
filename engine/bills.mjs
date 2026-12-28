@@ -100,6 +100,19 @@ export function fromScrape(b, { st, session, today }) {
   };
 }
 
+// Wyoming lists a committee's draft (27LSO-0181) and keeps listing it after it is filed as a bill (SF 11). Once the
+// bill is there the draft goes, and the bill remembers its number, so nobody following the draft loses it.
+const isDraft = r => /^\d\dLSO-?\d+$/i.test(r.num.replace(/\s/g, ''));
+export function settleDrafts(records) {
+  const key = r => `${r.ses}|${r.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}`;
+  const filed = new Map(records.filter(r => !isDraft(r)).map(r => [key(r), r]));
+  return records.filter(r => {
+    const bill = isDraft(r) && filed.get(key(r));
+    if (bill) (bill.drafts ||= []).push(r.id);
+    return !bill;
+  });
+}
+
 // ---- what changed
 
 const key = h => `${h.d}|${h.a}`;
@@ -132,7 +145,7 @@ export function diff(prev, next, today) {
 
 export function event(b, kind, more) {
   return {
-    id: b.id, kind, st: b.st, num: b.num, title: b.title, stage: b.stage, tier: b.tier, ...(b.res ? { res: true } : {}),
+    id: b.id, kind, st: b.st, num: b.num, title: b.title, stage: b.stage, tier: b.tier, ...(b.res ? { res: true } : {}), ...(b.drafts ? { drafts: b.drafts } : {}),
     ...(b.read?.h ? { h: b.read.h } : {}), ...(b.read?.e ? { e: b.read.e } : {}), ...(b.read?.i ? { i: b.read.i } : {}), ...more, page: b.links?.page || '',
   };
 }

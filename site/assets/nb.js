@@ -140,6 +140,7 @@
 
   function prepare(d) {
     d.byId = new Map();
+    d.renamed = new Map();
     d.topicLabel = Object.fromEntries((d.topics || []).map(t => [t.id, t.label]));
     for (const b of d.bills) {
       b.when = (b.last && b.last.d) || b.intro || b.seen || '';
@@ -148,6 +149,10 @@
       const r = b.read || {};
       b.hay = [b.st, NAME[b.st], b.num, b.num.replace(/\s+/g, ''), b.title, b.desc || '', (b.sponsors || []).join(' '), b.committee || '', r.h || '', r.s || '', r.w || ''].join(' ').toLowerCase();
       d.byId.set(b.id, b);
+      for (const old of b.drafts || []) {        // the committee draft it was filed from
+        d.renamed.set(old, b.id);
+        if (follow.delete(old)) { follow.add(b.id); save(); }
+      }
     }
     return d;
   }
@@ -638,7 +643,7 @@
   function openFromHash() {
     const id = location.hash.slice(1).toLowerCase();
     if (!DATA || !/^[a-z]{2}-\d{4}/.test(id)) return;
-    const b = DATA.byId.get(id);
+    const b = DATA.byId.get(id) || DATA.byId.get(DATA.renamed.get(id));
     if (!b) { banner('That bill isn’t on the tracker now. Its session may have ended, or a closer reading ruled it out.', true); return; }
     if (!passes(b)) { const keepHash = location.hash; clearFilters(); history.replaceState(null, '', location.pathname + location.search + keepHash); }
     const at = visible().indexOf(b);

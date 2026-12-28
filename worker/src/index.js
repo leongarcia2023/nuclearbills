@@ -255,9 +255,10 @@ async function digest(ctx, body, origin) {
     const evs = all.filter(e => e.eid > s.last_event);
     if (!evs.length) continue;
     const f = follows.get(s.id) || new Set(), w = watches.get(s.id) || new Set();
-    const watched = e => !f.has(e.id) && (w.has(EVERYWHERE) || w.has(e.st));
+    const mine = e => f.has(e.id) || (e.drafts || []).some(d => f.has(d));      // a draft someone followed, now a bill
+    const watched = e => !mine(e) && (w.has(EVERYWHERE) || w.has(e.st));
     const born = new Set(evs.filter(e => e.kind === 'new' && watched(e)).map(e => e.id));
-    const tracked = merge(evs.filter(e => f.has(e.id)));
+    const tracked = merge(evs.filter(mine));
     const fresh = merge(evs.filter(e => born.has(e.id))).map(e => ({ ...e, kind: 'new' }));
     const laws = merge(evs.filter(e => watched(e) && !born.has(e.id) && e.stage === 'enacted' && e.was && !e.res));
     if (!tracked.length && !fresh.length && !laws.length) continue;

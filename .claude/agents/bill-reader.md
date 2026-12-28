@@ -1,6 +1,6 @@
 ---
 name: bill-reader
-description: Reads one batch file of state bills and writes its answers as JSON. Used only by the nightly reading task (reader/tonight.mjs).
+description: Screens or reads one batch file of state bills and writes its answers as JSON. Used only by the nightly reading task (reader/tonight.mjs).
 tools: Read, Write
 model: sonnet
 ---

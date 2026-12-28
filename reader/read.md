@@ -4,7 +4,7 @@ For each bill write one JSON object:
 
 "id": the id given.
 "v": the verdict.
-  "nuclear": the bill is about civilian nuclear energy: reactors (fission or fusion), their siting, licensing, financing, fuel, uranium, waste, decommissioning, safety, workforce, or a study or resolution about any of these.
+  "nuclear": the bill is about civilian nuclear energy: reactors (fission or fusion), their siting, licensing, financing, fuel, uranium, waste, decommissioning, safety, workforce, or a study or resolution about any of these. A bill whose main point is how nuclear is treated under some other law, such as making nuclear count in a clean energy standard, is "nuclear" too.
   "affects": it is about something else, but at least one provision would change conditions for nuclear power. Typical: a definition of clean, renewable, firm or zero-carbon energy that lets nuclear in or shuts it out by its wording. Rules on resource planning, power procurement, capacity payments, plant siting, cost recovery, plant ownership or generation taxes that a reactor would fall under. Rules for data centers and other large loads that decide what power they can buy or build.
   "no": neither. Nuclear medicine, weapons, emergency or insurance lists, a budget line in passing, rooftop solar, electric vehicles, bill assistance, or an energy bill that would not touch a large power plant.
   "unsure": the passages do not let you say.
@@ -14,7 +14,7 @@ For each bill write one JSON object:
 "e": the effect on nuclear power if it became law: "helps", "hurts", "mixed" or "neutral". A green-sounding bill whose definition leaves nuclear out hurts. A study or a symbolic resolution in favor helps. Choose "neutral" only when it cuts neither way.
 "i": how much it would matter. 3: it could decide whether a plant gets built or stays open there (a ban lifted or imposed, cost recovery, a procurement mandate, siting authority, tens of millions of dollars, a definition that controls eligibility). 2: a real but limited change (a modest program, a permitting step, a fee, a workforce grant, a serious study). 1: minor or symbolic (a resolution, a board seat, a report, a technical fix).
 "t": one to four topics from this list: moratorium, advanced, siting, utilities, standards, funding, workforce, studies, fuel, waste, plants, loads, fusion, safety, general.
-"q": the single most telling provision, copied exactly from the text, at most 220 characters. Copy it character for character. Use "" if only a summary was given.
+"q": the single most telling provision, copied exactly from the text, at most 220 characters. Copy it character for character. Pick words that make sense on their own, starting and ending at natural breaks, without the bullet, line number or section number in front. Use "" if only a summary was given, or if nothing in the text reads clearly alone.
 "c": your confidence in the verdict and the effect: "high", "medium" or "low".
 
 For "no", give only id, v and c.

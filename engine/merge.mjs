@@ -85,6 +85,7 @@ export function merge({ states, prev, today }) {
     const current = new Set((r.sessions || []).map(s => s.key));
     for (const b of old) {
       if (found.has(b.id) || next.has(b.id)) continue;
+      if ((r.bills || []).some(x => x.drafts?.includes(b.id))) continue;                       // a draft, now filed as a bill
       const reading = readings[b.id];
       if (reading && tierOf({ p: 1 }, reading) === null) continue;                          // read since, and ruled out
       if (r.ok && current.has(b.ses) && !(r.bills || []).some(x => x.id === b.id) && r.total > 0) {   // withdrawn, or renumbered
