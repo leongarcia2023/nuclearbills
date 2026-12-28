@@ -232,7 +232,7 @@
   const WHY = { key: 'The legislature shares its bills only with a key, which hasn’t been added yet.', blocked: 'Its website turns away automated visits.', down: 'Its website hasn’t answered yet.' };
   function facts(st) {
     const s = (DATA.states || {})[st] || {};
-    const cur = (s.sessions || []).filter(x => !/^(not open|no bills) yet$/.test(x.note || '')), next = (s.sessions || []).find(x => x.start > DATA.date);
+    const cur = (s.sessions || []).filter(x => !/^((not open|no bills) yet|over)$/.test(x.note || '')), next = (s.sessions || []).find(x => x.start > DATA.date);
     const opens = next ? `The ${next.name} opens ${soon(next.start)}.` : '';
     if (s.is === 'off') return `Not checked yet. ${WHY[s.why] || ''} ${opens}`.trim();
     if (s.is === 'soon') return `${opens} ${next && next.special ? '' : 'Nothing is filed yet.'} It’s checked every night.`.replace(/\s+/g, ' ').trim();

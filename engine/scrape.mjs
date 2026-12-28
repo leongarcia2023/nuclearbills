@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCRAPER, NEEDS, REFUSES, CODES, aheadSession } from './states.mjs';
-import { sha, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
+import { sha, sleep, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
 import { currentSessions, fromScrape, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
 import { excerpt, fetchText, signature } from './texts.mjs';
@@ -29,6 +29,8 @@ const NO_TEXT = new Set(['VA', 'CA']);
 
 // A session that starts later may have nothing yet. These are what the scrapers say then. Anything else is a failure.
 const NOT_OPEN = /no objects returned|\b404\b|KeyError|IndexError|not (yet )?(available|found)/i;
+
+const DROPPED = /time(d )?out|ConnectionError|Connection aborted|reset by peer|temporar|Max retries|\b(429|50[0234])\b/i;
 
 // The command for one state's scraper, through run.py. California's image has to start its own database first.
 function command(ST, args, ahead) {
@@ -91,15 +93,22 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     else {
       const label = s.key;
       dir = path.join(work, 'data', label, st);
-      const left = Math.max(5, LIMITS.scrape - (Date.now() - t0) / MIN);
-      r = await docker(['-v', `${work}:/w`, ...env, ...command(ST, [SCRAPER[ST] || 'bills', `session=${s.ident}`, '--scrape', '--datadir', `/w/data/${label}`, '--cachedir', '/w/cache'], s.ident === ahead?.identifier ? ahead : null)],
-        { minutes: left, name: `nb-${st}-${label}`, log: path.join(work, `${label}.log`) });
+      // Legislatures' sites drop out for a few minutes at a time. If it failed before collecting anything, try twice more.
+      for (let go = 1; ; go++) {
+        const left = Math.max(5, LIMITS.scrape - (Date.now() - t0) / MIN);
+        r = await docker(['-v', `${work}:/w`, ...env, ...command(ST, [SCRAPER[ST] || 'bills', `session=${s.ident}`, '--scrape', '--datadir', `/w/data/${label}`, '--cachedir', '/w/cache'], s.ident === ahead?.identifier ? ahead : null)],
+          { minutes: left, name: `nb-${st}-${label}-${go}`, log: path.join(work, `${label}.log`) });
+        if (go === 3 || r.code === 0 || r.timedOut || !DROPPED.test(lastLine(r.out)) || readDir(dir, 'bill_').length || left < 20) break;
+        log(`${ST} ${s.ident}: ${lastLine(r.out).slice(0, 120)}. Trying again in ${go * 2} minutes.`);
+        await sleep(go * 2 * MIN);
+      }
     }
     const raw = readDir(dir, 'bill_');
     const early = s.start && daysBetween(s.start, today) <= 10;      // not begun, or in its first days
     const waiting = early && !raw.length && (r.code === 0 || NOT_OPEN.test(lastLine(r.out)) || (s.ident === ahead?.identifier && s.start > today));
-    const ok = (r.code === 0 && raw.length > 0) || waiting;
-    const note = waiting ? (s.start > today ? 'not open yet' : 'no bills yet') : ok ? '' : r.timedOut ? `stopped after ${Math.round((Date.now() - started) / MIN)} minutes` : raw.length ? `ended early: ${lastLine(r.out)}` : lastLine(r.out) || 'no bills found';
+    const over = !raw.length && s.end && s.end < today && NOT_OPEN.test(lastLine(r.out));      // ended, and its data is gone
+    const ok = (r.code === 0 && raw.length > 0) || waiting || over;
+    const note = over ? 'over' : waiting ? (s.start > today ? 'not open yet' : 'no bills yet') : ok ? '' : r.timedOut ? `stopped after ${Math.round((Date.now() - started) / MIN)} minutes` : raw.length ? `ended early: ${lastLine(r.out)}` : lastLine(r.out) || 'no bills found';
     result.sessions.push({ ...s, bills: raw.length, ok, ...(note ? { note } : {}) });
     log(`${ST} ${s.ident}: ${raw.length} bills in ${((Date.now() - started) / MIN).toFixed(1)} min${note ? ` (${note})` : ''}`);
     for (const b of raw) {
@@ -107,7 +116,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     }
   }
   result.total = records.length;
-  result.ok = result.sessions.every(s => s.ok) && (records.length > 0 || result.sessions.every(s => /^(not open|no bills) yet$/.test(s.note || '')));
+  result.ok = result.sessions.every(s => s.ok) && (records.length > 0 || result.sessions.every(s => /^((not open|no bills) yet|over)$/.test(s.note || '')));
   if (!result.ok) result.note = result.sessions.filter(s => !s.ok).map(s => `${s.ident}: ${s.note}`).join('; ');
 
   // ---- hearings

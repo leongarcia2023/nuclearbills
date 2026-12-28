@@ -27,7 +27,7 @@ export function coverage(status, bills, today) {
   for (const st of CODES) {
     const s = status[st] || {};
     const sessions = (s.sessions || []).map(({ key, name, start, end, special, bills: n, note }) => ({ key, name, start, end, ...(special ? { special } : {}), bills: n, ...(note ? { note } : {}) }));
-    const open = sessions.filter(x => !/^(not open|no bills) yet$/.test(x.note || ''));
+    const open = sessions.filter(x => !/^((not open|no bills) yet|over)$/.test(x.note || ''));
     const next = sessions.filter(x => x.start > today).sort((a, b) => (a.start < b.start ? -1 : 1))[0];
     const last = day(s.last);
     let is = 'on';
