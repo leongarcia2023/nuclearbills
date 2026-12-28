@@ -1,6 +1,6 @@
 # State Nuclear Bills
 
-[leonmgarcia.com/nuclearbills](https://leonmgarcia.com/nuclearbills/) tracks every bill in the state legislatures that is about nuclear power, or would change conditions for it without saying so. It is rebuilt every night. You can follow bills and get an email when they move.
+[leonmgarcia.com/nuclearbills](https://leonmgarcia.com/nuclearbills/) tracks bills in the state legislatures that are about nuclear power, or would change conditions for it without saying so. It is rebuilt every night. You can follow bills and get an email when they move.
 
 Built by León Garcia.
 
@@ -29,7 +29,7 @@ Nothing here calls the Claude API, and there is no API key. A bill is read once,
 
 ## States that need help
 
-Four legislatures give out their bills only with a key (New York, Indiana, DC, Arkansas), and Illinois turns away automated visits. A free [LegiScan](https://legiscan.com/legiscan) key covers all five (`engine/legiscan.mjs`). Add it as a repository secret named `LEGISCAN_API_KEY`. Until then those states show as "not checked yet".
+Four legislatures give out their bills only with a key (New York, Indiana, DC, Arkansas), and Illinois turns away automated visits. A free [LegiScan](https://legiscan.com/legiscan) key covers all five, and stands in for Pennsylvania and Georgia on nights their sites don't answer (`engine/legiscan.mjs`). Add it as a repository secret named `LEGISCAN_API_KEY`. Until then those states show as "not checked yet".
 
 Virginia and California don't allow their texts to be downloaded, so those bills are judged from the legislature's own summary.
 
