@@ -88,7 +88,7 @@
   let DATA = null, CHANGES = [];
   let mailOn = false;
   const F = { states: new Set(), topics: new Set(), group: 'all', tier: 'all', effect: 'all', q: '', sort: 'latest', mine: false, shown: PAGE };
-  const P = { tab: 'changes', all: false };
+  const P = { tab: ['stakes', 'changes', 'hearings'].includes(store.get('tab', '')) ? store.get('tab', '') : 'stakes', all: false };
   const keep = new Set((store.get('follow', []) || []).filter(x => typeof x === 'string'));
   let follow = keep;
   let watch = new Set(store.get('watch', []));
@@ -233,7 +233,7 @@
     ].filter(Boolean));
   }
 
-  // ---- the panel: what changed, hearings ahead
+  // ---- the panel: what matters most, what changed, hearings ahead
 
   const WHY = { key: 'The legislature shares its bills only with a key, which hasn’t been added yet.', blocked: 'Its website turns away automated visits.', down: 'Its website hasn’t answered yet.' };
   function facts(st) {
@@ -256,12 +256,18 @@
     if (law) out.push(h('p', { class: 'facts lawline' }, h('span', { class: 'bans' }), `State law today: ${law} `, h('a', { href: DATA.lawSource.url, rel: 'noopener', text: DATA.lawSource.name })));
     const changes = CHANGES.filter(e => inPick(e) && DATA.byId.has(e.id));
     const hearings = DATA.bills.filter(b => b.hear && inPick(b)).sort((a, b) => (a.hear.at < b.hear.at ? -1 : 1));
-    const tabs = [['changes', 'What changed'], ['hearings', `Hearings ahead${hearings.length ? ` (${hearings.length})` : ''}`]];
+    // the bills that could decide a project, or where there are few of those, the next most serious ones
+    const live = DATA.bills.filter(b => inPick(b) && b.read && b.read.i && (STAGE[b.stage] || {}).group !== 'stopped').sort(SORTS.stakes);
+    const top = live.filter(b => b.read.i === 3), stakes = top.length > 3 ? top : live.filter(b => b.read.i > 1).slice(0, 6);
+    const tabs = [['stakes', 'Most at stake'], ['changes', 'What changed'], ['hearings', `Hearings${hearings.length ? ` (${hearings.length})` : ''}`]];
     out.push(h('div', { class: 'seg tabs', role: 'group', 'aria-label': 'Panel' }, ...tabs.map(([id, label]) =>
-      h('button', { type: 'button', 'aria-pressed': P.tab === id ? 'true' : 'false', text: label, onclick: () => { P.tab = id; P.all = false; side(); } }))));
-    const items = P.tab === 'changes' ? changes : hearings;
-    const show = P.all ? items : items.slice(0, PANEL);
+      h('button', { type: 'button', 'aria-pressed': P.tab === id ? 'true' : 'false', text: label, onclick: () => { P.tab = id; P.all = false; store.set('tab', id); side(); } }))));
+    const items = { stakes, changes, hearings }[P.tab];
+    // across all states, no state takes more than two of the first places
+    const each = {}, first = pick.length || P.tab !== 'stakes' ? items : items.filter(b => (each[b.st] = (each[b.st] || 0) + 1) <= 2);
+    const show = P.all ? items : (first.length >= Math.min(items.length, PANEL) ? first : [...first, ...items.filter(b => !first.includes(b))]).slice(0, PANEL);
     if (P.tab === 'changes') out.push(h('ol', { class: 'log' }, ...(show.length ? byDay(show) : [h('li', { class: 'none', text: one ? 'Nothing new in the last month and a half.' : 'Nothing yet.' })])));
+    else if (P.tab === 'stakes') out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(stakeRow) : [h('li', { class: 'none', text: one ? 'No bill here would change much for a nuclear plant so far.' : 'Nothing yet.' })])));
     else out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(hearingRow) : [h('li', { class: 'none', text: 'No hearings are on the calendar for these bills.' })])));
     const foot = h('div', { class: 'foot' },
       items.length > PANEL ? h('button', { type: 'button', class: 'link', text: P.all ? 'Show fewer' : `Show all ${items.length}`, onclick: () => { P.all = !P.all; side(); } }) : null,
@@ -293,6 +299,9 @@
     }
     return out;
   }
+  const stakeRow = b => h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(b.id) },
+    h('span', { class: 'meta' }, h('span', { class: 'num', text: `${b.st} ${b.num}` }), EFFECT[b.read.e] ? h('span', { class: `eff ${b.read.e}`, text: EFFECT[b.read.e] }) : null, h('span', { text: stageText(b) })),
+    b.read.h || b.title));
   const hearingRow = b => h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(b.id) },
     h('span', { class: 'meta' }, h('span', { class: 'num', text: `${b.st} ${b.num}` }), h('span', { text: [soon(b.hear.at), !b.hear.day && fmtClock(b.hear.at)].filter(Boolean).join(', ') }), h('span', { text: b.hear.what })),
     (b.read && b.read.h) || b.title));
