@@ -1,0 +1,140 @@
+// Runs one night's reading, a step at a time. The session that reads the bills calls it in a loop:
+//   node reader.mjs next     says which batch files are waiting and where each answer goes, or DONE
+//   node reader.mjs status   how much is left
+// The answers it accepts end up in readings.json, which is the only thing the tracker takes from a reading session.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const TRIAGE_PACK = 45, READ_CHARS = 52000, READ_MAX = 9, TRIES = 3;
+const TOPICS = new Set(['moratorium', 'advanced', 'siting', 'utilities', 'standards', 'funding', 'workforce', 'studies', 'fuel', 'waste', 'plants', 'loads', 'fusion', 'safety', 'general']);
+const json = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
+const squash = s => String(s || '').toLowerCase().replace(/[\u2018\u2019\u201c\u201d'"`]/g, '').replace(/[\u2010-\u2015-]/g, ' ').replace(/[^a-z0-9$%.]+/g, ' ').trim();
+
+// An answer file's JSON, whatever the model wrapped it in.
+export function parse(text) {
+  const t = String(text).trim().replace(/^```(json)?\s*/i, '').replace(/```\s*$/, '');
+  try { return JSON.parse(t); } catch { /* look for it inside */ }
+  const a = t.search(/[[{]/), b = Math.max(t.lastIndexOf(']'), t.lastIndexOf('}'));
+  try { return JSON.parse(t.slice(a, b + 1)); } catch { return null; }
+}
+
+const tidy = (s, max) => {
+  let t = String(s || '').replace(/\s+/g, ' ').replace(/<[^>]*>/g, '').replace(/\bhttps?:\/\/\S+/g, '').trim();
+  t = t.replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/;\s+/g, '. ').replace(/\. ([a-z])/g, (m, c) => `. ${c.toUpperCase()}`);
+  return t.length > max ? t.slice(0, max).replace(/\s+\S*$/, '') + '...' : t;
+};
+
+// One bill's answer, checked. Returns { ok, reading } or { error }.
+export function checkReading(o, item) {
+  if (!o || typeof o !== 'object') return { error: 'no answer' };
+  const v = String(o.v || '').toLowerCase();
+  if (!['nuclear', 'affects', 'no', 'unsure'].includes(v)) return { error: `"v" is ${JSON.stringify(o.v)}` };
+  const c = ['high', 'medium', 'low'].includes(o.c) ? o.c : 'medium';
+  const base = { v, c, th: item.th, from: item.from, nuc: item.nuc || 0, ...(item.sig ? { sig: item.sig } : {}), ...(item.v ? { ver: item.v } : {}) };
+  if (v === 'no' || (v === 'unsure' && !o.s)) return { reading: base };
+  const h = tidy(o.h, 110).replace(/\.$/, ''), s = tidy(o.s, 520), w = tidy(o.w, 320);
+  if (h.length < 8 || s.length < 20) return { error: '"h" or "s" is missing' };
+  if (!['helps', 'hurts', 'mixed', 'neutral'].includes(o.e)) return { error: `"e" is ${JSON.stringify(o.e)}` };
+  const i = Number(o.i);
+  if (![1, 2, 3].includes(i)) return { error: `"i" is ${JSON.stringify(o.i)}` };
+  const t = [...new Set((Array.isArray(o.t) ? o.t : []).filter(x => TOPICS.has(x)))].slice(0, 4);
+  let q = String(o.q || '').replace(/\s+/g, ' ').trim().replace(/^["\u201c]|["\u201d]$/g, '');
+  let quoteError = '';
+  if (q && item.from === 'text') {
+    const hay = squash(item.ex), parts = q.split(/\s*(?:\[\.\.\.\]|\.\.\.|\u2026)\s*/).map(squash).filter(x => x.length > 8);
+    if (!parts.length || !parts.every(p => hay.includes(p))) { quoteError = 'the quote is not in the text'; q = ''; }
+  } else if (item.from !== 'text') q = '';
+  return { reading: { ...base, h, s, ...(w ? { w } : {}), e: o.e, i, t: t.length ? t : ['general'], ...(q ? { q: q.slice(0, 260) } : {}) }, quoteError };
+}
+
+const billBlock = b => [
+  `=== id: ${b.id}`, `${b.st} ${b.num} (${b.stage.replace('_', ' ')}${b.res ? ', a resolution' : ''}${b.v ? `, ${b.v}` : ''})`, `Title: ${b.title}`,
+  ...(b.desc && b.from === 'text' ? [`Official summary: ${b.desc.slice(0, 700)}`] : []), `Flagged because ${b.why}.`, b.from === 'text' ? 'Text:' : 'No text available, only the title and official summary:', b.ex, '',
+].join('\n');
+const triageBlock = b => [`=== id: ${b.id}`, `${b.st} ${b.num}: ${b.title.slice(0, 300)}`, ...(b.desc && b.from !== 'text' ? [`Summary: ${b.desc.slice(0, 500)}`] : []), ...(b.snips || []).map(s => `- "${s}"`), ''].join('\n');
+
+function packs(ids, items) {
+  const out = [];
+  let cur = [], size = 0;
+  for (const id of ids) {
+    const n = billBlock(items[id]).length;
+    if (cur.length && (size + n > READ_CHARS || cur.length >= READ_MAX)) { out.push(cur); cur = []; size = 0; }
+    cur.push(id); size += n;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+export function next(dir = HERE) {
+  const q = json(path.join(dir, 'queue.json'), null);
+  if (!q) throw new Error('queue.json is missing');
+  const S = json(path.join(dir, 'state.json'), { triage: {}, readings: {}, tries: {}, batches: {}, notes: {} });
+  const file = (...p) => path.join(dir, ...p);
+  const put = (f, s) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); };
+
+  // take in the answers that have arrived
+  for (const [name, b] of Object.entries(S.batches)) {
+    const f = file('answers', `${name}.json`);
+    if (b.done || !fs.existsSync(f)) continue;
+    const got = parse(fs.readFileSync(f, 'utf8'));
+    const again = [];
+    for (const id of b.ids) {
+      const it = q.items[id];
+      if (b.kind === 'triage') {
+        const v = got && !Array.isArray(got) ? got[id] : undefined;
+        if (v === 1 || v === 0 || v === '1' || v === '0' || v === true || v === false) S.triage[id] = Number(v); else again.push(id);
+      } else {
+        const o = Array.isArray(got) ? got.find(x => x && x.id === id) : got && got[id];
+        const r = checkReading(o, it);
+        if (r.reading && !(r.quoteError && (S.tries[id] || 0) < 1)) S.readings[id] = r.reading;
+        else { again.push(id); S.notes[id] = r.quoteError || r.error; }
+      }
+    }
+    b.done = true;
+    for (const id of again) {
+      S.tries[id] = (S.tries[id] || 0) + 1;
+      if (S.tries[id] >= TRIES) { if (b.kind === 'triage') S.triage[id] = 1; else S.readings[id] = { v: 'unsure', c: 'low', th: it0(q, id).th, from: it0(q, id).from, failed: true }; }
+    }
+  }
+
+  // batches still to hand out
+  const open = [];
+  const issue = (kind, ids, body, head) => {
+    const name = `${kind}-${String(Object.keys(S.batches).filter(n => n.startsWith(kind)).length + 1).padStart(2, '0')}`;
+    put(file('batches', `${name}.md`), `${head}\n\n${body}`);
+    S.batches[name] = { kind, ids, done: false };
+    open.push(name);
+  };
+  for (const [name, b] of Object.entries(S.batches)) if (!b.done) open.push(name);
+  const inFlight = new Set(Object.values(S.batches).filter(b => !b.done).flatMap(b => b.ids));
+  const todoT = q.triage.filter(id => S.triage[id] === undefined && !inFlight.has(id));
+  const tHead = fs.readFileSync(file('triage.md'), 'utf8').trim(), rHead = fs.readFileSync(file('read.md'), 'utf8').trim();
+  for (let i = 0; i < todoT.length; i += TRIAGE_PACK) { const ids = todoT.slice(i, i + TRIAGE_PACK); issue('triage', ids, ids.map(id => triageBlock(q.items[id])).join('\n'), tHead); }
+  if (!open.length) {
+    const ids = [...q.read, ...q.triage.filter(id => S.triage[id] === 1)].filter(id => !S.readings[id] && !inFlight.has(id));
+    for (const p of packs(ids, q.items)) issue('read', p, p.map(id => billBlock(q.items[id]) + (S.notes[id] ? `(Your last answer for this bill was sent back: ${S.notes[id]}.)\n` : '')).join('\n'), rHead);
+  }
+  put(file('state.json'), JSON.stringify(S));
+  if (!open.length) {
+    const readings = { ...S.readings };
+    for (const id of q.triage) if (S.triage[id] === 0) readings[id] = { v: 'no', c: 'medium', by: 'triage', th: q.items[id].th, from: q.items[id].from, nuc: q.items[id].nuc || 0, ...(q.items[id].sig ? { sig: q.items[id].sig } : {}) };
+    put(file('readings.json'), JSON.stringify({ date: q.date, readings }, null, 0));
+  }
+  return { open: open.map(n => ({ name: n, kind: S.batches[n].kind, bills: S.batches[n].ids.length, batch: file('batches', `${n}.md`), answer: file('answers', `${n}.json`) })), done: !open.length, q, S };
+}
+const it0 = (q, id) => q.items[id] || {};
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const r = next();
+  if (r.done) {
+    const v = Object.values(r.S.readings);
+    const n = k => v.filter(x => x.v === k).length;
+    console.log(`DONE. ${r.q.triage.length} screened, ${v.length} read: ${n('nuclear')} nuclear, ${n('affects')} affect nuclear, ${n('no')} neither, ${n('unsure')} unsure. Results are in ${path.join(HERE, 'readings.json')}.`);
+  } else {
+    fs.mkdirSync(path.join(HERE, 'answers'), { recursive: true });
+    console.log(`${r.open.length} batches are waiting. Give each one to its own agent:`);
+    for (const o of r.open) console.log(`- ${o.kind}, ${o.bills} bills: read ${o.batch} and write the answer to ${o.answer}`);
+  }
+}

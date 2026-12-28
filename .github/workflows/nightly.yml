@@ -1,0 +1,108 @@
+# Every night: scrape every state, scan every new bill text, merge, publish, and lay out what Claude should read.
+# One job per state, because each legislature's site gets its own unhurried pace. Public repositories run free.
+name: Nightly
+on:
+  schedule:
+    - cron: '11 6 * * *'
+  workflow_dispatch:
+    inputs:
+      states:
+        description: 'Only these states, such as TX,VA (blank for all)'
+        default: ''
+      scrape_min:
+        description: 'Minutes a scraper may take'
+        default: '150'
+      text_min:
+        description: 'Minutes for downloading texts'
+        default: '90'
+permissions:
+  contents: read
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      states: ${{ steps.pick.outputs.states }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pick
+        env:
+          ONLY: ${{ inputs.states }}
+        run: node -e "import('./engine/states.mjs').then(({CODES})=>{const o=(process.env.ONLY||'').toUpperCase().split(/[\s,]+/).filter(s=>CODES.includes(s));console.log('states='+JSON.stringify(o.length?o:CODES))})" >> "$GITHUB_OUTPUT"
+  state:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        st: ${{ fromJson(needs.plan.outputs.states) }}
+    name: ${{ matrix.st }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils >/dev/null)
+      - uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: texts-${{ matrix.st }}-${{ github.run_id }}
+          restore-keys: texts-${{ matrix.st }}-
+      - name: Scrape and scan
+        env:
+          NB_SCRAPE_MIN: ${{ inputs.scrape_min || '150' }}
+          NB_TEXT_MIN: ${{ inputs.text_min || '90' }}
+          NEW_YORK_API_KEY: ${{ secrets.NEW_YORK_API_KEY }}
+          INDIANA_API_KEY: ${{ secrets.INDIANA_API_KEY }}
+          DC_API_KEY: ${{ secrets.DC_API_KEY }}
+          AR_FTP_USER: ${{ secrets.AR_FTP_USER }}
+          AR_FTP_PASSWORD: ${{ secrets.AR_FTP_PASSWORD }}
+        run: |
+          docker pull -q openstates/scrapers:latest
+          node engine/scrape.mjs ${{ matrix.st }}
+      - if: always()
+        name: The end of the scraper's log
+        run: for f in work/*/*.log; do [ -f "$f" ] && echo "::group::$f" && tail -n 25 "$f" | cut -c1-300 && echo "::endgroup::"; done; true
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: texts-${{ matrix.st }}-${{ github.run_id }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ matrix.st }}
+          path: out/${{ matrix.st }}.json
+          retention-days: 5
+  merge:
+    needs: [plan, state]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          path: out
+          merge-multiple: true
+      - run: node engine/merge.mjs
+      - name: Save the data, and the queue on its own branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          day=$(date -u +%F)
+          git add data
+          git diff --cached --quiet || git commit -qm "Bills for $day"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+          cd queue && git init -q -b queue && git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "To read, $day" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" queue

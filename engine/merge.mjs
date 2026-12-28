@@ -1,0 +1,180 @@
+// The night's second step: every state's results into one snapshot, with Claude's readings applied.
+//   node engine/merge.mjs        reads out/*.json and data/, writes data/ and queue/
+//
+// data/bills.json     every tracked bill, one per line
+// data/changes.json   what happened to them, the last 45 days
+// data/status.json    when each state was last checked, and how it went
+// data/readings.json  Claude's verdict on every bill it has read, including the ones it ruled out
+// queue/              what is waiting to be read, for the reader (pushed to its own branch, not kept in history)
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CODES, STATES } from './states.mjs';
+import { todayUTC, readJson, writeJson, writeLines, daysBetween, addDays } from './util.mjs';
+import { diff, event, sortBills } from './bills.mjs';
+import { similarity } from './texts.mjs';
+import { TOPICS } from './rules.mjs';
+import { writeQueue } from './queue.mjs';
+
+export const KEEP_DAYS = 45;          // changes kept on the page
+const ENDED_DAYS = 400;               // how long a bill stays after its session ends
+
+export function load(dir = 'data') {
+  return {
+    bills: readJson(path.join(dir, 'bills.json'), []), changes: readJson(path.join(dir, 'changes.json'), []),
+    status: readJson(path.join(dir, 'status.json'), {}), readings: readJson(path.join(dir, 'readings.json'), {}),
+  };
+}
+
+// The part of a reading that the page shows.
+const shown = r => ({ h: r.h || undefined, s: r.s || undefined, w: r.w || undefined, e: r.e, i: r.i || undefined, q: r.q || undefined, c: r.c === 'low' ? 'low' : undefined, at: r.at, from: r.from === 'summary' ? 'summary' : undefined });
+
+// A reading decides whether a bill is on the page. Without one, only a bill whose title or summary names nuclear is.
+export function tierOf(item, reading) {
+  if (reading) {
+    if (reading.v === 'nuclear') return 'core';
+    if (reading.v === 'affects') return 'indirect';
+    if (reading.v === 'unsure') return item.p === 1 ? 'core' : null;
+    return null;
+  }
+  return item.p === 1 ? 'core' : null;
+}
+
+// Does the bill need reading (again)? A new version whose wording is nearly the same keeps the reading it has.
+export function needsReading(item, sig, reading) {
+  if (!reading) return true;
+  if (reading.th === item.th) return false;
+  if (reading.from === 'summary' && item.from === 'text') return reading.v !== 'no' || item.p <= 2;
+  if (reading.from === 'text' && item.from === 'summary') return false;
+  if (item.from === 'text' && reading.sig && sig && similarity(reading.sig, sig) >= 0.88 && (reading.nuc || 0) === (item.nuc || 0)) return false;
+  return true;
+}
+
+export function merge({ states, prev, today }) {
+  const status = { ...prev.status };
+  const readings = prev.readings;
+  const before = new Map(prev.bills.map(b => [b.id, b]));
+  const next = new Map();
+  const queue = [];
+  for (const st of CODES) {
+    const r = states[st];
+    const old = prev.bills.filter(b => b.st === st);
+    const was = status[st] || {};
+    if (!r) { old.forEach(b => next.set(b.id, b)); continue; }
+    status[st] = {
+      tried: r.at, ok: r.ok, ...(r.note ? { note: r.note } : {}), ...(r.waiting ? { waiting: r.waiting } : {}),
+      last: r.ok ? r.at : was.last, bills: r.total || was.bills || 0, sessions: r.sessions?.length ? r.sessions.map(({ key, ident, name, start, end, special, bills, note }) => ({ key, ident, name, start, end, ...(special ? { special } : {}), bills, ...(note ? { note } : {}) })) : was.sessions || [],
+      texts: r.texts,
+    };
+    const items = new Map((r.queue || []).map(q => [q.id, q]));
+    const found = new Set();
+    for (const b of r.bills || []) {
+      const item = items.get(b.id);
+      const reading = readings[b.id] && !readings[b.id].stale ? readings[b.id] : null;
+      if (item && needsReading(item, b.sig, reading)) queue.push({ ...item, st, num: b.num, title: b.title, desc: b.desc, stage: b.stage, res: b.res, sig: b.sig, last: b.last });
+      const tier = tierOf(item || { p: 1 }, reading);
+      if (!tier) continue;
+      found.add(b.id);
+      const p = before.get(b.id);
+      const rec = { ...b, tier, seen: p?.seen || today };
+      if (reading) { rec.read = shown(reading); if (reading.t?.length) rec.topics = [...new Set([...(b.res ? ['resolution'] : []), ...reading.t])]; }
+      if (rec.hear && rec.hear.at.slice(0, 10) < today) delete rec.hear;
+      next.set(b.id, clean(rec));
+    }
+    // A bill that was here and wasn't scraped this time: a pass that ended early, or a session no longer current.
+    const current = new Set((r.sessions || []).map(s => s.key));
+    for (const b of old) {
+      if (found.has(b.id) || next.has(b.id)) continue;
+      const reading = readings[b.id];
+      if (reading && tierOf({ p: 1 }, reading) === null) continue;                          // read since, and ruled out
+      if (r.ok && current.has(b.ses) && !(r.bills || []).some(x => x.id === b.id) && r.total > 0) {   // withdrawn, or renumbered
+        if (daysBetween(b.gone || today, today) > 10) continue;
+        next.set(b.id, { ...b, gone: b.gone || today }); continue;
+      }
+      if (b.last?.d && daysBetween(b.last.d, today) > ENDED_DAYS) continue;
+      next.set(b.id, b.hear && b.hear.at.slice(0, 10) < today ? (({ hear, ...x }) => x)(b) : b);
+    }
+  }
+  const bills = sortBills([...next.values()]);
+  linkTwins(bills);
+  const events = diff(prev.bills, bills, today).map(e => ({ on: today, ...e }));
+  return { bills, status, queue, events };
+}
+
+const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+
+// Near-copies. In the same state it's a companion bill in the other chamber. In another state it's model legislation
+// on the move, which is worth knowing early.
+export function linkTwins(bills) {
+  const withSig = bills.filter(b => b.sig);
+  for (const b of bills) { delete b.twins; delete b.like; }
+  for (let i = 0; i < withSig.length; i++) {
+    for (let j = i + 1; j < withSig.length; j++) {
+      const a = withSig[i], b = withSig[j];
+      const s = similarity(a.sig, b.sig);
+      if (a.st === b.st && a.ses === b.ses && s >= 0.72) { (a.twins ||= []).push(b.id); (b.twins ||= []).push(a.id); }
+      else if (a.st !== b.st && s >= 0.45) { (a.like ||= []).push(b.id); (b.like ||= []).push(a.id); }
+    }
+  }
+}
+
+// Applying a night's readings to the snapshot, without a new scrape.
+export function applyReadings({ prev, items, today }) {
+  const byId = new Map(prev.bills.map(b => [b.id, b]));
+  for (const it of items) {
+    const reading = prev.readings[it.id];
+    if (!reading) continue;
+    const tier = tierOf(it, reading);
+    const b = byId.get(it.id) || it.rec;
+    if (!tier) { byId.delete(it.id); continue; }
+    if (!b) continue;
+    const rec = { ...b, tier, seen: b.seen || today, read: shown(reading) };
+    if (reading.t?.length) rec.topics = [...new Set([...(b.res ? ['resolution'] : []), ...reading.t])];
+    byId.set(it.id, clean(rec));
+  }
+  const bills = sortBills([...byId.values()]);
+  linkTwins(bills);
+  return bills;
+}
+
+export function save({ bills, changes, status, readings }, dir = 'data') {
+  writeLines(path.join(dir, 'bills.json'), bills);
+  writeLines(path.join(dir, 'changes.json'), changes);
+  writeJson(path.join(dir, 'status.json'), status, true);
+  writeLines(path.join(dir, 'readings.json'), readings);
+  writeJson(path.join(dir, 'topics.json'), TOPICS.map(({ id, label }) => ({ id, label })), true);
+}
+
+// Two passes on one day fold into one event per bill.
+export function addChanges(old, events, today) {
+  const out = old.filter(e => e.on >= addDays(today, -KEEP_DAYS));
+  for (const e of events) {
+    const same = out.find(x => x.on === e.on && x.id === e.id);
+    if (!same) { out.push(e); continue; }
+    const seen = new Set((same.acts || []).map(a => a.d + a.a));
+    Object.assign(same, { ...e, kind: same.kind === 'new' ? 'new' : e.kind, was: same.was || e.was, acts: [...(e.acts || []).filter(a => !seen.has(a.d + a.a)), ...(same.acts || [])].slice(0, 8) });
+    if (!same.was) delete same.was;
+  }
+  return out.sort((a, b) => (a.on === b.on ? (a.id < b.id ? -1 : 1) : a.on < b.on ? 1 : -1));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const today = todayUTC();
+  const states = {};
+  for (const f of fs.existsSync('out') ? fs.readdirSync('out') : []) if (/^[A-Z]{2}\.json$/.test(f)) states[f.slice(0, 2)] = readJson(path.join('out', f));
+  const prev = load();
+  const { bills, status, queue, events } = merge({ states, prev, today });
+  if (prev.bills.length >= 40 && bills.length < prev.bills.length * 0.6 && !process.env.NB_ALLOW_DROP) {
+    console.error(`Refusing to publish ${bills.length} bills against ${prev.bills.length} last time.`); process.exit(1);
+  }
+  save({ bills, changes: addChanges(prev.changes, events, today), status, readings: prev.readings });
+  writeQueue(queue, Object.fromEntries(Object.values(states).flatMap(s => (s.bills || []).map(b => [b.id, b]))), today);
+  const ok = Object.values(states).filter(s => s.ok).length;
+  const lines = [
+    `## ${today}`, '', `${ok} of ${Object.keys(states).length} states finished. ${Object.values(states).reduce((n, s) => n + (s.total || 0), 0).toLocaleString('en-US')} bills scraped, ${Object.values(states).reduce((n, s) => n + (s.texts?.read || 0), 0).toLocaleString('en-US')} new texts scanned, ${bills.length} tracked, ${queue.length} waiting to be read, ${events.length} changes.`, '',
+    '| State | Bills | Texts | Left | Caught | |', '| --- | ---: | ---: | ---: | ---: | --- |',
+    ...CODES.map(c => { const s = states[c]; return s ? `| ${STATES[c]} | ${s.total || 0} | ${s.texts?.read || 0} | ${s.texts?.left || 0} | ${(s.bills || []).length} | ${s.ok ? s.note || '' : `**${s.note || 'failed'}**`}${s.texts?.failed ? ` ${s.texts.failed} texts failed: ${s.texts.error}` : ''} |` : `| ${STATES[c]} | | | | | no result |`; }),
+  ];
+  console.log(lines.join('\n'));
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+}

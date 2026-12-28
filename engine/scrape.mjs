@@ -1,0 +1,193 @@
+// One state's nightly pass, in a GitHub Actions job of its own:  node engine/scrape.mjs TX
+//
+// Runs Open States' scraper for each of the state's current sessions (in their published image, unchanged, at the
+// speed they set for that legislature), downloads the text of every bill that is new or has a new version, and runs
+// the keyword rules over all of it. Writes out/TX.json: every bill the rules caught, what Claude should read, the
+// upcoming hearings, and how the pass went.
+//
+// cache/TX.json remembers which text versions were already scanned, so a night only downloads what changed. If it is
+// lost, the next few nights scan everything again and nothing else is harmed.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { SCRAPER, NEEDS, CODES } from './states.mjs';
+import { sha, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
+import { currentSessions, fromScrape, toSession } from './bills.mjs';
+import { isNuclear, route, scanText } from './rules.mjs';
+import { excerpt, fetchText, signature } from './texts.mjs';
+
+const IMAGE = process.env.NB_IMAGE || 'openstates/scrapers:latest';
+const MIN = 60e3;
+const LIMITS = { scrape: Number(process.env.NB_SCRAPE_MIN || 150), events: Number(process.env.NB_EVENTS_MIN || 12), texts: Number(process.env.NB_TEXT_MIN || 90) };
+// Sites that show a bill's text only to a browser running their scripts. The official summary is read instead.
+const NO_TEXT = new Set(['VA']);
+
+const SESSIONS_PY = `import json,sys
+from openstates.cli.update import get_jurisdiction
+j,_=get_jurisdiction(sys.argv[1])
+print("@@"+json.dumps({"scrapers":list(j.scrapers),"sessions":j.legislative_sessions},default=str))`;
+
+function docker(args, { minutes = 5, name, log }) {
+  return new Promise(resolve => {
+    const p = spawn('docker', ['run', '--rm', '--name', name, ...args]);
+    let out = '', timedOut = false;
+    const sink = log ? fs.createWriteStream(log, { flags: 'a' }) : null;
+    const take = d => { out = (out + d).slice(-400000); sink?.write(d); };
+    p.stdout.on('data', take); p.stderr.on('data', take);
+    const t = setTimeout(() => { timedOut = true; spawn('docker', ['kill', name]); }, minutes * MIN);
+    p.on('error', e => { clearTimeout(t); resolve({ code: 127, out: String(e.message), timedOut }); });
+    p.on('close', code => { clearTimeout(t); sink?.end(); resolve({ code, out, timedOut }); });
+  });
+}
+const lastLine = out => tidy(out.split('\n').filter(l => /error|exception|not found|refused|timed out|\bHTTP\b/i.test(l)).pop() || out.trim().split('\n').pop() || '').slice(0, 240);
+
+const readDir = (dir, prefix) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(f => f.startsWith(prefix) && f.endsWith('.json')).map(f => readJson(path.join(dir, f))).filter(Boolean);
+
+export async function pass(ST, { today = todayUTC(), work = path.resolve('work', ST), log = console.log, scraped = process.env.NB_SCRAPED || '', fetcher = fetchText, sessions: only = process.env.NB_SESSIONS ? process.env.NB_SESSIONS.split(',') : null } = {}) {
+  const st = ST.toLowerCase(), t0 = Date.now();
+  fs.mkdirSync(work, { recursive: true });
+  const cache = { seen: {}, hits: {}, fail: {}, ...(readJson(path.join('cache', `${ST}.json`)) || {}) };
+  const result = { st: ST, at: new Date().toISOString(), ok: false, note: '', sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } };
+
+  const missing = (NEEDS[ST] || []).filter(k => !process.env[k]);
+  if (missing.length && !scraped) return { ...result, waiting: missing, note: `needs ${missing.join(' and ')}` };
+
+  // ---- sessions
+  let list;
+  if (scraped) list = readJson(path.join(scraped, 'sessions.json'))?.sessions || [];
+  else {
+    const r = await docker(['--entrypoint', 'python', IMAGE, '-c', SESSIONS_PY, st], { minutes: 8, name: `nb-${st}-sessions` });
+    const m = /@@(\{.*\})/.exec(r.out);
+    if (!m) return { ...result, note: `couldn't list sessions: ${lastLine(r.out)}` };
+    list = JSON.parse(m[1]).sessions;
+  }
+  const chosen = only ? list.filter(s => only.includes(s.identifier)).map(toSession) : currentSessions(list, today);
+  log(`${ST}: sessions ${chosen.map(s => s.ident).join(', ') || 'none current'}`);
+  if (!chosen.length) return { ...result, ok: true, note: 'between sessions' };
+
+  // ---- the scraper, a session at a time
+  const env = (NEEDS[ST] || []).flatMap(k => ['-e', k]);
+  const records = [];
+  for (const s of chosen) {
+    let dir, r = { code: 0, out: '', timedOut: false };
+    const started = Date.now();
+    if (scraped) dir = path.join(scraped, s.key);
+    else {
+      const label = s.key;
+      dir = path.join(work, 'data', label, st);
+      const left = Math.max(5, LIMITS.scrape - (Date.now() - t0) / MIN);
+      r = await docker(['-v', `${work}:/w`, ...env, '--entrypoint', 'os-update', IMAGE, st, SCRAPER[ST] || 'bills', `session=${s.ident}`, '--scrape', '--datadir', `/w/data/${label}`, '--cachedir', '/w/cache'],
+        { minutes: left, name: `nb-${st}-${label}`, log: path.join(work, `${label}.log`) });
+    }
+    const raw = readDir(dir, 'bill_');
+    const future = s.start && s.start > today;
+    const ok = (r.code === 0 && raw.length > 0) || (future && !raw.length);
+    const note = ok ? (raw.length ? '' : 'not open yet') : r.timedOut ? `stopped after ${Math.round((Date.now() - started) / MIN)} minutes` : raw.length ? `ended early: ${lastLine(r.out)}` : lastLine(r.out) || 'no bills found';
+    result.sessions.push({ ...s, bills: raw.length, ok, ...(note ? { note } : {}) });
+    log(`${ST} ${s.ident}: ${raw.length} bills in ${((Date.now() - started) / MIN).toFixed(1)} min${note ? ` (${note})` : ''}`);
+    for (const b of raw) {
+      try { records.push(fromScrape(b, { st: ST, session: s, today })); } catch (e) { log(`${ST}: skipped ${b.identifier}: ${e.message}`); }
+    }
+  }
+  result.total = records.length;
+  result.ok = result.sessions.every(s => s.ok) && (records.length > 0 || result.sessions.every(s => s.note === 'not open yet'));
+  if (!result.ok) result.note = result.sessions.filter(s => !s.ok).map(s => `${s.ident}: ${s.note}`).join('; ');
+
+  // ---- hearings
+  if (!scraped && records.length) {
+    const r = await docker(['-v', `${work}:/w`, ...env, '--entrypoint', 'os-update', IMAGE, st, 'events', '--scrape', '--datadir', '/w/data/events', '--cachedir', '/w/cache'], { minutes: LIMITS.events, name: `nb-${st}-events`, log: path.join(work, 'events.log') });
+    if (r.code !== 0) log(`${ST}: hearings: ${r.timedOut ? 'stopped at the time limit' : lastLine(r.out)}`);
+  }
+  const hearings = hearingsOf(readDir(scraped ? path.join(scraped, 'events') : path.join(work, 'data', 'events', st), 'event_'), today);
+
+  // ---- texts: everything not scanned yet, the likeliest first
+  const vh = r => (r._v ? sha(`${r._v.url}|${r._v.note}|${r._v.date}`) : '');
+  const todo = [];
+  for (const r of records) {
+    r._h = vh(r);
+    if (!r._v || NO_TEXT.has(ST)) continue;
+    if (cache.seen[r.id] !== r._h) todo.push({ r, rank: isNuclear(r.title, r.desc) ? 0 : route({ title: r.title, desc: r.desc }) ? 1 : 2 });
+  }
+  todo.sort((a, b) => a.rank - b.rank || (a.r.last?.d < b.r.last?.d ? 1 : -1));
+  const stopAt = Date.now() + LIMITS.texts * MIN;
+  let streak = 0, blocked = false, done = 0;
+  for (const { r } of todo) {
+    if (Date.now() > stopAt || blocked) break;
+    done++;
+    let text = null, err = '';
+    for (const url of [r._v.url, ...r._v.alt].slice(0, 2)) {
+      try { text = await fetcher(url); if (text && text.length > 200) break; err = text === null ? 'unreadable format' : 'no text in the file'; text = null; }
+      catch (e) { err = tidy(e.cause?.code || e.message).slice(0, 80); }
+    }
+    if (!text) {
+      result.texts.failed++; result.texts.error = `${err} (${r._v.url.slice(0, 120)})`;
+      cache.fail[r.id] = (cache.fail[r.id] || 0) + 1;
+      if (++streak >= 12 && result.texts.read < 3) blocked = true;
+      if (cache.fail[r.id] >= 3) { cache.seen[r.id] = r._h; delete cache.fail[r.id]; }   // give up on this version, use the summary
+      continue;
+    }
+    streak = 0; delete cache.fail[r.id];
+    result.texts.read++;
+    cache.seen[r.id] = r._h;
+    const scan = scanText(`${r.title}\n${text}`);
+    const way = route({ title: r.title, desc: r.desc, scan });
+    if (way) cache.hits[r.id] = { h: r._h, ...way, nuc: scan.nuc, snips: scan.snips, ex: way.to === 'read' || scan.nuc || scan.gen ? excerpt(text) : excerpt(text, { maxChars: 5000 }), th: sha(text.replace(/\s+/g, ' ')), sig: signature(text), len: text.length, from: 'text', v: r._v.note };
+    else delete cache.hits[r.id];
+  }
+  result.texts.left = todo.length - done;
+  if (blocked) result.texts.note = 'the site refused the downloads';
+
+  // ---- what the rules caught, and what Claude should see
+  const live = new Set(records.map(r => r.id));
+  for (const r of records) {
+    let hit = cache.hits[r.id];
+    if (!hit || (hit.h !== r._h && cache.seen[r.id] === r._h)) {   // no text, or not scanned yet: the title and summary decide for now
+      const way = route({ title: r.title, desc: r.desc });
+      if (!way) { if (!hit) continue; } else {
+        const s = scanText(`${r.title}. ${r.desc || ''}`);
+        hit = { h: r._h, ...way, nuc: s.nuc, snips: s.snips, ex: r.desc ? `${r.title}\n\nOfficial summary: ${r.desc}` : r.title, th: sha(`${r.title}|${r.desc || ''}`), sig: '', len: 0, from: 'summary', v: r._v?.note || '' };
+      }
+    }
+    const { _v, _h, ...rec } = r;
+    const hear = hearings.get(normNumber(r.num));
+    if (hear) rec.hear = hear;
+    result.bills.push({ ...rec, sig: hit.sig || undefined, nuc: hit.nuc || undefined, src: hit.from });
+    result.queue.push({ id: r.id, to: hit.to, p: hit.p, why: hit.why, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len });
+  }
+  for (const k of ['seen', 'hits', 'fail']) for (const id of Object.keys(cache[k])) if (!live.has(id) && result.ok) delete cache[k][id];
+  writeJson(path.join('cache', `${ST}.json`), cache);
+  result.minutes = Math.round((Date.now() - t0) / MIN);
+  log(`${ST}: ${records.length} bills, ${result.texts.read} texts scanned (${result.texts.failed} failed, ${result.texts.left} left), ${result.bills.length} caught by the rules, ${hearings.size} bills with hearings ahead, ${result.minutes} min`);
+  return result;
+}
+
+// Bill number -> its next hearing.
+export function hearingsOf(events, today) {
+  const out = new Map();
+  for (const e of events) {
+    const at = String(e.start_date || '');
+    if (!/^\d{4}-\d{2}-\d{2}/.test(at) || at.slice(0, 10) < today || daysBetween(today, at.slice(0, 10)) > 60) continue;
+    if (/cancel/i.test(`${e.status} ${e.name}`)) continue;
+    const loc = tidy(typeof e.location === 'string' ? e.location : e.location?.name);
+    const url = (e.sources || []).map(s => s.url).find(u => /^https?:/.test(u || '')) || '';
+    for (const item of e.agenda || []) {
+      for (const rel of item.related_entities || []) {
+        if (rel.entity_type !== 'bill' || !rel.name) continue;
+        const k = normNumber(rel.name);
+        const cur = out.get(k);
+        if (!cur || at < cur.at) out.set(k, { at: at.slice(0, 19), day: e.all_day || !/T/.test(at) || undefined, what: tidy(e.name).slice(0, 140), ...(loc && !/^(unknown|tbd|see agenda)$/i.test(loc) ? { where: loc.slice(0, 140) } : {}), ...(url ? { url } : {}) });
+      }
+    }
+  }
+  return out;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const ST = String(process.argv[2] || '').toUpperCase();
+  if (!CODES.includes(ST)) { console.error('Which state? node engine/scrape.mjs TX'); process.exit(2); }
+  let r;
+  try { r = await pass(ST); } catch (e) { console.error(e); r = { st: ST, at: new Date().toISOString(), ok: false, note: `crashed: ${tidy(e.message).slice(0, 200)}`, sessions: [], bills: [], queue: [], hearings: {}, total: 0, texts: { read: 0, failed: 0, left: 0 } }; }
+  writeJson(path.join('out', `${ST}.json`), r);
+  console.log(`${ST}: ${r.ok ? 'ok' : 'NOT OK'} ${r.note || ''}`);
+}
