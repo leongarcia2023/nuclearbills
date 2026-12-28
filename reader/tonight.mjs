@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { missed, next } from './reader.mjs';
+import { needsReading } from '../engine/merge.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'tonight');
@@ -37,7 +38,7 @@ if (cmd === 'start') {
   let have = {};
   try { have = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'readings.json'), 'utf8')); } catch { /* none yet */ }
   const only = (process.argv[3] || '').toUpperCase().split(',').filter(Boolean);      // start VA,CA reads only those states
-  const fresh = id => (!have[id] || have[id].stale || have[id].th !== q.items[id].th) && (!only.length || only.includes(q.items[id].st));
+  const fresh = id => needsReading(q.items[id], q.items[id].sig, have[id]?.stale ? null : have[id]) && (!only.length || only.includes(q.items[id].st));
   q.read = q.read.filter(fresh); q.triage = q.triage.filter(fresh);
   fs.writeFileSync(path.join(DIR, 'queue.json'), JSON.stringify(q));
   // If last night's scrape never started, ask for it now, with a branch that starts it (readings.yml). It is read tomorrow.
