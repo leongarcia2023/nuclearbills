@@ -91,3 +91,35 @@ test('a letter in a tag of its own stays in its word, and Minnesota\u2019s line 
   const mn = Array.from({ length: 30 }, (_, i) => `24.${i + 1} words of line ${i + 1}.\u200b`).join('\n');
   assert.ok(cleanLines(mn).startsWith('words of line 1.\nwords of line 2.'));
 });
+
+// A budget: thousands of lines of money, a few of them about nuclear.
+const power = ['transmission lines for wind farms', 'electric service at data centers', 'generating facilities of public power districts', 'renewable energy at rural schools', 'power plants serving state hospitals', 'electricity used by prisons', 'baseload capacity bought for universities', 'interconnection of state parks', 'integrated resource planning studies', 'clean energy loans to farmers', 'zero emission buses and their power', 'cost recovery cases before the commission'];
+const line = i => `Item ${i}. To the Department of Transportation for ${i % 20 ? `bridge number ${i} on the state highway system` : power[(i / 20) % power.length]}, from the general fund ........ $${1 + (i % 900)},${String(100 + (i * 37) % 900)},000.`;
+const budget = [...Array.from({ length: 1200 }, (_, i) => line(i)), 'Item 90. To the Department of Economic and Community Development, the unexpended balance not to exceed $60,000,000 for nuclear energy supply chain investment fund.', ...Array.from({ length: 1200 }, (_, i) => line(i + 1200))].join('\n');
+
+test('of a state budget, a reader gets the lines on nuclear and nothing else', () => {
+  assert.ok(budget.length > LONG);
+  const got = excerpt(budget);
+  assert.match(got, /not to exceed \$60,000,000 for nuclear energy supply chain investment fund/);
+  assert.ok(got.length < 4000, `${got.length} characters`);
+});
+
+test('in a wordy energy bill, the one line that names nuclear gets in', () => {
+  const law = i => `(${i}) The commission shall review each integrated resource plan for resource adequacy, transmission, interconnection, renewable generation facilities, clean energy and the cost recovery of each electric utility, and shall report on electricity rates in district ${i}.`;
+  const paras = Array.from({ length: 60 }, (_, i) => law(i));
+  paras.splice(45, 0, 'The term includes the heat of a nuclear plant.');
+  for (const maxChars of [2600, 9000]) assert.match(excerpt(paras.join('\n\n'), { maxChars, head: 600 }), /the heat of a nuclear plant/);
+});
+
+test('a definition that names nuclear once is not scored away in a long bill', () => {
+  const paras = Array.from({ length: 700 }, (_, i) => `(${i}) The clerk of county ${i} shall keep a record of every deed and plat filed during the year and send it to the board.`);
+  paras.splice(500, 0, '"Fuel" means coal, oil, wood or nuclear material.');
+  assert.match(excerpt(paras.join('\n\n')), /or nuclear material/);
+});
+
+test('an uprate names a reactor, and a paragraph too long to show whole is shown around it', () => {
+  const filler = 'A large load may contract for clean energy and capacity from any electric generation facility within the transmission region. ';
+  const long = `${filler.repeat(30)}The plant qualifies if investments to increase the maximum thermal power output of such facility resulted in new output. ${filler.repeat(30)}`;
+  const paras = [...Array.from({ length: 30 }, (_, i) => `(${i}) ${filler}`), long, ...Array.from({ length: 30 }, (_, i) => `(${i + 30}) ${filler}`)].join('\n\n');
+  for (const maxChars of [9000, 14000]) assert.match(excerpt(paras, { maxChars }), /maximum thermal power output of such facility resulted in new output/);
+});

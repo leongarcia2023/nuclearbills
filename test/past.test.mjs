@@ -99,3 +99,45 @@ test('in a session about to end, the nightly pass still reads what a look back w
   const m = merge({ states: { NY: { at: '2026-12-28T05:10:00Z', ok: true, total: 5, texts: {}, sessions: [{ key: '2025', bills: 5, start: '2025-01-01', end: '2026-12-31' }], bills, queue } }, prev: { bills: [], changes: [], status: {}, readings: {} }, today: '2026-12-28' });
   assert.deepEqual(m.queue.map(q => q.num), ['S 1', 'S 2', 'S 5']);
 });
+
+test('a bill marked to be read again is fetched and cut anew, once', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nbp-')), ops = [], readings = {}, how = { key: 'k', today: '2026-12-28', status: {}, readings, get: fake(ops), gapMs: 0, cacheDir: dir, log() {} };
+  const run = async () => { ops.length = 0; const r = await lookBack('WI', how); return [ops.filter(o => o === 'getBillText').length, r.queue.find(q => q.id === 'wi-2025-ab3').again]; };
+  try {
+    assert.deepEqual(await run(), [3, undefined]);
+    readings['wi-2025-ab3'] = { v: 'no', c: 'medium', from: 'text', redo: true };
+    assert.deepEqual(await run(), [1, 'redo']);
+    assert.deepEqual(await run(), [0, 'redo'], 'the new passages wait for their reader');
+    readings['wi-2025-ab3'] = { v: 'unsure', c: 'low', from: 'text' };
+    assert.deepEqual(await run(), [1, 'second']);
+    // LegiScan fails: the passages it had stay
+    const get = how.get; readings['wi-2025-ab3'] = { v: 'no', from: 'text', redo: true };
+    how.get = async url => (/op=getBillText/.test(url) ? { status: 200, json: async () => ({ status: 'OK', text: {} }) } : get(url));
+    const r = await lookBack('WI', how), q = r.queue.find(x => x.id === 'wi-2025-ab3');
+    assert.deepEqual([q.from, q.again, r.bills.find(b => b.id === q.id).src], ['text', 'second', 'text']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the state budget is looked through though the search doesn\'t name it, and Texas\'s comes from its PDF', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nbp-')), asked = [];
+  const line = i => `To agency ${i} from the general revenue fund ..... $${i + 1},500,000.`, pages = extra => Array.from({ length: 500 }, (_, i) => (i === 150 ? extra : line(i))).join('\n');
+  const more = {
+    20: { bill_id: 20, number: 'SB1', change_hash: 'x', title: 'General Appropriations Bill.', status: 4, last_action: 'Effective on 9/1/25', last_action_date: '2025-06-22', text: 'The HTML and Word versions of this bill are not available. Please see the PDF for the content of this bill. For additional information, consult the Legislative Budget Board\'s website.' },
+    21: { bill_id: 21, number: 'HB9', change_hash: 'y', title: 'Budget Bill.', status: 4, last_action: 'Signed', last_action_date: '2025-06-22', text: pages('For roads and clean energy standards ..... $5.') },
+    22: { bill_id: 22, number: 'HB10', change_hash: 'z', title: 'Budget Bill.', status: 1, last_action: 'Failed', last_action_date: '2025-06-01', text: pages('nuclear') },
+  };
+  const base = fake([], SESSIONS, more), get = async url => {
+    const q = Object.fromEntries(new URL(url).searchParams), ok = o => ({ status: 200, json: async () => ({ status: 'OK', ...o }) });
+    if (q.op === 'getBill' && more[q.id]) { const b = more[q.id]; return ok({ bill: { ...b, bill_number: b.number, history: [{ date: '2025-01-22', action: 'Filed', chamber: 'S' }], texts: [{ doc_id: Number(q.id) * 10, date: '2025-06-22', type: 'Enrolled', state_link: 'https://capitol.texas.gov/tlodocs/89R/billtext/html/SB00001F.htm' }], sponsors: [] } }); }
+    if (q.op === 'getBillText' && more[Number(q.id) / 10]) return ok({ text: { mime: 'text/html', doc: Buffer.from(`<p>${more[Number(q.id) / 10].text}</p>`).toString('base64') } });
+    return base(url);
+  };
+  const pdf = async url => { asked.push(url); return pages('For the Advanced Nuclear Energy Workforce Development Program ..... $2,000,000.'); };
+  try {
+    const r = await lookBack('TX', { key: 'k', today: '2026-12-28', status: {}, readings: {}, get, pdf, gapMs: 0, cacheDir: dir, log() {} });
+    assert.deepEqual(asked, ['https://capitol.texas.gov/tlodocs/89R/billtext/pdf/SB00001F.pdf']);
+    const q = r.queue.filter(x => /sb1$|hb9$|hb10$/.test(x.id));
+    assert.deepEqual(q.map(x => [x.id, x.to, x.p]), [['tx-2025-sb1', 'read', 2]], 'a budget that never names nuclear goes no further');
+    assert.match(q[0].ex, /Advanced Nuclear Energy Workforce Development Program ..... \$2,000,000/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

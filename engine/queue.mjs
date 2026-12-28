@@ -4,6 +4,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { writeJson } from './util.mjs';
 
+export const LAWS = ['passed_both', 'enacted'];
+
+// A bill Claude has read that should be read again. Its text is fetched and cut into passages anew first (past.mjs,
+// legiscan.mjs, scrape.mjs), and what the page says about it stays up until the new answer is in.
+//   'second'   Claude couldn't judge it, and it has since passed. A stronger model gets more of the text (reader/second.md)
+//   'redo'     someone put "redo": true on its reading in data/readings.json, because it was made from poor passages
+export function reread(reading, stage) {
+  if (reading?.from !== 'text') return '';
+  if (reading.v === 'unsure' && !reading.second && LAWS.includes(stage)) return 'second';
+  return reading.redo ? 'redo' : '';
+}
+
 // Per night. The first nights have a backlog. Bills that are alive or signed go before dead ones, the likeliest first,
 // and the rest wait their turn. They stay in the file, so none is lost if its state isn't reached the next night.
 export const CAPS = { triage: Number(process.env.NB_MAX_TRIAGE || 600), read: Number(process.env.NB_MAX_READ || 160) };

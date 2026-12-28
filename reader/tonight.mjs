@@ -23,8 +23,11 @@ function show() {
     console.log('Now run: node reader/tonight.mjs push');
     return;
   }
-  console.log(`${r.open.length} ${r.open.length === 1 ? 'batch is' : 'batches are'} waiting. Start a separate agent for each one, up to 8 at the same time, with exactly the message shown. Agent type: bill-reader. If that type isn't available, use general-purpose with model sonnet. If one won't start, wait for another to finish and start it again. When they have all finished, run: node reader/tonight.mjs next\n`);
-  for (const o of r.open) console.log(`Read the file ${o.batch} and follow the instructions at its top. Write your answer, JSON only, to ${o.answer}. Use only what is in that file. Do nothing else, and reply with the word done.\n`);
+  const say = o => console.log(`Read the file ${o.batch} and follow the instructions at its top. Write your answer, JSON only, to ${o.answer}. Use only what is in that file. Do nothing else, and reply with the word done.\n`);
+  const hard = r.open.filter(o => o.kind === 'second'), rest = r.open.filter(o => o.kind !== 'second');
+  console.log(`${r.open.length} ${r.open.length === 1 ? 'batch is' : 'batches are'} waiting. Start a separate agent for each one, up to 8 at the same time, with exactly the message shown. If one won't start, wait for another to finish and start it again. When they have all finished, run: node reader/tonight.mjs next\n`);
+  if (rest.length) { console.log(`Agent type: bill-reader. If that type isn't available, use general-purpose with model sonnet.\n`); rest.forEach(say); }
+  if (hard.length) { console.log(`${rest.length ? 'For the rest, a' : 'A'}gent type: bill-judge, a stronger model. These are laws the first reader couldn't judge. If that type isn't available, use general-purpose with model opus.\n`); hard.forEach(say); }
 }
 
 const cmd = process.argv[2];

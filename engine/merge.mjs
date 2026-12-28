@@ -16,7 +16,7 @@ import { todayUTC, readJson, writeJson, writeLines, daysBetween, addDays } from 
 import { diff, event, sortBills } from './bills.mjs';
 import { similarity, LONG } from './texts.mjs';
 import { TOPICS, route } from './rules.mjs';
-import { writeQueue } from './queue.mjs';
+import { reread, writeQueue, LAWS } from './queue.mjs';
 
 export const KEEP_DAYS = 45;          // changes kept on the page
 const KEEP_YEARS = 2;                 // how long a finished session's bills stay: through the second year after it began. Laws stay for good
@@ -36,7 +36,12 @@ export function tierOf(item, reading) {
   if (reading) {
     if (reading.v === 'nuclear') return 'core';
     if (reading.v === 'affects') return reading.e === 'neutral' && reading.i === 1 && reading.c === 'low' ? null : 'indirect';      // a shrug isn't worth a reader's time
-    if (reading.v === 'unsure') return item.p === 1 && !['enacted', 'vetoed', 'failed', 'died'].includes(item.stage) ? 'core' : null;      // worth showing only while it can still turn out to matter
+    // Worth showing while it can still turn out to matter. A law always can, if its title names nuclear or if a second
+    // reader couldn't tell either. Any other unsure law gets that second reading first (reread in queue.mjs).
+    if (reading.v === 'unsure') {
+      if (item.p === 1) return ['vetoed', 'failed', 'died'].includes(item.stage) ? null : 'core';
+      return reading.second && LAWS.includes(item.stage) ? 'indirect' : null;
+    }
     return null;
   }
   return item.p === 1 ? 'core' : null;
@@ -45,12 +50,16 @@ export function tierOf(item, reading) {
 // Does the bill need reading (again)? A new version whose wording is nearly the same keeps the reading it has.
 export function needsReading(item, sig, reading) {
   if (!reading) return true;
+  if (item.again && item.again === reread(reading, item.stage)) return true;      // its passages have been cut anew for this
   if (reading.th === item.th) return item.len > LONG && (reading.v !== 'no' || item.p <= 2) && (item.xv || 1) > (reading.xv || 1);      // the same text, but better passages from it
   if (reading.from === 'summary' && item.from === 'text') return reading.v !== 'no' || item.p <= 2;
   if (reading.from === 'text' && item.from === 'summary') return false;
   if (item.from === 'text' && reading.sig && sig && similarity(reading.sig, sig) >= 0.88 && (reading.nuc || 0) === (item.nuc || 0)) return false;
   return true;
 }
+
+// What the queue says of a bill. One that is read again was screened before, so it goes straight to a reader.
+const waiting = (item, b) => item && { ...item, ...(item.again ? { to: 'read' } : {}), st: b.st, num: b.num, title: b.title, desc: b.desc, stage: b.stage, res: b.res, sig: b.sig, last: b.last };
 
 // On a night LegiScan stands in for a state's own site, its record is thinner and words every action its own way. So
 // the record from the site stays, and only what has happened since is added.
@@ -89,11 +98,11 @@ export function merge({ states, prev, today }) {
     if (!was.last) for (const b of r.bills || []) if (!b.intro) b.first = true;
     const found = new Set();
     for (const x of r.bills || []) {
-      const item = items.get(x.id), p = before.get(x.id), lean = x.ls && p && !p.ls;
-      const b = lean ? settle(p, x) : x;
+      const p = before.get(x.id), lean = x.ls && p && !p.ls;
+      const b = lean ? settle(p, x) : x, item = waiting(items.get(x.id), b);
       const reading = readings[b.id] && !readings[b.id].stale ? readings[b.id] : null;
       if (!reading && past(b, item)) continue;
-      if (item && needsReading(item, b.sig, reading) && !(lean && reading && item.from === 'summary')) queue.push({ ...item, st, num: b.num, title: b.title, desc: b.desc, stage: b.stage, res: b.res, sig: b.sig, last: b.last });
+      if (item && needsReading(item, b.sig, reading) && !(lean && reading && item.from === 'summary')) queue.push(item);
       const tier = tierOf(item || { p: 1 }, reading);
       if (!tier) continue;
       found.add(b.id);
@@ -130,9 +139,9 @@ export function addPast({ states, prev, today }) {
     status[st] = { ...status[st], past: { ...status[st]?.past, ...Object.fromEntries((r.sessions || []).map(({ key, ...s }) => [key, s])) } };
     const items = new Map((r.queue || []).map(q => [q.id, q]));
     for (const x of r.bills || []) {
-      const p = bills.get(x.id), b = x.ls && p && !p.ls ? settle(p, x) : x, item = items.get(b.id);
+      const p = bills.get(x.id), b = x.ls && p && !p.ls ? settle(p, x) : x, item = waiting(items.get(b.id), b);
       const reading = prev.readings[b.id] && !prev.readings[b.id].stale ? prev.readings[b.id] : null;
-      if (item && needsReading(item, b.sig, reading)) queue.push({ ...item, st, num: b.num, title: b.title, desc: b.desc, stage: b.stage, res: b.res, sig: b.sig, last: b.last });
+      if (item && needsReading(item, b.sig, reading)) queue.push(item);
       const tier = tierOf(item || { p: 1 }, reading);
       if (!tier) { bills.delete(b.id); continue; }
       const rec = { ...b, tier, seen: p?.seen || today };

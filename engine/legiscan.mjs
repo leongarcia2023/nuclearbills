@@ -10,7 +10,8 @@
 import path from 'node:path';
 import { sha, tidy, day, sleep, todayUTC, readJson, writeJson, fmtNumber, billId, daysBetween } from './util.mjs';
 import { isNuclear, isResolution, route, scanText, topicsOf } from './rules.mjs';
-import { excerpt, signature, toText, unmark, EXCERPT_V, LONG } from './texts.mjs';
+import { excerpt, fetchText, room, signature, toText, unmark, EXCERPT_V, LONG } from './texts.mjs';
+import { reread } from './queue.mjs';
 
 // Which states, how many queries each may spend a night, and when their next session runs. With LENDS that is 270 a night.
 // Any other state whose site is down for the night, or didn't get through its list, gets SPARE queries: enough for the
@@ -89,15 +90,23 @@ export function fromBill(ST, b, session, today, over) {
   const sponsors = (b.sponsors || []).map(s => tidy(s.name)).filter(Boolean);
   const last = acts[acts.length - 1];
   return {
-    doc: t ? { id: n(t.doc_id), note: tidy(t.type), date: day(t.date) } : null,
+    doc: t ? { id: n(t.doc_id), note: tidy(t.type), date: day(t.date), link: t.state_link || '' } : null,
     rec: { ...base, intro: acts[0]?.d || '', last: last ? { d: last.d, a: last.a } : null, acts: acts.slice(-14).reverse().map(({ d, a, c }) => (c ? { d, a, c } : { d, a })), sponsors: sponsors.slice(0, 5), nsp: sponsors.length || undefined, committee: tidy(b.committee?.name) || undefined,
       links: { page: b.state_link || b.url || '', ...(t ? { text: t.state_link || t.url } : {}) }, ver: t ? { n: tidy(t.type), d: day(t.date) } : undefined,
       ...(next ? { hear: { at: `${day(next.date)}${/^\d\d:\d\d/.test(next.time || '') ? `T${next.time.slice(0, 5)}:00` : ''}`, ...(/^\d\d:\d\d/.test(next.time || '') ? {} : { day: true }), what: tidy(next.description || next.type).slice(0, 140), ...(tidy(next.location) ? { where: tidy(next.location).slice(0, 140) } : {}) } } : {}) },
   };
 }
 
-// A long bill whose passages were picked the old way.
-export const outdated = c => c?.hit?.from === 'text' && c.hit.len > LONG && (c.hit.xv || 1) < EXCERPT_V;
+// Passages to cut anew: a long bill's that were picked the old way, and those of a bill that is to be read again (want).
+export const outdated = (c, want = '') => c?.hit?.from === 'text' && ((c.hit.len > LONG && (c.hit.xv || 1) < EXCERPT_V) || Boolean(want && c.hit.again !== want));
+
+// A bill's text. Texas prints its budget only as a PDF, and LegiScan keeps the web page that says so.
+export async function textOf(L, doc, pdf = fetchText) {
+  const t = (await L.call('getBillText', { id: doc.id })).text || {};
+  const text = t.doc ? await toText(Buffer.from(t.doc, 'base64'), String(t.mime || '').toLowerCase()).catch(() => null) : null;
+  if (!/see\s+the PDF for the content/i.test(text || '') || !/\/html\/[^/]+\.htm$/.test(doc.link)) return text;
+  return pdf(doc.link.replace('/html/', '/pdf/').replace(/\.htm$/, '.pdf'), { timeoutMs: 180000 }).catch(() => null);
+}
 
 // only: the keys of the sessions to cover, when the state's own site has given the rest.
 export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, today = todayUTC(), log = console.log, get, gapMs, cacheDir = 'cache', readings = readJson('data/readings.json', {}) } = {}) {
@@ -130,7 +139,8 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, to
       live.add(rec.id);
       const desc = tidy(m.description), named = isNuclear(rec.title, desc);      // all of it: Illinois' summaries run long
       const way = named ? { to: 'read', p: 1, why: 'its title or summary names nuclear' } : hits.has(n(m.bill_id)) ? { to: 'read', p: 2, why: 'its text mentions nuclear' } : route({ title: rec.title, desc }) || (hits.has(-n(m.bill_id)) ? { to: 'triage', p: 4, why: 'its text is about electric power' } : null);
-      if (way) wanted.push({ m, rec, way, session, over, matters: way.p <= 2 || ['nuclear', 'affects', 'unsure'].includes(readings[rec.id]?.v) });
+      const want = reread(readings[rec.id], rec.stage);
+      if (way) wanted.push({ m, rec, way, want, session, over, matters: way.p <= 2 || Boolean(want) || ['nuclear', 'affects', 'unsure'].includes(readings[rec.id]?.v) });
     }
   }
   if (!only && own.start > today && !result.sessions.some(s => !s.special && s.key === own.start.slice(0, 4))) result.sessions.push({ ident: '', key: own.start.slice(0, 4), name: `${own.start.slice(0, 4)} session`, start: own.start, end: own.end, bills: 0, ok: true, note: 'not open yet' });
@@ -141,16 +151,15 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, to
   for (const w of wanted) {
     const id = w.rec.id;
     let c = cache.ls[id];
-    if (w.matters && !spent && (c?.hash !== w.m.change_hash || (outdated(c) && !dead(w)))) {
+    if (w.matters && !spent && (c?.hash !== w.m.change_hash || (outdated(c, w.want) && (w.want || !dead(w))))) {
       try {
         const got = fromBill(ST, (await L.call('getBill', { id: w.m.bill_id })).bill, w.session, today, w.over);
         const next = { hash: w.m.change_hash, rec: got.rec, doc: got.doc?.id || 0, hit: c?.hit };
-        if (got.doc && (got.doc.id !== c?.doc || outdated(c))) {
-          const t = (await L.call('getBillText', { id: got.doc.id })).text || {};
-          const text = t.doc ? await toText(Buffer.from(t.doc, 'base64'), String(t.mime || '').toLowerCase()).catch(() => null) : null;
+        if (got.doc && (got.doc.id !== c?.doc || outdated(c, w.want))) {
+          const text = await textOf(L, got.doc);
           if (text && text.length > 200) {
             const plain = unmark(text), scan = scanText(`${got.rec.title}\n${plain}`);
-            next.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text), xv: EXCERPT_V, th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note };
+            next.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: w.want === 'second' ? room(w.rec.stage, plain.length, true) : 9000 }), ...(w.want ? { again: w.want } : {}), xv: EXCERPT_V, th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note };
             result.texts.read++;
           } else { result.texts.failed++; result.texts.error = `no text in LegiScan's copy of ${w.rec.num}`; next.doc = 0; }
         }
@@ -163,7 +172,7 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, to
     const hit = c?.hit || cache.hits?.[id] || { nuc: s.nuc, snips: s.snips, ex: excerpt(full, { maxChars: 7000 }), th: sha(full), sig: '', len: full.length, from: 'summary', v: '' };
     if (rec.hear && rec.hear.at.slice(0, 10) < today) delete rec.hear;
     result.bills.push({ ...rec, ...(hit.sig ? { sig: hit.sig } : {}), nuc: hit.nuc || undefined, src: hit.from });
-    result.queue.push({ id: rec.id, ...w.way, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len, ...(hit.xv ? { xv: hit.xv } : {}) });
+    result.queue.push({ id: rec.id, ...w.way, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len, ...(hit.xv ? { xv: hit.xv } : {}), ...(hit.again ? { again: hit.again } : {}) });
   }
   for (const id of Object.keys(cache.ls)) if (/^[a-z]{2}-/.test(id) && !live.has(id)) delete cache.ls[id];
   writeJson(file, cache);
@@ -174,8 +183,8 @@ export async function viaLegiscan(ST, { key, own = LEGISCAN[ST], only = null, to
 
 // The texts of a scraped state's bills that its own site won't let anyone download. wanted(record) says which bills
 // matter by their summary. LegiScan's full-text search adds those whose text mentions nuclear and whose summary doesn't.
-// Calls take(record, text, note) for each new text.
-export async function borrowTexts(ST, records, { key, wanted, take, cache, today = todayUTC(), log = console.log, get, gapMs, nightly = LENDS[ST] || SPARE } = {}) {
+// Calls take(record, text, note) for each new text, and for a bill that anew(record) says to read again.
+export async function borrowTexts(ST, records, { key, wanted, take, anew = () => false, cache, today = todayUTC(), log = console.log, get, gapMs, nightly = LENDS[ST] || SPARE } = {}) {
   const L = client({ key, limit: nightly, get, gapMs });
   const lent = (cache.lent ||= {});
   const loose = id => (ST === 'FL' ? id.replace(/-([hs])[a-z]*(\d+)$/, '-$1$2') : id);      // LegiScan doesn't say whether Florida's H 11 is a bill or a resolution
@@ -193,15 +202,14 @@ export async function borrowTexts(ST, records, { key, wanted, take, cache, today
       for (const r of rows(sr.results || sr)) nuclear.add(n(r.bill_id));
       for (const m of all) { const id = loose(billId(ST.toLowerCase(), String(year), fmtNumber(m.number))); if (byId.has(id) && !found.has(id)) found.set(id, m); }
     }
-    const todo = [...found].map(([id, m]) => ({ r: byId.get(id), m, hit: nuclear.has(n(m.bill_id)) })).filter(x => (x.hit || wanted(x.r)) && lent[x.r.id]?.hash !== x.m.change_hash)
+    const todo = [...found].map(([id, m]) => ({ r: byId.get(id), m, hit: nuclear.has(n(m.bill_id)) })).filter(x => anew(x.r) || ((x.hit || wanted(x.r)) && lent[x.r.id]?.hash !== x.m.change_hash))
       .sort((a, b) => Number(b.hit) - Number(a.hit) || (String(a.m.last_action_date) < String(b.m.last_action_date) ? 1 : -1));
     for (const { r, m } of todo) {
       if (spent) { out.left++; continue; }
       try {
         const doc = [...((await L.call('getBill', { id: m.bill_id })).bill.texts || [])].filter(t => t.doc_id).sort((x, y) => String(x.date).localeCompare(String(y.date)) || n(x.doc_id) - n(y.doc_id)).pop();
-        if (doc && lent[r.id]?.doc !== n(doc.doc_id)) {
-          const t = (await L.call('getBillText', { id: n(doc.doc_id) })).text || {};
-          const text = t.doc ? await toText(Buffer.from(t.doc, 'base64'), String(t.mime || '').toLowerCase()).catch(() => null) : null;
+        if (doc && (anew(r) || lent[r.id]?.doc !== n(doc.doc_id))) {
+          const text = await textOf(L, { id: n(doc.doc_id), link: doc.state_link || '' });
           if (text && text.length > 200) { take(r, text, tidy(doc.type)); out.read++; } else { out.failed++; out.error = `no text in LegiScan's copy of ${r.num}`; }
         }
         lent[r.id] = { hash: m.change_hash, doc: n(doc?.doc_id) };

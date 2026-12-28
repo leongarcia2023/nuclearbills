@@ -11,10 +11,10 @@ Times are UTC.
 1. **Scrape** (05:07, `.github/workflows/nightly.yml`). One job per state runs [Open States](https://github.com/openstates/openstates-scrapers)' scraper for each current session, at the pace they set for that legislature. Then it downloads the text of every bill that is new or has a new version (`engine/scrape.mjs`).
 2. **Rules** (`engine/rules.mjs`). Keyword rules read all of that text, for free. Anything that names nuclear, or touches the energy law nuclear power lives under, goes on. The rules only ever send a bill on or leave it out for lack of any sign. They never overrule a reading.
 3. **Merge** (`engine/merge.mjs`). Every state's results become one snapshot in `data/`, along with what changed since yesterday. What still needs reading goes to the `queue` branch.
-4. **Read** (about 12:20). A scheduled Claude task on León's plan clones this repository and runs `reader/tonight.mjs`. Small agents on Claude Sonnet, a mid-size model, first screen titles and key passages, then read what is left and write the verdict, headline, summary, effect and quote. The script checks every answer, including that each quote is really in the bill, and sends bad ones back. The results are pushed on a `claude/readings-...` branch.
+4. **Read** (about 12:20). A scheduled Claude task on León's plan clones this repository and runs `reader/tonight.mjs`. Small agents on Claude Sonnet, a mid-size model, first screen titles and key passages, then read what is left and write the verdict, headline, summary, effect and quote. A law they can't judge gets a second look the next night, by Claude Opus with more of its text. The script checks every answer, including that each quote is really in the bill, and sends bad ones back. The results are pushed on a `claude/readings-...` branch.
 5. **Publish** (`.github/workflows/publish.yml`). Checks the answers again, saves them, builds the site, publishes it, and tells the alerts Worker, which sends the morning's emails. If no reading arrives, it still publishes and sends at 13:40. If GitHub skipped the night's scrape, the reading task notices and starts it.
 
-Nothing here calls the Claude API, and there is no API key. A bill is read once, and again only when its text really changes. Of a very long one, Claude reads the passages that matter most (`excerpt` in `engine/texts.mjs`): a limit on new reactors being lifted or added, then what the law does about nuclear, then what it does to the power business around it.
+Nothing here calls the Claude API, and there is no API key. A bill is read once, and again only when its text really changes. Of a very long one, Claude reads the passages that matter most (`excerpt` in `engine/texts.mjs`): a limit on new reactors being lifted or added, then what the law does about nuclear, then what it does to the power business around it. Of a state budget it reads only the lines that name nuclear, and who gets the money.
 
 ## Sessions that are over
 
@@ -25,7 +25,7 @@ Most legislatures sit for a few months, so for much of the year a state has noth
 | | |
 | --- | --- |
 | `engine/` | The nightly pass. `rules.mjs` decides what gets looked at. `states.mjs` holds each state's quirks. `past.mjs` looks back. |
-| `reader/` | The reading session's script, and the instructions Claude reads by (`triage.md`, `read.md`). |
+| `reader/` | The reading session's script, and the instructions Claude reads by (`triage.md`, `read.md`, and `second.md` for a second look). |
 | `site/` | The page. `engine/site.mjs` adds the data, the spreadsheet, the RSS feeds and the hearings calendar. |
 | `worker/` | The email alerts: a Cloudflare Worker with a small database. |
 | `data/` | The bills, their changes, each state's last check, and every reading. |
@@ -50,6 +50,8 @@ node reader/tonight.mjs start
 node reader/tonight.mjs next     # until it says DONE
 node reader/tonight.mjs push
 ```
+
+To have bills read again, put `"redo": true` on their readings in `data/readings.json`. The next pass cuts their passages anew and queues them, and the page keeps what it says until the new answer is in. For a finished session that is the next look back.
 
 The alerts Worker runs on Cloudflare as [nuclearbills.pages.dev](https://nuclearbills.pages.dev/api/health). To update it, run `npm run build` in `worker/` and upload `dist/nuclearbills.zip` in the Cloudflare dashboard (Workers & Pages, nuclearbills, Create deployment). It has two settings there: the D1 binding `DB` and the secret `RESEND_API_KEY`. It makes its own tables and its own signing key.
 

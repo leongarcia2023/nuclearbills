@@ -36,7 +36,7 @@ export function checkReading(o, item) {
   const v = String(o.v || '').toLowerCase();
   if (!['nuclear', 'affects', 'no', 'unsure'].includes(v)) return { error: `"v" is ${JSON.stringify(o.v)}` };
   const c = ['high', 'medium', 'low'].includes(o.c) ? o.c : 'medium';
-  const base = { v, c, th: item.th, from: item.from, nuc: item.nuc || 0, ...(item.sig ? { sig: item.sig } : {}), ...(item.v ? { ver: item.v } : {}), ...(item.xv ? { xv: item.xv } : {}) };
+  const base = { v, c, th: item.th, from: item.from, nuc: item.nuc || 0, ...(item.sig ? { sig: item.sig } : {}), ...(item.v ? { ver: item.v } : {}), ...(item.xv ? { xv: item.xv } : {}), ...(item.again === 'second' ? { second: true } : {}) };
   if (v === 'no' || (v === 'unsure' && !o.s)) return { reading: base };
   const h = tidy(o.h, 110).replace(/\.$/, ''), s = outward(tidy(o.s, 520)), w = outward(tidy(o.w, 320));
   if (h.length < 8 || s.length < 20) return { error: '"h" or "s" is missing' };
@@ -114,11 +114,13 @@ export function next(dir) {
   for (const [name, b] of Object.entries(S.batches)) if (!b.done) open.push(name);
   const inFlight = new Set(Object.values(S.batches).filter(b => !b.done).flatMap(b => b.ids));
   const todoT = q.triage.filter(id => S.triage[id] === undefined && !inFlight.has(id));
-  const tHead = fs.readFileSync(path.join(HERE, 'triage.md'), 'utf8').trim(), rHead = fs.readFileSync(path.join(HERE, 'read.md'), 'utf8').trim();
+  const [tHead, rHead, sHead] = ['triage.md', 'read.md', 'second.md'].map(f => fs.readFileSync(path.join(HERE, f), 'utf8').trim());
   for (let i = 0; i < todoT.length; i += TRIAGE_PACK) { const ids = todoT.slice(i, i + TRIAGE_PACK); issue('triage', ids, ids.map(id => triageBlock(q.items[id])).join('\n'), tHead); }
   if (!open.length) {
     const ids = [...q.read, ...q.triage.filter(id => S.triage[id] === 1)].filter(id => !S.readings[id] && !inFlight.has(id));
-    for (const p of packs(ids, q.items)) issue('read', p, p.map(id => billBlock(q.items[id]) + (S.notes[id] ? `(Your last answer for this bill was sent back: ${S.notes[id]}.)\n` : '')).join('\n'), rHead);
+    const hand = (kind, some, head) => { for (const p of packs(some, q.items)) issue(kind, p, p.map(id => billBlock(q.items[id]) + (S.notes[id] ? `(Your last answer for this bill was sent back: ${S.notes[id]}.)\n` : '')).join('\n'), head); };
+    const hard = id => q.items[id].again === 'second';      // laws the first reader couldn't judge, for a stronger model
+    hand('read', ids.filter(id => !hard(id)), rHead); hand('second', ids.filter(hard), `${rHead}\n\n${sHead}`);
   }
   put(file('state.json'), JSON.stringify(S));
   // what has been accepted so far, so a session that has to stop early still leaves its work behind

@@ -184,6 +184,18 @@ export function topicsOf({ title, desc = '', resolution = false }) {
 
 // ---- the full text
 
+// A state budget, going by its text: long, with a dollar amount every few words. Real ones have 20 to 90 of them for every
+// 10,000 characters, and no other long law read so far has 8. A budget names nuclear in a line or two out of thousands,
+// and those lines are all a reader needs (excerpt in texts.mjs). A short bill can be thick with amounts and about anything.
+const AMOUNT = /\$ ?\d|\b\d{1,3}(?:,\d{3})+\b/g;
+export function isBudget(text) {
+  const t = String(text || '');
+  return t.length > 20000 && (t.match(AMOUNT) || []).length > t.length / 800;
+}
+// The budget itself, going by its title, for when there is only a list of titles to go by.
+const BUDGET = /^(?:the )?(?:(?:general|state|omnibus|annual|\d{4}) )*(?:government )?(?:appropriations?|budget) (?:act|bill)\b|^state budget\b|\bmak(?:e|es|ing) (?:[\w-]+ ){0,6}appropriations? for (?:the )?(?:support|expenses?|maintenance|purpose|fiscal|biennium|fy)/i;
+export const titledBudget = title => BUDGET.test(String(title || '').trim());
+
 // Mentions that come along for the ride: emergency powers, insurance exclusions, hazmat lists, radiation rules.
 const PASSING = [
   /\b(chemical|biological|radiological|explosive)s?\b[^.;\n]{0,80}\bnuclear\b/gi,
@@ -310,8 +322,8 @@ function around(t, at, len, pad = 130) {
   return (a > 0 ? '... ' : '') + t.slice(a, b).replace(/\s+/g, ' ').trim() + (b < t.length ? ' ...' : '');
 }
 
-// What a bill's full text has in it: nuc (mentions that count), weak (passing ones), score (energy hooks), and
-// the passages that show it, at most three.
+// What a bill's full text has in it: nuc (mentions that count), weak (passing ones), score (energy hooks), whether it is
+// a budget, and the passages that show it, at most three.
 export function scanText(text) {
   const t = strip(text);
   let weak = 0;
@@ -341,7 +353,7 @@ export function scanText(text) {
   const about = isAbout(t);
   const lines = snips.length ? snips : bestSentences(t);
   if (!lines.length) for (const h of [...hooks].sort((a, b) => b.weight - a.weight).slice(0, 2)) lines.push(around(t, h.at, h.len, 110));
-  return { nuc, weak, terms, score, hooks: hooks.map(h => h.name), gen: about.gen, use: about.use, snips: lines };
+  return { nuc, weak, terms, score, hooks: hooks.map(h => h.name), gen: about.gen, use: about.use, budget: isBudget(t), snips: lines };
 }
 
 // Where a bill goes: 'read' (Claude reads the text), 'triage' (Claude looks at the title and passages first), or null.
@@ -350,6 +362,7 @@ export function scanText(text) {
 export function route({ title, desc = '', scan = null, brief = !scan }) {
   if (isNuclear(title, desc)) return { to: 'read', p: 1, why: 'its title or summary names nuclear' };
   const s = scan || scanText(joined(title, desc));   // no text to be had: the title and summary have to do
+  if (scan && s.budget) return s.nuc ? { to: 'read', p: 2, why: `it is a state budget, and its text mentions nuclear ${s.nuc === 1 ? 'once' : `${s.nuc} times`}` } : null;
   if (s.nuc >= 3) return { to: 'read', p: 2, why: `its text mentions nuclear ${s.nuc} times` };
   if (s.nuc >= 1) return { to: 'triage', p: 3, why: 'its text mentions nuclear' };
   const enough = brief ? s.score >= 1 || s.gen >= 1 || s.use >= 2 : s.score >= 3 || (s.gen >= 1 && s.gen + s.use >= 2) || s.gen >= 2;

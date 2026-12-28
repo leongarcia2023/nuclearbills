@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pass } from '../engine/scrape.mjs';
-import { merge, addChanges, needsReading, linkTwins, carry, newest } from '../engine/merge.mjs';
+import { merge, addChanges, addPast, needsReading, linkTwins, carry, newest, tierOf } from '../engine/merge.mjs';
 import { writeQueue } from '../engine/queue.mjs';
 import { take, accept, retell } from '../engine/readings.mjs';
 import { next } from '../reader/reader.mjs';
@@ -224,4 +224,42 @@ test('an older pass that finishes late does not replace a newer good one', () =>
   const states = { NY: { at: early, ok: false }, NJ: { at: early, ok: true }, PA: { at: early, ok: true }, ME: { at: early, ok: false }, MD: { at: early, ok: true } };
   assert.deepEqual(Object.keys(newest(states, status)), ['NJ', 'PA', 'MD']);     // PA's later pass failed, so this one counts
   assert.deepEqual(Object.keys(newest({ NY: { at: early, ok: true } }, status)), []);
+});
+
+test('a law Claude couldn\'t judge gets a second reading, and is never just dropped', () => {
+  const unsure = { v: 'unsure', c: 'low', from: 'text', th: 'a', nuc: 1, h: 'Revises rules for large power buyers', s: 'It is unclear whether nuclear counts.', e: 'neutral', i: 1 };
+  const item = { th: 'a', from: 'text', nuc: 1, p: 3, to: 'triage', stage: 'enacted' };
+  assert.equal(needsReading(item, '', unsure), false, 'not before its passages are cut anew');
+  assert.equal(needsReading({ ...item, again: 'second' }, '', unsure), true);
+  assert.equal(needsReading({ ...item, again: 'second', stage: 'introduced' }, '', unsure), false, 'only once it has passed');
+  assert.equal(needsReading({ ...item, again: 'second' }, '', { ...unsure, second: true }), false, 'and only once');
+  assert.equal(needsReading({ ...item, again: 'redo' }, '', { ...unsure, v: 'no', redo: true }), true);
+  assert.equal(needsReading({ ...item, again: 'redo' }, '', { ...unsure, v: 'no' }), false, 'the new answer is in');
+  assert.deepEqual([tierOf(item, unsure), tierOf(item, { ...unsure, second: true }), tierOf({ ...item, stage: 'died' }, { ...unsure, second: true })], [null, 'indirect', null]);
+  assert.deepEqual([tierOf({ ...item, p: 1 }, unsure), tierOf({ ...item, p: 1, stage: 'died' }, unsure)], ['core', null], 'a law whose title names nuclear stays up meanwhile');
+
+  // in the queue it goes straight to a reader, and what the page says of a bill stays until the new answer is in
+  const bill = { id: 'va-2026-hb369', st: 'VA', ses: '2026', num: 'HB 369', title: 'Electric utilities', stage: 'enacted', ls: true, intro: '2026-01-12', last: { d: '2026-03-31', a: 'Signed' }, acts: [], topics: [], links: {} };
+  const old = { ...unsure, v: 'affects', c: 'medium', i: 2, redo: true };
+  const m = addPast({ states: { VA: { sessions: [], bills: [bill], queue: [{ id: bill.id, ...item, again: 'redo', ex: 'x', why: 'y' }] } }, prev: { bills: [], status: {}, readings: { [bill.id]: old } }, today: '2026-12-28' });
+  assert.deepEqual([m.queue.map(q => [q.to, q.stage, q.st]), m.bills.map(b => b.read.h)], [[['read', 'enacted', 'VA']], ['Revises rules for large power buyers']]);
+});
+
+test('second readings go to the stronger model with their own instructions, and are marked', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nb2-'));
+  try {
+    const mk = (id, o = {}) => ({ id, st: 'VA', num: 'HB 1', title: 'Electric utilities', stage: 'enacted', to: 'read', p: 3, why: 'its text mentions nuclear', th: id, from: 'text', nuc: 1, snips: [], ex: 'Plants that increase their maximum thermal power output qualify.', ...o });
+    const items = { 'va-2026-hb1': mk('va-2026-hb1'), 'va-2026-hb2': mk('va-2026-hb2', { again: 'second' }), 'va-2026-hb3': mk('va-2026-hb3', { again: 'redo' }) };
+    fs.writeFileSync(path.join(dir, 'queue.json'), JSON.stringify({ date: '2026-12-28', read: Object.keys(items), triage: [], items }));
+    const step = next(dir);
+    assert.deepEqual(step.open.map(o => [o.kind, o.bills]), [['read', 2], ['second', 1]]);
+    const text = f => fs.readFileSync(step.open.find(o => o.kind === f).batch, 'utf8');
+    assert.match(text('second'), /This is a second look/); assert.match(text('second'), /Write a JSON array/); assert.doesNotMatch(text('read'), /second look/);
+    const say = id => ({ id, v: 'affects', h: 'Lets large buyers count uprated plants', s: 'Large customers may contract with plants that raise their output.', w: 'An uprate could find a buyer.', e: 'helps', i: 3, t: ['loads'], q: 'increase their maximum thermal power output', c: 'high' });
+    for (const o of step.open) fs.writeFileSync(o.answer, JSON.stringify(o.kind === 'second' ? [say('va-2026-hb2')] : [say('va-2026-hb1'), say('va-2026-hb3')]));
+    const { done, readings } = next(dir);
+    assert.deepEqual([done, readings['va-2026-hb1'].second, readings['va-2026-hb2'].second], [true, undefined, true]);
+    assert.equal(accept('va-2026-hb2', readings['va-2026-hb2'], items['va-2026-hb2']).second, true, 'and still is once it has been taken in');
+    assert.equal(accept('va-2026-hb3', readings['va-2026-hb3'], items['va-2026-hb3']).redo, undefined);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

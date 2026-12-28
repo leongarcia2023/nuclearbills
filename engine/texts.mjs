@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isBudget } from './rules.mjs';
 import { sleep } from './util.mjs';
 
 // Raise this when the way texts are read changes, or the keyword rules do: every state then scans its bills again, once.
@@ -150,8 +151,10 @@ const nuclearIn = s => (s.match(STRONG) || []).length;
 const score = p => nuclearIn(p) * 6 + (p.match(ENERGY) || []).length * 2 + (DEFINITION.test(p) && (p.match(ENERGY) || nuclearIn(p)) ? 5 : 0);
 // In a thousand-page bill, pages of old law mention nuclear more often than the one paragraph being changed. So there,
 // what is added or struck counts for more than what is only reprinted, and a ban for more than a definition.
-const NAMED = /\b(nuclear|reactors?|uranium|fission\w*|fusion (energy|power|machines?|devices?)|radioactive|spent fuel|SMRs?|HALEU|thorium)\b/gi;
+// An uprate is a reactor's too, and Virginia wrote a whole law about them (HB 369, 2026) without the word nuclear.
+const NAMED = /\b(nuclear|reactors?|uranium|fission\w*|fusion (energy|power|machines?|devices?)|radioactive|spent fuel|SMRs?|HALEU|thorium|atomic energy|uprat(?:es?|ed|ing)|thermal power output)\b/gi;
 const MARKET = /\b(integrated resource plan\w*|(clean|carbon[- ]free|zero[- ]carbon|zero[- ]emissions?) (energy|electricity|resources?|generation|power|facilit\w+|credits?)|portfolio standard|baseload|dispatchable|firm (power|capacity|resources?)|resource adequacy|large (electric )?loads?|data cent(er|re)s?|cost recovery|construction work in progress|certificate of (public )?(convenience|need)|new generation)\b/gi;
+const NAMES = new RegExp(NAMED.source, 'i'), AMOUNTS = /\d,\d{3}\b/;      // is there one, and where
 // What a law does about nuclear, against what it only mentions.
 const ACTION = /\b(advanced (?:nuclear|reactors?)|new nuclear|small modular|micro-?reactors?|site readiness|construct\w*|pilot|programs?|grants?|loans?|fund(?:ing|ed)?|study|task force|working group|council|tax credits?|exempt\w*|incentives?|procure\w*|solicitations?|authority|establish\w*|creat(?:e|es|ed)|long-term (?:contract|pricing)|early site permit|licens\w+)\b/gi;
 // How a plant's cost is paid before it runs. No other clause of a power bill matters as much to a reactor.
@@ -168,8 +171,11 @@ function scoreLong(text) {
   const base = Math.min(n, 4) * 5 + Math.min(does, 5) * 6 + power + Math.min(market, 3) * 4 + Math.min(80, weight) + (BAN.test(p) ? 30 : 0) + (LIMIT.test(p) ? 40 : 0) + (by.some(c => BAN.test(c.s)) ? 80 : 0) - (DEFINITION.test(p) ? 15 : 0);
   return gone ? base / 2 : base;      // old law on its way out says less than what replaces it
 }
-// How passages are picked. Raise it when that changes, and long bills already read are cut and read again (LONG).
+// How passages are picked. Raise it when that changes for the better, and every long bill already read is cut and read
+// again (LONG). To have only some bills read again, long or short, mark their readings redo (reread in queue.mjs).
 export const EXCERPT_V = 3, LONG = 60000;
+// How much of a bill a reader gets: least of one that died, most of a law the first reader couldn't judge.
+export const room = (stage, length, second) => (second ? 24000 : length <= LONG && ['died', 'failed', 'vetoed'].includes(stage) ? 2600 : 9000);
 
 // The line at the top or foot of every printed page: "SB0025 Enrolled - 964 - LRB104 07069 BAB 17106 b".
 const HEADING = /LRB|engrossment|engrossed|\benrolled\b|governor ch\.|laws of|public act no|bill no\. #$|session law #|\bpage #|^(?:HEA|LB|SS#|[HS]\.?B\.?|HF|SF|AB) ?#|^[\u2013\u2014-]? ?# ?[\u2013\u2014-]?$|^# #$/i;
@@ -179,12 +185,12 @@ function dropHeadings(t) {
   return lines.filter(l => !(seen.get(shape(l)) >= 8 && HEADING.test(shape(l)))).join('\n');
 }
 // Running text in pieces of about 700 characters that end where a sentence does, or where a new section starts. What was
-// being added or struck when one ended still is when the next begins.
+// being added or struck when one ended still is when the next begins. The dots that lead to an amount end nothing.
 function pieces(t) {
   const out = [];
   let cur = '', open = '';
   const end = () => { if (cur) out.push(cur); cur = ''; };
-  const sentences = t.replace(/\s*\n\s*/g, ' ').replace(/-\} \{-|\+\} \{\+/g, ' ').split(/(?<=[.;:][+-]?\}?)\s+/).flatMap(x => (x.length > 1100 ? x.match(/.{1,700}(?:,(?=\s)|\s(?=(?:and|or|if|unless|except) )|$)|.{1,900}(?=\s|$)|.+/g) : [x])).map(x => x.trim()).filter(Boolean);
+  const sentences = t.replace(/\s*\n\s*/g, ' ').replace(/-\} \{-|\+\} \{\+/g, ' ').split(/(?<=[.;:][+-]?\}?)(?<!\. ?\.)\s+/).flatMap(x => (x.length > 1100 ? x.match(/.{1,700}(?:,(?=\s)|\s(?=(?:and|or|if|unless|except) )|$)|.{1,900}(?=\s|$)|.+/g) : [x])).map(x => x.trim()).filter(Boolean);
   for (const sentence of sentences) {
     if (cur.length > 200 && /^(?:\{[+-])?\W{0,3}(?:sec(?:tion|\.)|article|\u00a7) ?[\dIVX]/i.test(sentence)) end();
     cur += (cur ? ' ' : '') + sentence;
@@ -204,27 +210,40 @@ const grams = p => {
 };
 
 // The passages worth a reader's tokens: the opening (title and enacting clause), then the paragraphs that most
-// concern nuclear and power, with their neighbors for context, in the bill's own order.
+// concern nuclear and power, with their neighbors for context, in the bill's own order. Whatever names nuclear is why the
+// bill was caught, so the best of it always gets in.
 export function excerpt(text, { maxChars = 9000, head = 1100 } = {}) {
   let t = String(text || '').trim();
   if (t.length <= maxChars) return t;
-  const long = t.length > LONG;
+  const long = t.length > LONG, budgetBill = isBudget(t);
   if (long) t = dropHeadings(t);
   let paras = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
   const middle = paras.map(p => p.length).sort((a, b) => a - b)[Math.floor(paras.length / 2)];
   if (long || paras.length < 8 || middle < 130 || paras.some(p => p.length > maxChars / 2)) paras = pieces(t);      // flowing text, or a line at a time
   const keep = new Set(), had = new Set();
   const lead = Math.min(long ? head * 0.6 : head, maxChars / 4);
-  const budget = maxChars - lead;
+  const budget = maxChars - lead, most = Math.min(Math.max(2000, maxChars / 5), budget - 6);
   let used = 0;
-  const scored = paras.map((p, i) => ({ i, s: long ? scoreLong(p) : score(p) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.i - b.i);
+  const scored = paras.map((p, i) => ({ i, s: long ? scoreLong(p) : score(p), named: Boolean(p.match(NAMED)) })).filter(x => x.s > 0 || x.named).sort((a, b) => b.s - a.s || a.i - b.i);
+  const naming = scored.filter(x => x.named), others = scored.filter(x => !x.named);
   const take = j => {
-    const cost = Math.min(paras[j].length, 2000) + 6;
-    if (used + cost > budget) return false;
+    const cost = Math.min(paras[j].length, most) + 6;
+    if (keep.has(j) || used + cost > budget) return false;
     keep.add(j); used += cost;
     return true;
   };
-  if (long) {
+  // A paragraph too long to show whole is shown from just before its first word on nuclear.
+  const cut = p => {
+    if (p.length <= most) return p;
+    const at = Math.max(0, Math.min(p.search(NAMES) - Math.round(most * 0.3), p.length - most)), from = at ? p.indexOf(' ', at) + 1 : 0;
+    return `${from ? '[...] ' : ''}${p.slice(from, from + most)}${from + most < p.length ? ' [...]' : ''}`;
+  };
+  if (budgetBill && naming.length) {
+    // The lines that name nuclear and nothing else, each with its amount if that comes in the next piece. Then what
+    // stands before them, which says whose money it is.
+    for (const { i } of naming) if (take(i) && i + 1 < paras.length && !AMOUNTS.test(paras[i].slice(paras[i].search(NAMES)))) take(i + 1);
+    for (const { i } of naming) if (i) take(i - 1);
+  } else if (long) {
     // The best passage, then the next best, and so on. Each one taken makes its neighbors worth a little less, so that a
     // long section on fees doesn't crowd out the rest, and the same definition in one Act after another is read once.
     let bans = 0;
@@ -240,9 +259,11 @@ export function excerpt(text, { maxChars = 9000, head = 1100 } = {}) {
       }
     };
     // What names nuclear comes first, with a quarter kept for what the bill does to the power business around it.
-    const named = scored.filter(x => paras[x.i].match(NAMED)).slice(0, 500), rest = scored.filter(x => !paras[x.i].match(NAMED)).slice(0, 300);
+    const named = naming.slice(0, 500), rest = others.slice(0, 300);
     pick(named, budget * 0.75); pick(rest, budget); pick(named, budget);
   } else {
+    // Energy law is wordy, and used to crowd out the one line that names nuclear. So up to half the room is for those.
+    for (const { i } of naming) { if (used > budget / 2) break; take(i); }
     for (const { i, s } of scored) {
       for (const j of s >= 6 ? [i, i - 1, i + 1] : [i]) if (j >= 0 && j < paras.length && !keep.has(j)) take(j);
       if (used >= budget) break;
@@ -253,7 +274,7 @@ export function excerpt(text, { maxChars = 9000, head = 1100 } = {}) {
   for (let j = 0; j < paras.length; j++) {
     if (!keep.has(j)) continue;
     if (j !== last + 1) out.push('[...]');
-    out.push(paras[j].length > 2000 ? paras[j].slice(0, 2000) + ' [...]' : paras[j]);
+    out.push(cut(paras[j]));
     last = j;
   }
   if (last !== paras.length - 1) out.push('[...]');

@@ -15,7 +15,8 @@ import { SCRAPER, NEEDS, REFUSES, CODES, aheadSession } from './states.mjs';
 import { addDays, sha, sleep, todayUTC, readJson, writeJson, normNumber, daysBetween, tidy } from './util.mjs';
 import { currentSessions, fromScrape, settleDrafts, toSession } from './bills.mjs';
 import { isNuclear, route, scanText } from './rules.mjs';
-import { excerpt, fetchText, signature, unmark, TEXT_V } from './texts.mjs';
+import { excerpt, fetchText, room, signature, unmark, TEXT_V } from './texts.mjs';
+import { reread } from './queue.mjs';
 import { LEGISCAN, SPARE, borrowTexts, viaLegiscan } from './legiscan.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -65,7 +66,7 @@ export function lastSessions(raw, s) {
 
 const readDir = (dir, prefix) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(f => f.startsWith(prefix) && f.endsWith('.json')).map(f => readJson(path.join(dir, f))).filter(Boolean);
 
-export async function pass(ST, { today = todayUTC(), work = path.resolve('work', ST), log = console.log, scraped = process.env.NB_SCRAPED || '', fetcher = fetchText, pauseMs = 20000, borrow = process.env.LEGISCAN_API_KEY ? { key: process.env.LEGISCAN_API_KEY } : null, leave = false, sessions: only = process.env.NB_SESSIONS ? process.env.NB_SESSIONS.split(',') : null } = {}) {
+export async function pass(ST, { today = todayUTC(), work = path.resolve('work', ST), log = console.log, scraped = process.env.NB_SCRAPED || '', fetcher = fetchText, pauseMs = 20000, borrow = process.env.LEGISCAN_API_KEY ? { key: process.env.LEGISCAN_API_KEY } : null, leave = false, readings = readJson('data/readings.json', {}), sessions: only = process.env.NB_SESSIONS ? process.env.NB_SESSIONS.split(',') : null } = {}) {
   const st = ST.toLowerCase(), t0 = Date.now();
   fs.mkdirSync(work, { recursive: true }); fs.mkdirSync('cache', { recursive: true });
   const cache = { seen: {}, hits: {}, fail: {}, ...(readJson(path.join('cache', `${ST}.json`)) || {}) };
@@ -142,11 +143,11 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
 
   // ---- texts: everything not scanned yet, the likeliest first
   const vh = r => (r._v ? sha(`${r._v.url}|${r._v.note}|${r._v.date}`) : '');
-  const todo = [];
+  const todo = [], want = r => reread(readings[r.id], r.stage), anew = r => Boolean(want(r)) && cache.hits[r.id]?.again !== want(r);      // to be read again, from passages cut anew
   for (const r of records) {
     r._h = vh(r);
     if (!r._v || NO_TEXT.has(ST)) continue;
-    if (cache.seen[r.id] !== r._h) todo.push({ r, rank: isNuclear(r.title, r.desc) ? 0 : route({ title: r.title, desc: r.desc }) ? 1 : 2 });
+    if (cache.seen[r.id] !== r._h || anew(r)) todo.push({ r, rank: isNuclear(r.title, r.desc) ? 0 : route({ title: r.title, desc: r.desc }) ? 1 : 2 });
   }
   todo.sort((a, b) => a.rank - b.rank || (a.r.last?.d < b.r.last?.d ? 1 : -1));
   const stopAt = Date.now() + LIMITS.texts * MIN;
@@ -167,7 +168,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     cache.seen[r.id] = r._h;
     const plain = unmark(text), scan = scanText(`${r.title}\n${plain}`);
     const way = route({ title: r.title, desc: r.desc, scan });
-    if (way) cache.hits[r.id] = { h: r._h, ...way, nuc: scan.nuc, snips: scan.snips, ex: way.to === 'read' || scan.nuc || scan.gen ? excerpt(text) : excerpt(text, { maxChars: 5000 }), th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: r._v.note };
+    if (way) cache.hits[r.id] = { h: r._h, ...way, nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: want(r) === 'second' ? room(r.stage, plain.length, true) : way.to === 'read' || scan.nuc || scan.gen ? 9000 : 5000 }), ...(want(r) ? { again: want(r) } : {}), th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: r._v.note };
     else delete cache.hits[r.id];
   };
   const failed = (r, err) => {
@@ -195,7 +196,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
   // Texts the site won't give (Virginia, California) or mostly fails to (Florida) are borrowed, for the bills that matter.
   const lacking = borrow && records.length ? records.filter(r => NO_TEXT.has(ST) || (r._v && cache.seen[r.id] !== r._h)) : [];
   if (NO_TEXT.has(ST) ? lacking.length : result.texts.failed >= 3 && lacking.length) {
-    const lent = await borrowTexts(ST, lacking, { ...borrow, cache, today, log, take: (r, text, note) => { r._v = { ...(r._v || {}), note }; scanned(r, text); }, wanted: r => route({ title: r.title, desc: r.desc, scan: scanText(`${r.title}. ${r._abs || ''}`), brief: true }) });
+    const lent = await borrowTexts(ST, lacking, { ...borrow, cache, today, log, anew, take: (r, text, note) => { r._v = { ...(r._v || {}), note }; scanned(r, text); }, wanted: r => route({ title: r.title, desc: r.desc, scan: scanText(`${r.title}. ${r._abs || ''}`), brief: true }) });
     if (NO_TEXT.has(ST)) result.texts = { ...result.texts, ...lent, read: result.texts.read };
     result.lent = lent.read > 0 || Object.keys(cache.lent || {}).length > 0;
   }
@@ -217,7 +218,7 @@ export async function pass(ST, { today = todayUTC(), work = path.resolve('work',
     const hear = hearings.get(normNumber(r.num));
     if (hear) rec.hear = hear;
     result.bills.push({ ...rec, sig: hit.sig || undefined, nuc: hit.nuc || undefined, src: hit.from });
-    result.queue.push({ id: r.id, to: hit.to, p: hit.p, why: hit.why, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len });
+    result.queue.push({ id: r.id, to: hit.to, p: hit.p, why: hit.why, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len, ...(hit.again ? { again: hit.again } : {}) });
   }
   const over = new Set(result.sessions.filter(s => s.left).map(s => s.key));      // LegiScan's list of these still uses the texts already scanned
   for (const k of ['seen', 'hits', 'fail']) for (const id of Object.keys(cache[k])) if (!live.has(id) && result.ok && !over.has(id.split('-')[1])) delete cache[k][id];

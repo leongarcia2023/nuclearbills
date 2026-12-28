@@ -5,15 +5,17 @@
 //   node engine/past.mjs WI MN      only these
 // Of a finished session it keeps less than the nightly pass does of a live one: every bill whose title or summary names
 // nuclear, and among those that passed, the ones whose text mentions it or whose summary touches the energy law around it.
+// The state budget's text is always looked through, in case LegiScan's search missed it (it has only a stub of Texas's).
 // Of the ones that died, it also takes energy bills whose text mentions nuclear, DEAD more for each state every time it runs.
 // Of a session that began before 2025 and ended after (New Jersey's), only what has been signed since January 2025.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CODES } from './states.mjs';
 import { sha, tidy, day, todayUTC, readJson, writeJson, daysBetween } from './util.mjs';
-import { isNuclear, route, scanText } from './rules.mjs';
-import { excerpt, signature, toText, unmark, EXCERPT_V, LONG } from './texts.mjs';
-import { client, rows, sessionOf, fromList, fromBill, outdated, NUCLEAR, ENERGY } from './legiscan.mjs';
+import { isNuclear, route, scanText, titledBudget } from './rules.mjs';
+import { excerpt, room, signature, unmark, EXCERPT_V } from './texts.mjs';
+import { client, rows, sessionOf, fromList, fromBill, outdated, textOf, NUCLEAR, ENERGY } from './legiscan.mjs';
+import { reread } from './queue.mjs';
 
 export const SINCE = 2025;
 export const DEAD = 12;
@@ -22,7 +24,7 @@ export const DEAD = 12;
 const DATES = { MA: { 2025: { start: '2025-01-01', end: '2027-01-05' } } };
 const n = v => Number(v) || 0;
 
-export async function lookBack(ST, { key, limit = 500, today = todayUTC(), status = readJson('data/status.json', {}), readings = readJson('data/readings.json', {}), log = console.log, get, gapMs, cacheDir = 'cache' } = {}) {
+export async function lookBack(ST, { key, limit = 500, today = todayUTC(), status = readJson('data/status.json', {}), readings = readJson('data/readings.json', {}), log = console.log, get, gapMs, cacheDir = 'cache', pdf } = {}) {
   const L = client({ key, limit, get, gapMs });
   const file = path.join(cacheDir, `past-${ST}.json`), old = readJson(file) || {}, cache = {};
   const nightly = new Set((status[ST]?.sessions || []).filter(s => s.bills && s.note !== 'over').map(s => s.key));
@@ -49,9 +51,11 @@ export async function lookBack(ST, { key, limit = 500, today = todayUTC(), statu
       const named = isNuclear(rec.title, desc), hit = nuclear.has(n(m.bill_id));
       const way = named ? { to: 'read', p: 1, why: 'its title or summary names nuclear' } : !passed ? (hit && route({ title: rec.title, desc }) ? { to: 'triage', p: 3, why: 'its text mentions nuclear', dead: true } : null)
         : hit ? { to: 'triage', p: 3, why: 'its text mentions nuclear' } : route({ title: rec.title, desc }) || (power.has(n(m.bill_id)) ? { to: 'triage', p: 4, why: 'its text is about electric power' } : null);
+      // the budget goes no further unless its text turns out to name nuclear
+      const budget = !way && passed && titledBudget(rec.title) ? { to: 'read', p: 2, why: 'it is the state budget', budget: true } : null;
       // a law Claude found to matter, or couldn't judge, from its summary alone gets its text the next time round
-      const open = readings[rec.id]?.from === 'summary' && ['nuclear', 'affects', 'unsure'].includes(readings[rec.id].v);
-      if (way) want.push({ m, rec, desc, way, session, over, text: way.dead || (passed && (named || hit || open)) });
+      const open = readings[rec.id]?.from === 'summary' && ['nuclear', 'affects', 'unsure'].includes(readings[rec.id].v), anew = reread(readings[rec.id], rec.stage);
+      if (way || budget) want.push({ m, rec, desc, way: way || budget, anew, session, over, text: Boolean(way?.dead || budget || anew) || (passed && (named || hit || open)) });
     }
   }
   want.sort((a, b) => a.way.p - b.way.p || (a.way.dead ? 1 : 0) - (b.way.dead ? 1 : 0) || (a.way.dead ? (a.m.last_action_date < b.m.last_action_date ? 1 : a.m.last_action_date > b.m.last_action_date ? -1 : 0) : 0) || (a.rec.id < b.rec.id ? -1 : 1));
@@ -64,31 +68,32 @@ export async function lookBack(ST, { key, limit = 500, today = todayUTC(), statu
       if (!c) dead++;
       delete w.way.dead;
     }
-    if (w.text && !spent && (c?.hash !== w.m.change_hash || outdated(c))) {
+    if (w.text && !spent && (c?.hash !== w.m.change_hash || outdated(c, w.anew))) {
+      const had = c?.hit && { doc: c.doc, hit: c.hit };
       try {
         const got = fromBill(ST, (await L.call('getBill', { id: w.m.bill_id })).bill, w.session, today, w.over);
-        c = { hash: w.m.change_hash, rec: got.rec, doc: got.doc?.id || 0, hit: c?.doc === got.doc?.id && !outdated(c) ? c?.hit : undefined };
+        c = { hash: w.m.change_hash, rec: got.rec, doc: got.doc?.id || 0, hit: c?.doc === got.doc?.id && !outdated(c, w.anew) ? c?.hit : undefined };
         if (got.doc && !c.hit) {
-          const t = (await L.call('getBillText', { id: got.doc.id })).text || {};
-          const text = t.doc ? await toText(Buffer.from(t.doc, 'base64'), String(t.mime || '').toLowerCase()).catch(() => null) : null;
+          const text = await textOf(L, got.doc, pdf);
           if (text && text.length > 200) {
             const plain = unmark(text), scan = scanText(`${got.rec.title}\n${plain}`);
-            c.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: plain.length > LONG ? 9000 : w.rec.stage === 'died' || w.rec.stage === 'failed' ? 2600 : 3600, head: 600 }), xv: EXCERPT_V, th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note, way: route({ title: got.rec.title, desc: w.desc, scan }) };
+            c.hit = { nuc: scan.nuc, snips: scan.snips, ex: excerpt(text, { maxChars: room(w.rec.stage, plain.length, w.anew === 'second'), head: 600 }), ...(w.anew ? { again: w.anew } : {}), xv: EXCERPT_V, th: sha(plain.replace(/\s+/g, ' ')), sig: signature(plain), len: plain.length, from: 'text', v: got.doc.note, way: route({ title: got.rec.title, desc: w.desc, scan }) };
             out.texts.read++;
           } else { out.texts.failed++; out.texts.error = `no text in LegiScan's copy of ${w.rec.num}`; }
         }
+        if (!c.hit && had?.doc === c.doc) c.hit = had.hit;      // the old passages are better than none
       } catch (e) { if (e.spent) spent = true; else { out.texts.failed++; out.texts.error = tidy(e.message).slice(0, 160); if (e.fatal && /key|limit/i.test(e.message)) spent = true; } }
     }
     if (c) cache[id] = c;
     if (w.text && !c?.hit) out.texts.left++;
     // once the text is here it says better than the search does whether nuclear is really in it
-    const way = w.way.p === 1 ? w.way : c?.hit ? c.hit.way || (readings[id] ? w.way : null) : w.way;
+    const way = w.way.p === 1 ? w.way : c?.hit ? c.hit.way || (readings[id] ? w.way : null) : w.way.budget ? null : w.way;
     if (!way) continue;
     const rec = c?.rec ? { ...c.rec, stage: w.rec.stage } : w.rec;
     const full = `${rec.title}. ${w.desc}`, s = c?.hit ? null : scanText(full);
     const hit = c?.hit || { nuc: s.nuc, snips: s.snips, ex: full.slice(0, 2400), th: sha(full), sig: '', len: full.length, from: 'summary', v: '' };
     out.bills.push({ ...rec, ...(rec.intro ? {} : { first: true }), ...(hit.sig ? { sig: hit.sig } : {}), nuc: hit.nuc || undefined, src: hit.from });
-    out.queue.push({ id, ...way, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len, ...(hit.xv ? { xv: hit.xv } : {}) });
+    out.queue.push({ id, ...way, th: hit.th, from: hit.from, v: hit.v, nuc: hit.nuc, snips: hit.snips, ex: hit.ex, len: hit.len, ...(hit.xv ? { xv: hit.xv } : {}), ...(hit.again ? { again: hit.again } : {}) });
   }
   writeJson(file, cache);
   out.queries = L.used();
