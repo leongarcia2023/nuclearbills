@@ -1,411 +1,284 @@
 [
  {
-  "state": "CA",
-  "bill": "SB100",
-  "year": 2018,
+  "state": "SC",
+  "bill": "H3309",
+  "year": 2025,
   "status": 4,
-  "title": "California Renewables Portfolio Standard Program: emissions of greenhouse gases.",
+  "title": "Electrical Utilities",
   "last": {
-   "date": "2018-09-10",
-   "action": "Chaptered by Secretary of State. Chapter 312, Statutes of 2018.",
+   "date": "2025-05-19",
+   "action": "Act No. 41",
    "chamber": "",
    "chamber_id": 0,
    "importance": 1
   },
-  "page": "http://leginfo.legislature.ca.gov/faces/billStatusClient.xhtml?bill_id=201720180SB100",
-  "url": "https://legiscan.com/CA/bill/SB100/2017",
-  "text": "http://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=201720180SB100",
-  "doc": "Chaptered",
-  "len": 38961,
-  "n": 4,
+  "page": "https://www.scstatehouse.gov/billsearch.php?billnumbers=3309&session=126&summary=B",
+  "url": "https://legiscan.com/SC/bill/H3309/2025",
+  "text": "https://www.scstatehouse.gov/sess126_2025-2026/prever/3309_20250501.htm",
+  "doc": "Amended",
+  "len": 219876,
+  "n": 11,
   "best": [
-   "nced use of all sources of energy to meet the state’s needs, and to seek to avoid possible undesirable consequences of reliance on a single source of energy. This bill would state that it is the policy of the state that eligible renewable energy resources and zero-carbon resources supply 100% of retail sales of electricity to California end-use customers and 100% of electricity procured to serve all state agencies by December 31, 2045. The bill would require that the achievement of this policy for California not increase carbon emissions elsewhere in the western grid and that the achievement not allow resource shuffling. The bill would require the PUC and the Energy Commission, in consultation with the state board, to take steps to ensure that a transition to a zero-carbon electric system for the State of California does not cause or contribute to greenhouse gas emissions increases elsewhere in the western grid. The bill would require the PUC, Energy Commission, state board, and all other state agencies to incorporate that policy into all relevant planning. The bill would require the PUC, Energy Commission, state board, and all other state agencies to ensure actions taken i",
-   " the Public Utilities Commission, State Energy Resources Conservation and Development Commission, and State Air Resources Board should plan for 100 percent of total retail sales of electricity in California to come from eligible renewable energy resources and zero-carbon resources by December 31, 2045. (c) It is the intent of the Legislature in enacting this act to extend and expand policies established pursuant to the California Renewables Portfolio Standard Program (Article 16 (commencing with Section 399.11) of Chapter 2.3 of Part 1 of Division 1 of the Public Utilities Code), and to codify the policies established pursuant to Section 454.53 of the Public Utilities Cod",
-   "ion or greenhouse gases within the same geographic area as the local publicly owned electric utility. SEC. 5. Section 454.53 is added to the Public Utilities Code, to read: 454.53. (a) It is the policy of the state that eligible renewable energy resources and zero-carbon resources supply 100 percent of all retail sales of electricity to California end-use customers and 100 percent of electricity procured to serve all state agencies by December 31, 2045. The achievement of this policy for California shall not increase carbon emissions elsewhere in the western grid and shall not allow resource shuffling. The commission and Energy Commission, in consultation with the State Air Resources Board, shall take steps to ensure that a transition to a zero-carbon electric system for the State of California does not cause or contribute to greenhouse gas emissions increases elsewhere in the western grid, and is undertaken in a manner consistent with clause 3 of Section 8 of Article I of the United States Constitution. The commission, the Energy Commission, the State Air Resources Board, and all other state agencies shall incorporate this policy into all relevant pla",
-   "e electric system. (2) Prevent unreasonable impacts to electricity, gas, and water customer rates and bills resulting from implementation of this section, taking into full consideration the economic and environmental costs and benefits of renewable energy and zero-carbon resources. (3) To the extent feasible and authorized under law, lead to the adoption of policies and taking of actions in other sectors to obtain greenhouse gas emission reductions that ensure equity between other sectors and the electricity sector. (4) Not affect in any manner the rules and requirements for the oversight of, and enforcement against, retail sellers and local publicly owned utilities pursu"
+   "-20, RELATING TO COMMISSION PROCEDURES ENCOURAGING ENERGY EFFICIENCY PROGRAMS, SO AS TO EXPAND COMMISSION CONSIDERATIONS FOR COST-EFFECTIVE, DEMAND-SIDE MANAGEMENT AND ENERGY EFFICIENCY PROGRAMS, AND REQUIRE EACH INVESTOR-OWNED ELECTRICAL UTILITY TO SUBMIT AN ANNUAL REPORT TO THE COMMISSION REGARDING ITS DEMAND-SIDE MANAGEMENT PROGRAMS; BY AMENDING SECTION 58-37-30, RELATING TO REPORTS ON DEMAND-SIDE ACTIVITIES, SO AS TO MAKE A CONFORMING CHANGE; BY ADDING SECTION 58-37-35 SO AS TO PERMIT PROGRAMS AND CUSTOMER INCENTIVES TO ENCOURAGE OR PROMOTE DEMAND-SIDE MANAGEMENT PROGRAMS FOR CUSTOMER-SITED DISTRIBUTION RESOURCES, AND TO PROVIDE CONSIDERATIONS FOR THESE PROGRAMS; BY A",
+   " for the council shall be provided by the Department of Administration SC Nexus for Advanced Resilient Energy at the Department of Commerce. SECTION 10. Chapter 27, Title 58 of the S.C. Code is amended by adding: Article 24 Electric Rate Stabilization Section 58-27-2700. A public utility providing retail electric service, in its discretion and at any time, may elect to have the terms of this article apply to its rates and charges for retail electric service, on a prospective basis, by filing a notice of the election with the commission and on the same day and by the same means serving a copy on the Office of Regulatory Staff. Upon receipt of notice of the election, the co",
+   "roceeding pursuant to Section 58-27-860. The commission shall include the findings required by this article in its rate orders issued in the Section 58-27-860 proceedings, and the election shall remain in effect until the next general rate proceeding. Section 58-27-2710. The election by a utility to have the terms of this article apply to its rates and charges for retail electric service once made shall remain in effect until the next general rate proceeding for the public utility under Section 58-27-860, at which time the public utility may then elect to continue the applicability of this article to its rates and charges or elect to opt out of the provisions of this arti",
+   " applicant may withdraw its request to come under the terms of this article at any time before the entry of a final order of the commission on the merits of the proceeding in which the election is made or on a petition for rehearing in the proceeding. Section 58-27-2720. In issuing its order pursuant to Section 58-27-2710, and in addition to the other requirements of Section 58-27-2710, if a proceeding pursuant to that section is required, then: (1) the commission shall specify a range for the utility's cost of equity that includes a band of fifty basis points (0.50 percentage points) below and fifty basis points (0.50 percentage points) above the cost of equity on which ",
+   "revenues, capital structure, cost of debt, overall cost of capital, and earned return on common equity. The figures stated shall be those which the commission has determined to be the appropriate basis on which rates were set in the applicable orders. Section 58-27-2730. The utility shall file with the commission monitoring reports for each twelve-month period ending on March 31, June 30, September 30, and December 31 of each year, the filings to be made no later than the fifteenth day of the third month following the close of the period. The utility shall serve a copy of such reports on the Office of Regulatory Staff on the same day and by the same means as they are prov",
+   "covered by the filing so that the annualization is required to show the effects of those events on the utility's earnings going forward; and (4) pro forma or other adjustments required to properly account for atypical, unusual, or nonrecurring events. Section 58-27-2740. (A) In the monitoring report filed for the twelve-month period ending December thirty-first of each year, the utility shall provide additional schedules indicating the following revenue calculations: (1) if the utility's earnings exceed the upper end of the range established in the order, then the utility shall calculate the reduction in revenue required to lower its return on equity to the midpoint of th",
+   "ges in its tariff rates required to achieve any indicated change in revenue. (C) The proposed rate changes, filed by the utility, shall conform as nearly as is practicable with the revenue allocation principles contained in the most recent rate order. Section 58-27-2750. The Office of Regulatory Staff shall review the monitoring report filed pursuant to Section 58-27-2730 and Section 58-27-2740 to determine compliance with its terms, taking into account the findings of any audit conducted by the Office of Regulatory Staff concerning compliance with Section 58-27-2730 and Section 58-27-2740. The Office of Regulatory Staff shall propose those adjustments it determines to be required to bring the report into compliance with Section 58-27-2740. Based upon that report and the findings of any audit conducted by the Office of Regulatory Staff, the commission shall order the utility to make the adjustments to tariff rates necessary to achieve the revenue levels indicated in Section 58-27-2740. Section 58-27-2760. The procedures contained in this section shall apply to monitoring reports related to the quarter ending December 31. (1) The utility shall file the monitoring reports annually with the commission and Office of Regulatory Staff on or before March 15. (2) In cases where the monitoring report indicates rate adjustments are required, or where it otherwise appears to the commission or the Office of Regulatory",
+   "ll use reasonable efforts to provide such parties with Notices of Filing by such utilities, provided that the failure to do so shall not invalidate any subsequent proceedings. Intervenors shall have discovery rights related to the matters set forth in Section 58-27-2730. (3) The Office of Regulatory Staff shall conduct an audit of the monitoring report to ascertain the reasonableness and prudency of all matters contained therein and specify any changes that the Office of Regulatory Staff determines to be necessary to correct errors in the report or to otherwise bring the report into compliance with this article. The Office of Regulatory Staff's audit report shall be verif",
+   "t contained in the utility's filing shall be considered granted as filed. (6) Any electric rate adjustments authorized under the terms of this article shall take effect for all bills rendered on or after the first billing cycle of August of that year. Section 58-27-2770. In calculating its revenue requirement under Section 58-27-2730, and apart from the recovery of a return on construction work in progress, an electric utility may not include in plant service its investments in any new electric generating facility of more than two hundred fifty megawatts, or the costs associated with operating such a facility, except through a general electric rate proceeding under Section 58-27-860 and Section 58-27-870 or through a contested case proceeding for the limited purpose of establishing the prudence of the facility under this section. Section 58-27-2780. Within thirty days of the issuance of an Initial Order pursuant to Section 58-27-2760, or within thirty days of the failure by the commission to issue an order as required pursuant to Section 58-27-2760, any aggrieved party may petition the commission for review of the Initial Order or failure to issue an order and all interested parties of record shall have a right to be heard at an evidentiary hearing on the matter. The party shall serve a copy of such petition on the Office of Regulatory Staff and other parties of record on the same day and by the same means as it is provided to the commission. Section 58-27-2790. (A) After conducting the hearing required by Section 58-27-2780, the commission shall issue a final order that: (1) sets forth any changes that are required to the rates approved in the Initial Order issued under Section 58-27-2760(5); (2) determines the amount of any overcollection or undercollection by the utility that resulted from collection of the rates authorized in the Initial Order as compared to ",
+   "ction 58-27-2780 and Section 58-27-2790 is limited to issues related to compliance with the terms of this article. Matters determined in orders issued pursuant to Section 58-27-2720 are not subject to review except in full rate proceedings pursuant to Section 58-27-2740. Any proceedings pursuant to this article are without prejudice to the right of the commission to issue, or any interested party to request issuance of, a rule to show cause why a full rate proceeding should not be initiated, nor does this article limit the right of a utility to file an application pursuant to Section 58-27-870 for an adjustment to its rates and charges, nor does it impose the restrictions",
+   "customers including, but not limited to, utility transmission and distribution system efficiency, customer conservation and efficiency, load management, cogeneration, and renewable energy technologies. (D) Each investor-owned electrical utility must submit an annual report to the commission describing the demand-side management programs implemented by the electrical utility in the previous year, provided the program has been operational for a reasonable period of time, as well as the results of such programs. The commission may require certain information including, but not limited to: (1) achieved savings levels from the utility's portfolio of programs in the prior year,"
   ]
  },
  {
-  "state": "CO",
-  "bill": "SB236",
-  "year": 2019,
+  "state": "NJ",
+  "bill": "A4881",
+  "year": 2026,
   "status": 4,
-  "title": "Sunset Public Utilities Commission",
+  "title": "\"Power NJ Act\"; establishes advanced nuclear energy procurement program in BPU.",
   "last": {
-   "date": "2019-05-30",
-   "action": "Governor Signed",
-   "chamber": "",
-   "chamber_id": 0,
+   "date": "2026-07-13",
+   "action": "Approved P.L.2026, c.42.",
+   "chamber": "S",
+   "chamber_id": 70,
    "importance": 1
   },
-  "page": "https://leg.colorado.gov/bills/sb19-236",
-  "url": "https://legiscan.com/CO/bill/SB236/2019",
-  "text": "https://leg.colorado.gov/sites/default/files/documents/2019A/bills/2019a_236_enr.pdf",
+  "page": "https://www.njleg.state.nj.us/bill-search/2026/A4881",
+  "url": "https://legiscan.com/NJ/bill/A4881/2026",
+  "text": "https://pub.njleg.gov/Bills/2026/PL26/42_.HTM",
+  "doc": "Chaptered",
+  "len": 46047,
+  "n": 14,
+  "best": [
+   " grid at a pace that outstrips the entry of new generation resources, placing the reliability of electric service at serious risk for customers throughout New Jersey; (2) The resulting lack in available generation capacity has driven wholesale capacity market prices to record highs, costs that are ultimately borne by New Jersey electric ratepayers; (3) Dependable and affordable electric power is essential to sustaining the competitiveness of the State's economy and to protecting the health, safety, and well-being of New Jersey residents; (4) Nuclear generation is inherently carbon-free and consistently achieves higher capacity factors than any other class of generation re",
+   " energy or energy storage; or (2) is of a design that has received design certification, design approval, or a combined license from the Nuclear Regulatory Commission after January 1, 2000. \"Aggregate output\" means the trailing three-year average of aggregate megawatts of capacity, as defined in the PJM Open Access Transmission Tariff, or the average of all calendar years following the commercial operation date if fewer than three calendar years of post-commercial operation data are available, made available to the PJM Reliability Pricing Model capacity market, the Fixed Resource Requirement, or any other procurement program operated by PJM, as appropriate, by a qualified",
+   " \"Effective load-carrying capability\" or \"ELCC\" means the amount of additional electric load a resource can support while maintaining the same level of system reliability, calculated in accordance with the methodology used by PJM Interconnection, L.L.C. for accreditation of generation and storage resources in the PJM capacity market. \"Electric power supplier\" means the same as the term is defined in section 3 of P.L.1999, c.23 (C.48:3-51). \"Electric public utility\" means the same as the term is defined in section 3 of P.L.1999, c.23 (C.48:3-51). \"Environmental attributes\" means any and all aspects, characteristics, claims, credits, offsets, allowances, and benefits, whether or not separately tradeable, associated with the generation of electricity from a qualified project that reduce, avoid, or displace emissions of greenhouse gases or criteria air pollutants, together with the zero-carbon nature of the generation. \"Environmental attributes\" shall not include: (1) federal, State, or local tax credits or production credits; (2) renewable energy certificates issued under the State's renewable portfolio standard; or (3) zero-emission certificates issued under section 3 of P.L.2018, c.16 (C.48:3-87.5). \"Existing nuclear reactor baseline\" means the aggregate amount of nuclear energy made available to the PJM Reliability Pricing Model capacity market, the Fixed Resource Requirement, or any other procurement program operated by PJM, as appropriate, by existing New Jersey nuclear reactors owned in whole or in part by the same entity or entities as the proposed project, or by their parent companies, reflected as the average annual megawatts of capacity, as defined in the PJM Open Access Transmission Tariff, of the existing nuclear reactors made available to the PJM Reliability Pricing Model capacity market, the Fixed Resource Requirement, or any other procurement program operated by PJM, as appropriate, over the preceding three calendar years. \"Non-performance costs\" means any costs, expenses, losses, or liabilities arising from: (1) construct",
+   " the project for reasons other than a force majeure event as defined in the final board order or a change in law pursuant to section 6 of this act; and (5) any other costs incurred by a qualified project entity that are not expressly recoverable under the RCC price and payment schedule approved by the board. \"Nuclear energy\" means electric energy generated by a nuclear reactor. \"Nuclear reactor\" means an apparatus required to be licensed by the Nuclear Regulatory Commission that is designed or used to sustain nuclear fission in a self-supporting chain reaction. \"Nuclear Regulatory Commission\" or \"NRC\" means the United States Nuclear Regulatory Commission. \"PJM Interconnection, L.L.",
+   "tes a qualified project and is bound by the terms of the final board order and authority resolution, together with any permitted successor or assignee. \"Rated output\" means the maximum sustained electric generating capacity of a qualified project, measured in megawatts at the generator terminals, as specified in the Nuclear Regulatory Commission operating license or combined license issued for the qualified project. \"Reliable Capacity Certificate\" or \"RCC\" means a certificate, issued by the board or its designee, representing the environmental attributes of one megawatt hour of electric generation from a qualified project. \"Stipulation\" means a written agreement entered i",
+   "requirement shall apply only to the extent such federal financing is reasonably available at the time of submission; (9) the proposed annual volume of megawatt hours of energy to be delivered to the electrical grid serving the State and the proposed amount of megawatts of capacity, as defined in the PJM Open Access Transmission Tariff, to be made available to the PJM Reliability Pricing Model capacity market, the Fixed Resource Requirement, or any other procurement program operated by PJM, as appropriate; (10) if applicable, the existing nuclear reactor baseline; (11) any proposed direct power purchase agreements, co-located end-use agreements, or other energy offtake agreements, together with a description of anticipated ratepayer benefits and any commitment by the parties to share in the capital costs and any potential cost overruns, and the role that the agreements play in financing the project; (12) the proposed RCC price structure and schedule under section 7 of this act, reflecting total project revenue requirements over a term not to exceed 40 years, stated as total net present value and on a per-megawatt-hour production basis, inclusive of budgeted risk and contingency value, and presented as a range corresponding to the range of construction costs in the Class IV cost estimate submitted under paragraph (7) of this subsection, with stated low and high bounds for the per-megawatt-hour RCC value; (13) a projection of the anticipated monthly bill impact on ratepayers resulting from the proposed RCC price structure and schedule throughout the term of the proposal; (14) a proposal for returning to New Jersey ratepayers some or all revenues earned by the qualified project from the sale of energy, capacity, or ancillary services in PJM during the RCC term, together with revenue projections and a contingency plan in the event the qualified project is unable to participate in the above-listed wholesale markets at PJM",
+   "usehold income, State and local tax revenue, regional economic activity, and infrastructure, including, but not limited to: (a) a fiscal impact analysis detailing projected direct, indirect, and induced State and local tax revenues, as well as any anticipated Payment in Lieu of Taxes (PILOT) agreements with the host municipality or municipalities; (b) a demonstration of a project financing gap, including an analysis of the projected internal rate of return with and without the proposed State support, and any identified federal support, including tax incentives, to justify the financial necessity of the RCC price structure proposed pursuant to paragraph (12) of this subsection; (c) an assessment of the benefits of the project, including the project's role in meeting New Jersey's resource adequacy requirements and how the project will exert downward pressure on PJM wholesale market prices; (d) an assessment of the potential capacity or wholesale market savings and benefits of the project compared to comparable investments in other non-emitting technologies; (e) a workforce development and labor plan, which shall include estimates of temporary construction and permanent operations jobs, a commitment to enter into a project labor agreement and pay prevailing wages for any construction services in",
+   " grant provisional qualification status to one or more proposed projects, the board shall assess whether the projects with an energy offtake agreement include one or more of the following provisions: (1) the energy buyer would agree to pay a per-megawatt-hour price greater than the RCC price set in the final board order issued under section 6 of this act and as may be adjusted pursuant to subsection e. of section 6 of this act; (2) the energy buyer would share construction development risk that would otherwise be allocated to a qualified project entity as a non-performance cost; (3) the energy buyer either holds or agrees to hold an equity stake in the proposed project; or (4) otherwise provides benefits to ratepayers, as determined by the board. g. If the board grants provisional qualification status to a proposed project, it shall issue a board order to that effect, which shall include an RCC price range corresponding to the range of construction costs in the Class IV estimate pursuant to this section and the megawatt output of the project eligible for RCCs, and all other terms proposed by the project. If applicable, the board shall also establish the existing nuclear reactor baseline in its order designating provisional qualification. C.48:9A-10 Negotiations with provisionally qualified projects. 5. a. Following a board order granting provisional qualification status to a proposed project, the board and the authority shall enter into negotiations with any provisionally qualified project concerning the RCC price and schedule, any real estate terms, agreements on supply chain guarantees, and any other terms and conditions the board and the authority deem necessary based on the information provided in the expression of interest. The board and the authority may request and consider any additional information they find necessary in connection with their evaluation and negotiations. Throughout the negotiation process, the a"
+  ]
+ },
+ {
+  "state": "MO",
+  "bill": "SB4",
+  "year": 2025,
+  "status": 4,
+  "title": "Modifies and creates new provisions relating to utilities",
+  "last": {
+   "date": "2025-04-09",
+   "action": "Signed by Governor",
+   "chamber": "H",
+   "chamber_id": 59,
+   "importance": 1
+  },
+  "page": "https://www.senate.mo.gov/25info/BTS_Web/Bill.aspx?SessionType=R&BillID=66",
+  "url": "https://legiscan.com/MO/bill/SB4/2025",
+  "text": "https://www.senate.mo.gov/25info/pdf-bill/tat/SB4.pdf",
   "doc": "Enrolled",
-  "len": 121718,
-  "n": 7,
+  "len": 227613,
+  "n": 2,
   "best": [
-   "'S CARBON DIOXIDE EMISSIONS ASSOCIATED WITH ELECTRICITY SALES TO THE QUALIFYING RETAIL UTILITY'S ELECTRICITY CUSTOMERS BY EIGHTY PERCENT FROM 2005 LEVELS BY 2030, AND THAT SEEKS TO ACHIEVE PROVIDING ITS CUSTOMERS WITH ENERGY GENERATED FROM ONE-HUNDRED-PERCENT CLEAN ENERGY RESOURCES BY 2050. (b) \"CLEAN ENERGY RESOURCE\" MEANS ANY ELECTRICITY-GENERATING TECHNOLOGY THAT GENERATES OR STORES ELECTRICITY WITHOUT EMITTING CARBON DIOXIDE INTO THE ATMOSPHERE. CLEAN ENERGY RESOURCES INCLUDE, WITHOUT LIMITATION, ELIGIBLE PAGE 4-SENATE BILL 19-236 ENERGY RESOURCES AS DEFINED IN SECTION 40-2-124 (1)(a). (c) (I) \"QUALIFYING RETAIL UTILITY\" MEANS A RETAIL UTILITY PROVIDING ELECTRIC SERVICE TO MORE THAN FIVE HUNDRED THOUSAND CUSTOMERS IN THIS STATE OR ANY OTHER ELECTRIC UTILITY THAT OPTS IN PURSUANT TO SUBSECTION (3)(b) OF THIS SECTION. (II) \"QUALIFYING RETAIL UTILITY\" DOES NOT ",
-   " ELECTRICITY CUSTOMERS BY EIGHTY PERCENT FROM 2005 LEVELS. (II) FOR THE YEARS 2050 AND THEREAFTER, OR SOONER IF PRACTICABLE, THE QUALIFYING RETAIL UTILITY SHALL SEEK TO ACHIEVE THE GOAL OF PROVIDING ITS CUSTOMERS WITH ENERGY GENERATED FROM ONE-HUNDRED-PERCENT CLEAN ENERGY RESOURCES SO LONG AS DOING SO IS TECHNICALLY AND ECONOMICALLY FEASIBLE, IN THE PUBLIC INTEREST, AND CONSISTENT WITH THE REQUIREMENTS OF THIS SECTION. (III) THE QUALIFYING RETAIL UTILITY SHALL RETIRE RENEWABLE ENERGY CREDITS ESTABLISHED UNDER SECTION 40-2-124 (1)(d), IN THE YEAR GENERATED, BY ANY ELIGIBLE ENERGY RESOURCES USED TO COMPLY WITH THE REQUIREMENTS OF THIS SECTION. (b) ANY OTHER ELECTRIC PUBLIC ",
-   "L SET FORTH THE ACTIONS AND INVESTMENTS REQUIRED TO FILL THE ADDITIONAL RESOURCE NEED IDENTIFIED FOR THE CLEAN ENERGY PLAN TO SATISFY THE CLEAN ENERGY TARGET IN SUBSECTION (3)(a)(I) OF THIS SECTION. THESE ACTIONS AND INVESTMENTS MAY INCLUDE DEVELOPMENT OF NEW CLEAN ENERGY RESOURCES, DEVELOPMENT OF NEW TRANSMISSION AND OTHER SUPPORTING INFRASTRUCTURE, AND CLEAN ENERGY RESOURCE ACQUISITIONS. ANY NEW TRANSMISSION DEVELOPMENT IS SUBJECT TO EXISTING COMMISSION AND STAKEHOLDER TRANSMISSION PLANNING PROCESSES, AS APPLICABLE. (V) THE CLEAN ENERGY PLAN MUST DESCRIBE THE EFFECT OF THE ACTIONS AND INVESTMENTS INCLUDED IN THE CLEAN ENERGY PLAN ON THE SAFETY, RELIABILITY, RENEWABLE ENERGY INTEGRATION, AND RESILIENCE OF ELECTRIC SERVICE IN THE STATE OF COLORADO. PAGE 6-SENATE BILL",
-   " ENERGY RESOURCES SET FORTH IN SECTION 40-2-124 (1)(c) ARE SATISFIED, A QUALIFYING RETAIL UTILITY MAY PROPOSE TO USE UP TO ONE-HALF OF THE FUNDS COLLECTED ANNUALLY UNDER SECTION 40-2-124 (1)(g), AS WELL AS ANY ACCRUED FUNDS, TO RECOVER THE INCREMENTAL COST OF CLEAN ENERGY RESOURCES AND THEIR DIRECTLY RELATED INTERCONNECTION FACILITIES. THE UTILITY MAY ACCOUNT FOR THESE FUNDS IN CALCULATING THE COST OF THE PLAN. (b) THE DIVISION OF ADMINISTRATION IN THE DEPARTMENT OF PUBLIC HEALTH AND ENVIRONMENT SHALL PARTICIPATE IN ANY PROCEEDING SEEKING APPROVAL OF A CLEAN ENERGY PLAN DEVELOPED BY A QUALIFYING RETAIL UTILITY PURSUANT TO THIS SECTION. THE DIVISION SHALL DESCRIBE THE METH",
-   " FULLY SATISFY THE RESOURCE NEED IDENTIFIED FOR THE ELECTRIC RESOURCE PLAN WITHOUT THE CLEAN ENERGY PLAN; (C) THE INCREMENTAL COSTS OF ELIGIBLE ENERGY RESOURCES RECOVERED WITH FUNDS COLLECTED UNDER SECTION 40-2-124 (1)(g); AND (D) THE INCREMENTAL COSTS OF ANY CLEAN ENERGY RESOURCES AND THEIR DIRECTLY RELATED INTERCONNECTION FACILITIES THAT, SUBJECT TO COMMISSION APPROVAL, ARE RECOVERED WITH FUNDS COLLECTED UNDER SECTION 40-2-124 (1)(g) IN ACCORDANCE WITH SUBSECTION (4)(a)(VIII) OF THIS SECTION. SAVINGS ASSOCIATED WITH THE PLAN WILL RETURN TO CUSTOMERS THROUGH EXISTING RATE RIDERS AND BASE RATE ADJUSTMENTS. (IV) THE CLEAN ENERGY PLAN REVENUE RIDER SHALL AFFORD CUSTOMERS CE",
-   "E PLAN AND THE CLEAN ENERGY PLAN IN SUBSECTION (4)(a)(III) OF THIS SECTION. THE COMMISSION SHALL ALLOW THE QUALIFYING RETAIL UTILITY, INCLUSIVE OF ANY OWNERSHIP BY ITS AFFILIATES, TO OWN A TARGET OF FIFTY PERCENT OF THE ENERGY AND CAPACITY ASSOCIATED WITH THE CLEAN ENERGY RESOURCES AND ANY OTHER ENERGY RESOURCES DEVELOPED OR ACQUIRED TO MEET THE RESOURCE NEED, AS WELL AS ALL ASSOCIATED INFRASTRUCTURE, IF THE COMMISSION FINDS THE COST OF UTILITY OR AFFILIATE OWNERSHIP OF THE GENERATION ASSETS COMES AT A REASONABLE COST AND RATE IMPACT. UTILITY OWNERSHIP MAY COME FROM UTILITY OR AFFILIATE SELF-BUILDS, BUILD-TRANSFERS FROM INDEPENDENT POWER PRODUCERS, OR SALES OF EXISTING AS"
-  ]
- },
- {
-  "state": "CT",
-  "bill": "SB00010",
-  "year": 2022,
-  "status": 4,
-  "title": "An Act Concerning Climate Change Mitigation.",
-  "last": {
-   "date": "2022-05-10",
-   "action": "Signed by the Governor",
-   "chamber": "S",
-   "chamber_id": 24,
-   "importance": 1
-  },
-  "page": "https://www.cga.ct.gov/asp/cgabillstatus/cgabillstatus.asp?selBillType=Bill&bill_num=SB00010&which_year=2022",
-  "url": "https://legiscan.com/CT/bill/SB00010/2022",
-  "text": "https://www.cga.ct.gov/2022/ACT/PA/PDF/2022PA-00005-R00SB-00010-PA.PDF",
-  "doc": "Chaptered",
-  "len": 1042,
-  "n": 0,
-  "best": []
- },
- {
-  "state": "IL",
-  "bill": "SB2408",
-  "year": 2021,
-  "status": 4,
-  "title": "INSURANCE GUARANTY FUND",
-  "last": {
-   "date": "2022-02-23",
-   "action": "Added as Chief Co-Sponsor Sen. Melinda Bush",
-   "chamber": "S",
-   "chamber_id": 36,
-   "importance": 0
-  },
-  "page": "https://www.ilga.gov/legislation/BillStatus.asp?DocNum=2408&GAID=16&DocTypeID=SB&SessionID=110&GA=102",
-  "url": "https://legiscan.com/IL/bill/SB2408/2021",
-  "text": "https://www.ilga.gov/legislation/publicacts/102/102-0662.htm",
-  "doc": "Chaptered",
-  "len": 1274629,
-  "n": 32,
-  "best": [
-   " in which the Authority co-operates with a participating lender to provide all or a portion of the financing for a project. (kk) The term \"PACE Project\" means an energy project as defined in Section 5 of the Property Assessed Clean Energy Act. {+(ll) The term \"clean energy\" means energy generation that is substantially free (90% or more) of carbon dioxide emissions by design or operations, or that otherwise contributes to the reduction in emissions of environmentally hazardous materials or reduces the volume of environmentally dangerous materials. (mm) The term \"clean energy project\" means the acquisition, construction, refurbishment, creation, development or redevelopmen",
-   "putting Illinois on a path to 100% renewable energy, the State of Illinois should ensure a just transition to that goal, providing support for the transition of Illinois' communities and workers impacted by closures or reduced use of fossil fuel power plants, nuclear power plants, or coal mines by allocating new economic development resources for business tax incentives, workforce training, site clean-up and reuse, and local tax revenue replacement. The General Assembly finds and declares that the health, safety, and welfare of the people of this State are dependent upon a healthy economy and vibrant communities; that the closure of fossil fuel power plants, nuclear power plants, and coal mines across this State have a significant impact on their surrounding communities; that the expansion of renewable energy creates job growth and contributes to the health, safety, and welfare of the people of this State; that the continual encouragement, development, growth, and expansion of renewable energy within this State requires a cooperative and continuous partnership between government and the renewable energy sector; and that there are certain areas in this State that have lost, or will lose, jobs due to the closure of fossil fuel power plants, nuclear power plants, and coal mines and need the particular attention of government, labor, and the residents of Illinois to help attract new investment into these areas and directly aid the local community and its residents. Therefore, it ",
-   "contain the following elements, designed to be used for the programs created in this Act: (1) Information related to the impact on current workers, including: (A) a comprehensive accounting of all employees who currently work in fossil fuel energy generation, nuclear energy generation, and coal mining in the State; upon receipt of the employee's written authorization for the employer's release of such information to the Commission, this shall include information on their location, employer, salary ranges, full-time or part-time status, nature of their work, educational attainment, union status, and other factors the Commission finds relevant; (B) the anticipated schedule of closures of fossil fuel power plants, nuclear power plants, and coal mines across the State; when information is unavailable to provide exact data, the report shall include approximations based upon the best available information; and (C) an estimate of worker impacts due to scheduled closures, including layoffs, early retirements, salary changes, and other factors the Commission finds relevant. (2) Information regarding impact on communities and local governments, including: (A) changes in the revenue for units of local government in areas that currently or recently have had a closure or reduction in operation of a fossil fuel power plant, nuclear power plant, coal mine, or related industry; (B) environmental impacts in areas that currently or recently have had fossil fuel power plants, coal mines, nuclea",
-   "ommunities. (b) Funds shall be made available from the Energy Transition Assistance Fund to the Department to provide these grants. (c) Communities eligible to receive these grants must meet one or more of the following: (1) the area contains a fossil fuel or nuclear power plant that was retired from service or has significantly reduced service within 6 years before the application for designation or will be retired or have service significantly reduced within 6 years following the application for designation; (2) the area contains a coal mine that was closed or had operations significantly reduced within 6 years before the application for designation or is anticipated to be closed or have operations significantly reduced within 6 years following the application for designation; or (3) the area contains a nuclear power plant that was decommissioned, but continued storing nuclear waste before the effective date of this Act. (d) Local units of governments in eligible areas may join with any other local unit of government, economic development organization, local educational institutions, community-based groups, or with any number or combination thereof to apply for the Energy Transition Community Grant. (e) To receive grant funds, an eligible community must submit an application to the"
-  ]
- },
- {
-  "state": "MA",
-  "bill": "S2967",
-  "year": 2024,
-  "status": 4,
-  "title": "Promoting a clean energy grid, advancing equity and protecting ratepayers",
-  "last": {
-   "date": "2024-11-20",
-   "action": "Signed by the Governor, Chapter 239 of the Acts of 2024",
-   "chamber": "",
-   "chamber_id": 0,
-   "importance": 1
-  },
-  "page": "https://malegislature.gov/Bills/193/S2967",
-  "url": "https://legiscan.com/MA/bill/S2967/2023",
-  "text": "https://malegislature.gov/Bills/193/S2967.pdf",
-  "doc": "Introduced",
-  "len": 268286,
-  "n": 3,
-  "best": [
-   " reduction; or (vi) technologies powered, in whole or in part, by the sun, wind, water, geothermal energy, including networked geothermal and deep geothermal energy, hydrogen produced by non-fossil fuel sources and methods, alcohol, fuel cells, fusion energy, nuclear fission or any other renewable, nondepletable or recyclable fuel; provided, however, that “clean energy” shall include an alternative energy generating source as defined in clauses (i) to (vi), inclusive, of subsection (a) of section 11F½ of chapter 25A. “Clean energy research”, advanced and applied research in new clean energy technologies including: (i) solar photovoltaic; (ii) solar thermal; (iii) wind pow",
-   "ing materials and embodied carbon reduction; (xviii) energy efficiency; (xix) energy-efficient lighting; (xx) gasification and conversion of gas to liquid fuels; (xxi) industrial energy efficiency; (xxii) demand-side management; (xxiii) fuel cells; and (xxiv) nuclear fission; provided, however, that “clean energy research” shall not include advanced and applied research in coal, oil or natural gas. SECTION 7. Section 2 of said chapter 23J is hereby amended by inserting after the word “ventures”, in line 23, as so appearing, the following words:- , which may include carbon sequestration and the development of other clean energy sources. SECTION 8. Chapter 25 of the General",
-   "riking out section 82 and inserting in place thereof the following section:- Section 82. The department of energy resources may coordinate with 1 or more New England states to consider competitive solicitations for long-term clean energy generation, including nuclear power generation that is located in the ISO-NE control area and commenced commercial operation before January 1, 2011, associated environmental attributes, transmission or capacity for the benefit of residents of the commonwealth and the region. If the department of energy resources, in consultation with the electric distribution companies and the office of the attorney general, determines not later than Dece"
+   " operating, maintaining, or financing any property before it is fully operational and used for service, is unjust and unreasonable, and is prohibited. 2. (1) An electrical corporation may be permitted, subject to the limitations in this subsection, to include construction work in progress for any new natural gasgenerating unit in rate base. The inclusion of construction work in progress allowed under this subsection shall be in lieu of any otherwise applicable allowance for funds used during construction that would have accrued from and after the effective date of new base rates that reflect inclusion of the construction work in progress in rate base. The commission shall determine, in a proceeding under section 393.170, the amount of construction work in progress that may be included in rate base. The amount shall be limited by: (a) The estimated cost of such project; and (b) Project expenditures made within the estimated construction period for such project. Base rate recoveries arising from inclusion of construction work in progress in rate base are subject to refund, with SS#2 SB 4 interest on the refunded amount at the same rate as the rate of interest for delinquent taxes determined by the director of revenue in accordance with section 32.065, if, and to the extent the commission determines, in a subsequent complaint or general rate proceeding, that construction costs giving rise to the construction work in progress included in rate base were imprudently incurred or if the project for which construction costs have been included in the rate base is not placed in service within a reasonable amount of time, as determined by the commission. Rate base used to determine return deferred under subdivision (2) of subsection 3 of section 393.1400 shall include an offset for rate base that has been used to determine return included in base rates as a result of construction work in progress inclusion in rate base under this subsection. The offset shall apply from and after the in-service date of the asset that has been used to determine return included in base rates as a result of construction work in progress inclusion in rate base under this subsection. (2) This subsection shall expire on December 31, 2035, unless the commission determines, after a hearing conducted in 2035, upon a submission from an electrical corporation of an application requesting and demonstrating that good cause exists to extend the effectiveness of this subsection through December 31, 2045. The secretary of the commis",
+   "tion shall not be eligible for a limited inquiry in any proceeding under section 393.170 as set forth in subdivision (1) of this subsection for any resource additions not approved by the commission; and (c) The electrical corporation shall not be eligible for construction work in progress as set forth in subdivision (3) of this subsection for any resource additions not approved by the commission. (3) Notwithstanding section 393.135 to the contrary, if approved in a proceeding granting permission and approval under subsection 1 of section 393.170, an electrical corporation may be permitted to include in the corporation's rate base any amounts recorded to construction work in progress for the investments for which permission is given under subdivision (1) of subsection 5 of this section. The inclusion of construction work in progress shall be in lieu of any otherwise applicable allowance for funds used during SS#2 SB 4 construction that would have accrued from and after the effective date of new base rates that reflect inclusion of the construction work in progress in rate base. The commission shall determine, in a proceeding under section 393.170, the amount of construction work in progress that may be included in rate base. The amount shall be limited by: (a) The estimated cost of such project, identified in subdivision (1) of this subsection; and (b) Project expenditures made within the estimated construction period for such project. Base rate recoveries arising from inclusion of construction work in progress in base rates are subject to refund, together with interest on the refunded amount at the same rate as the rate of interest for delinquent taxes determined by the director of revenue in accordance with section 32.065, if and to the extent the commission determines, in a subsequent complaint or general rate proceeding, that construction costs giving rise to the construction work in progress included in rate base were imprudently incurred or if the project for which construction costs have been included in the rate base is not placed in service within a reasonable amount of time, as determined by the commission. Rate base used to determine return deferred under subdivision (2) of subsection 3 of section 393.1400 shall include an offset for rate base that has been used to determine return included in base rates as a result of construction work in progress inclusion in rate base under this subsection. The offset shall apply from and after the in-service date of the asset that has been used to determine return included in base rates as result of constru"
   ]
  },
  {
   "state": "MD",
-  "bill": "SB516",
-  "year": 2019,
+  "bill": "HB1035",
+  "year": 2025,
   "status": 4,
-  "title": "Clean Energy Jobs",
+  "title": "Electricity and Gas - Emissions Reductions, Rate Regulation, Cost Recovery, Infrastructure, Planning, Renewable Energy Portfolio Standard, and Energy Assistance Programs (Next Generation Energy Act)",
   "last": {
-   "date": "2019-05-25",
-   "action": "Enacted under Article II, Section 17(c) of the Maryland Constitution - Chapter 757",
-   "chamber": "S",
-   "chamber_id": 50,
+   "date": "2025-05-20",
+   "action": "Approved by the Governor - Chapter 626",
+   "chamber": "H",
+   "chamber_id": 49,
    "importance": 1
   },
-  "page": "https://mgaleg.maryland.gov/mgawebsite/Legislation/Details/SB0516?ys=2019rs",
-  "url": "https://legiscan.com/MD/bill/SB516/2019",
-  "text": "https://mgaleg.maryland.gov/2019RS/Chapters_noln/CH_757_sb0516e.pdf",
+  "page": "https://mgaleg.maryland.gov/mgawebsite/Legislation/Details/HB1035?ys=2025RS",
+  "url": "https://legiscan.com/MD/bill/HB1035/2025",
+  "text": "https://mgaleg.maryland.gov/2025RS/Chapters_noln/CH_626_hb1035t.pdf",
   "doc": "Chaptered",
-  "len": 82137,
-  "n": 3,
+  "len": 123990,
+  "n": 10,
   "best": [
-   "ncerning certain matters; defining certain terms and altering certain definitions; making conforming and clarifying changes; altering the termination date of a certain Act; requiring the Power Plant Research Program to study and make recommendations regarding nuclear energy and its role as a renewable energy resource in the State; requiring the Program to report certain findings and recommendations to the Governor and the General Assembly on or before a certain date; providing that existing obligations or contract rights may not be impaired by this Act; making the provisions of this Act severable; providing for a delayed effective date for certain provisions of this Act; ",
-   "D FUND A JUST COMPARABLE TRANSITION FOR WORKERS, INCLUDING WAGE AND BENEFIT PACKAGES, AND COMMUNITIES THAT RELY ON THOSE INDUSTRIES THAT COULD FACE DISPLACEMENT OR BE NEGATIVELY ECONOMICALLY IMPACTED; AND (III) THE FINDINGS AND RECOMMENDATIONS OF THE STUDY OF NUCLEAR ENERGY AND ITS ROLE AS A RENEWABLE OR CLEAN ENERGY RESOURCE CONDUCTED BY THE PROGRAM UNDER CHAPTER , § 2 (S.B. 516) OF THE ACTS OF THE GENERAL ASSEMBLY OF 2019. (3) ON COMPLETION OF THE SUPPLEMENTAL STUDY, THE PROGRAM SHALL USE THE FINDINGS OF THE STUDY TO PUBLISH A COMPREHENSIVE PLAN WITH SPECIFIC RECOMMENDATIONS THAT, IF EXECUTED, WOULD HAVE THE STATE ACHIEVE RECOMMENDATIONS REGARDING THE FEASIBILITY OF IMP",
-   "ty supplier or electric company that shall apply them toward compliance with the renewable energy portfolio standard under § 7–703 of this subtitle. SECTION 2. AND BE IT FURTHER ENACTED, That: (a) The Power Plant Research Program shall: (1) conduct a study of nuclear energy and its role as a renewable or clean energy resource that can effectively combat climate change in the State; and – 43 – Ch. 757 2019 LAWS OF MARYLAND (2) include in the study: (i) an evaluation and summary of the current state of nuclear energy in Maryland; (ii) an identification of the benefits of nuclear energy usage in Maryland and the environmental benefits that may help to combat climate change; (iii) an assessment of emerging nuclear energy technologies, including traveling–wave reactors, that may enhance the potential of nuclear energy as a viable renewable energy resource; (iv) an assessment of countries and other states in which nuclear energy makes up more than 50% of total energy production that: 1. includes an analysis of the carbon emission reductions undertaken by these countries or states; and 2. examines how these countries or states have paired nuclear energy with other alternative renewable energy resources; (v) an identification of the potential for a new nuclear power initiative to be deployed in the State using one or more nuclear technologies that include: 1. major barriers to deploying a successful nuclear power initiative; and 2. a time frame for deploying a successful nuclear powe"
+   "n large load customer and a certain generating station certain costs and fees under certain circumstances; establishing a procurement process for the Commission to evaluate and approve proposals and applications for dispatchable energy generation projects and nuclear energy generation projects establishing certain processes and requirements for the solicitation and procurement of certain dispatchable energy generation, large capacity energy resources, nuclear energy generation, and front–of–the–meter transmission energy storage devices; requiring the Governor’s Office of Small, Minority, and Women Business Affairs, in consultation with the Office of the Attorney General, to provide certain assistance to potential applicants and minority investors and, in consultation with the Office of the Attorney General and a certain applicant, establish a certain plan; requiring the Commission to approve orders to facilitate the financing of nuclear energy generation projects under certain circumstances; requiring each electric company to procure a certain volume of nuclear energy from a certain escrow account; requiring a certain nuclear energy generation project to sell certain energy, capacity, and ancillary services into certain markets and distribute the proceeds in a certain manner requiring each electric company to procure a certain quantity of zero–emission credits from a certain escrow account; authorizing certain units of State government to issue certain competitive sealed bids for projects that are higher than the amount authorized",
+   "–1210. RESERVED. 7–1211. RESERVED. PART II. PART III. NUCLEAR ENERGY PROCUREMENT. 7–1208. 7–1212. (A) (1)AFTER THE EFFECTIVE DATE OF COMMISSION REGULATIONS IMPLEMENTING THIS PART, A PERSON MAY SUBMIT AN APPLICATION TO THE COMMISSION FOR APPROVAL OF A PROPOSED NUCLEAR ENERGY GENERATION PROJECT, INCLUDING AN APPLICATION TO UPGRADE THE GENERATION CAPABILITIES OF AN EXISTING NUCLEAR ENERGY GENERATING STATION. (2) FOR AN APPLICATION SUBMITTED IN ACCORDANCE WITH PARAGRAPH (1) OF THIS SUBSECTION, THE LONG–TERM PRICING SCHEDULE SHALL BE BASED ONLY ON ANY NEW GENERATION PROPOSED IN THE APPLICATION, INCLUDING NEW GENERATION AT AN EXISTING NUCLEAR ENERGY GENERATING STATION. (B) (1) ON RECEIPT OF AN APPLICATION FOR APPROVAL OF A PROPOSED NUCLEAR ENERGY GENERATION PROJECT, THE COMMISSION SHALL: – 41 – Ch. 626 2025 LAWS OF MARYLAND (I) OPEN AN APPLICATION PERIOD DURING WHICH OTHER INTERESTED PERSONS MAY SUBMIT APPLICATIONS FOR APPROVAL OF A PROPOSED NUCLEAR ENERGY GENERATION PROJECT; AND (II) PROVIDE NOTICE THAT THE COMMISSION IS ACCEPTING APPLICATIONS FOR APPROVAL OF PROPOSED NUCLEAR ENERGY GENERATION PROJECTS. (2)THE COMMISSION SHALL SET THE CLOSING DATE FOR THE APPLICATION PERIOD TO BE NOT SOONER THAN 90 DAYS AFTER THE NOTICE PROVIDED UNDER PARAGRAPH (1) OF THIS SUBSECTION. (C) THE COMMISSION SHALL PROVIDE AT LEAST TWO ADDITIONAL APPLICATION PERIODS BEFORE JANUARY 1, 2031. (D) THE COMMISSION MAY PROVIDE ADDITIONAL APPLICATION PERIODS THAT MEET THE REQUIREMENTS OF THIS SECTION. 7–1209. 7",
+   "TITLE WITHIN 1 YEAR AFTER THE CLOSE OF THE APPLICATION PERIOD. (B) THE COMMISSION MAY EXTEND THE TIME TO APPROVE, CONDITIONALLY APPROVE, OR DENY AN APPLICATION UNDER SUBSECTION (A) OF THIS SECTION FOR GOOD CAUSE. 7–1210. 7–1214. AN APPLICATION SUBMITTED FOR A NUCLEAR ENERGY GENERATION PROJECT UNDER § 7–1208 § 7–1212 OF THIS SUBTITLE SHALL INCLUDE: (1) A DETAILED DESCRIPTION AND FINANCIAL ANALYSIS OF THE PROJECT; (2) THE PROPOSED METHOD OF FINANCING THE PROJECT, INCLUDING DOCUMENTATION DEMONSTRATING THAT THE APPLICANT HAS APPLIED FOR ALL CURRENT ELIGIBLE STATE AND FEDERAL GRANTS, REBATES, TAX CREDITS, – 42 – WES MOORE, Governor Ch. 626 LOAN GUARANTEES, AND OTHER PROGRAMS A",
+   " (9) IF APPLICABLE, THE STATEMENT SPECIFIED IN § 7–1211(C)(2) § 7–1215(B)(2) OF THIS SUBTITLE; AND (10) ANY OTHER INFORMATION THE COMMISSION REQUIRES. 7–1211. 7–1215. (A) THE COMMISSION SHALL USE THE FOLLOWING CRITERIA TO EVALUATE AND COMPARE APPLICATIONS FOR NUCLEAR ENERGY GENERATION PROJECTS SUBMITTED DURING AN APPLICATION PERIOD UNDER § 7–1208 § 7–1212 OF THIS SUBTITLE: (1)THE LOWEST COST IMPACT ON RATEPAYERS OF THE PRICE SET UNDER A PROPOSED LONG–TERM PRICING SCHEDULE; (2) POTENTIAL REDUCTIONS IN TRANSMISSION CONGESTION PRICES WITHIN THE STATE; (3) POTENTIAL CHANGES IN CAPACITY PRICES WITHIN THE STATE; (4) POTENTIAL REDUCTIONS IN LOCATIONAL MARGINAL PRICING; (5)POTENT",
+   "IBILITY; (12) THE EXTENT TO WHICH THE PROJECT WOULD REQUIRE TRANSMISSION OR DISTRIBUTION INFRASTRUCTURE IMPROVEMENTS IN THE STATE; AND (13) ANY OTHER CRITERIA THAT THE COMMISSION DETERMINES ARE APPROPRIATE. (B) IN EVALUATING AND COMPARING AN APPLICATION FOR A NUCLEAR ENERGY GENERATION PROJECT UNDER SUBSECTION (A) OF THIS SECTION, THE COMMISSION MAY CONTRACT FOR THE SERVICES OF INDEPENDENT CONSULTANTS AND EXPERTS. (C) (1)IN THIS PARAGRAPH, “MINORITY” MEANS AN INDIVIDUAL WHO IS A MEMBER OF ANY OF THE GROUPS LISTED IN § 14–301(K)(1)(I) OF THE STATE FINANCE AND PROCUREMENT ARTICLE. (2)IF AN APPLICANT IS SEEKING INVESTORS IN A PROPOSED NUCLEAR ENERGY GENERATION PROJECT, THE APPLICANT SHALL TAKE THE FOLLOWING STEPS BEFORE THE COMMISSION MAY APPROVE THE PROPOSED PROJECT: (I) MAKE SERIOUS, GOOD–FAITH EFFORTS TO SOLICIT AND INTERVIEW A REASONABLE NUMBER OF MINORITY INVESTORS; (II) AS PART OF THE APPLICATION, SUBMIT A STATEMENT TO THE COMMISSION THAT LISTS THE NAMES AND ADDRESSES OF ALL MINORITY – 45 – Ch. 626 2025 LAWS OF MARYLAND INVESTORS INTERVIEWED",
+   "HE ATTORNEY GENERAL, SHALL PROVIDE ASSISTANCE TO ALL POTENTIAL APPLICANTS AND POTENTIAL MINORITY INVESTORS TO SATISFY THE REQUIREMENTS UNDER PARAGRAPH (2)(I) AND (III) OF THIS SUBSECTION. 7–1212. 7–1216. (A) THE COMMISSION MAY NOT APPROVE AN APPLICATION FOR A NUCLEAR ENERGY GENERATION PROJECT SUBMITTED UNDER § 7–1208 § 7–1212 OF THIS SUBTITLE UNLESS: (1) THE PROJECT IS CONNECTED TO THE ELECTRIC DISTRIBUTION SYSTEM SERVING THE STATE; (2)OVER THE DURATION OF THE PROPOSED LONG–TERM PRICING SCHEDULE, THE PROJECTED NET RATE IMPACT FOR AN AVERAGE RESIDENTIAL CUSTOMER, BASED ON ANNUAL CONSUMPTION OF 12,000 KILOWATT–HOURS AND COMBINED WITH THE PROJECTED NET RATE IMPACT OF OTHER NUCLEAR ENERGY GENERATION PROJECTS, DOES NOT EXCEED AN AMOUNT DETERMINED BY THE COMMISSION; – 46 – WES MOORE, Governor Ch. 626 (3) OVER THE DURATION OF THE PROPOSED LONG–TERM PRICING SCHEDULE, THE PROJECTED NET RATE IMPACT FOR ALL NONRESIDENTIAL CUSTOMERS, CONSIDERED AS A BLENDED AVERAGE AND COMBINED WITH THE PROJECTED NET RATE IMPACT OF OTHER NUCLEAR ENERGY GENERATION PROJECTS, DOES NOT EXCEED A PERCENTAGE DETERMINED BY THE COMMISSION OF NONRESIDENTIAL CUSTOMERS’ TOTAL ANNUAL ELECTRIC BILLS; AND (4)THE PRICE SPECIFIED IN THE PROPOSED LONG–TERM PRICING SCHEDULE DOES NOT EXCEED AN AMOUNT DETERMINED BY THE COMMISSION. (B) WHEN CALCULATING THE PROJECTED NET AVERAGE RATE IMPACTS FOR NUCLEAR ENERGY GENERATION PROJECTS UNDER THIS SECTION, THE COMMISSION SHALL APPLY THE SAME NET LONG–TERM COST PER MEGAWATT–HOUR TO RESIDENTIAL AND NONRESIDENTIAL CUSTOMERS. (C) THE COMMISSION SHALL KEEP CONFIDENTIAL ANY AMOUNTS DETERMINED UNDER SUBSECTION (A) OF THIS SECTION. 7–1213. (A) AN APPLICATION FOR A NUCLEAR ENERGY GENERATION PROJECT SUBMITTED UNDER § 7–1208 OF THIS SUBTITLE IS SUBJECT TO A COMMUNITY BENEFIT AGREEMENT. (B) A COMMUNITY BENEFIT AGREEMENT SHALL: (1)BE APPLICABLE TO THE DEVELOPMENT OF A NUCLEAR ENERGY GENERATION PROJECT; (2) PROMOTE INCREASED OPPORTUNITIES FOR LOCAL BUSINESSES AND SMALL, MINORITY, WOMEN–OWNED, AND VETERAN–OWNED BUSINESSES IN THE RENEWABLE ENERGY INDUSTRY; (3) ENSURE THE TIMELY, SAFE, AND EFFICIENT COMPLETION OF THE PROJECT BY: (I) FACILITATING A STEADY SUPPLY OF HIGHLY SKILLED CRAFT WORKERS WHO SHALL BE PAID NOT LESS THAN THE PREVAILING WAGE RATE DETERMINED BY THE COMMISSIONER OF LA",
+   "D (15) BIND ALL CONTRACTORS AND SUBCONTRACTORS TO THE TERMS OF THE AGREEMENT THROUGH THE INCLUSION OF APPROPRIATE PROVISIONS IN ALL RELEVANT SOLICITATION AND CONTRACT DOCUMENTS. 7–1214. 7–1217. (A) AN ORDER THE COMMISSION ISSUES APPROVING AN APPLICATION FOR A NUCLEAR ENERGY GENERATION PROJECT SUBMITTED UNDER § 7–1208 § 7–1212 OF THIS SUBTITLE SHALL: (1) SPECIFY THE LONG–TERM PRICING SCHEDULE; (2) SPECIFY THE DURATION OF THE LONG–TERM PRICING SCHEDULE, NOT TO EXCEED 30 YEARS; (3) PROVIDE THAT: (I) A PAYMENT MAY NOT BE MADE UNDER A LONG–TERM PRICING SCHEDULE UNTIL ELECTRICITY SUPPLY IS GENERATED BY THE PROJECT; AND (II) RATEPAYERS AND THE STATE SHALL BE HELD HARMLESS FOR AN",
+   "NS ASSOCIATED WITH THE PROJECT; AND (4) REQUIRE THAT ANY DEBT INSTRUMENT ISSUED IN CONNECTION WITH THE PROJECT INCLUDE LANGUAGE SPECIFYING THAT THE DEBT INSTRUMENT DOES NOT ESTABLISH A DEBT, AN OBLIGATION, OR A LIABILITY OF THE STATE. (B) AN ORDER APPROVING A NUCLEAR ENERGY GENERATION PROJECT VESTS THE OWNER OF THE PROJECT WITH THE RIGHT TO RECEIVE PAYMENTS ACCORDING TO THE TERMS IN THE ORDER. (C) ON OR BEFORE MARCH 1 EACH YEAR, THE COMMISSION SHALL REPORT TO THE GOVERNOR AND, IN ACCORDANCE WITH § 2–1257 OF THE STATE GOVERNMENT ARTICLE, THE SENATE COMMITTEE ON EDUCATION, ENERGY, AND THE ENVIRONMENT AND THE HOUSE ECONOMIC MATTERS COMMITTEE ON: – 49 – Ch. 626 2025 LAWS OF M"
   ]
  },
  {
-  "state": "MI",
-  "bill": "SB0271",
-  "year": 2023,
+  "state": "OH",
+  "bill": "HB308",
+  "year": 2024,
   "status": 4,
-  "title": "Energy: alternative sources; energy storage, clean energy, and increased renewable energy; set targets for. Amends title, heading of subpt. A of pt. 2, secs. 1, 3, 5, 7, 9, 11, 13, 22, 28, 29, 39, 45, 47, 49, 173, 177 & 191 of 2008 PA 295 (MCL 460.1001 et seq.) & adds secs. 32, 51, 53, 101 & 103.",
+  "title": "Include energy generated by nuclear reaction as green energy",
   "last": {
-   "date": "2023-12-29",
-   "action": "Assigned Pa 0235'23",
-   "chamber": "S",
-   "chamber_id": 54,
-   "importance": 1
-  },
-  "page": "https://legislature.mi.gov/Bills/Bill?ObjectName=2023-SB-0271",
-  "url": "https://legiscan.com/MI/bill/SB0271/2023",
-  "text": "https://legislature.mi.gov/documents/2023-2024/publicact/htm/2023-PA-0235.htm",
-  "doc": "Chaptered",
-  "len": 82372,
-  "n": 6,
-  "best": [
-   "ng, it to prevent its release into the atmosphere. (e) �Clean energy� means electricity or steam generated using a clean energy system. (f) �Clean energy plan� means an electric provider�s plan to meet the clean energy standard approved under section 51. (g) �Clean energy portfolio� means the percentage of an electric provider�s total retail electric sales consisting of clean energy or renewable energy. (h) �Clean energy standard� means the clean energy portfolio required under section 51(1). (i) �Clean energy system� means an electricity generation facility or system or set of electricity generation systems that meets any of the following requirements: (i) Generates electricity or steam without emitting greenhouse gas, including nuclear generation. (ii) Is fueled by natural gas and uses carbon capture and storage that is at least 90% effective in capturing and permanently storing carbon dioxide. If the department of environment, Great Lakes, and energy determines, through a facility-specific major source permitting analysis consistent with applicable United States Environmental Protection Agency rules, that a capture rate higher than 90% mee",
-   "this act. (g) �Renewable energy resource� means a resource that naturally replenishes over a human, not a geological, time frame and that is ultimately derived from solar power, water power, or wind power. Renewable energy resource does not include petroleum, nuclear, natural gas, industrial waste, post-use polymers, tires, tire-derived fuel, plastic, or coal. A renewable energy resource comes from the sun or from thermal inertia of the earth and minimizes the output of toxic material in the conversion of the energy and includes, but is not limited to, all of the following: (i) Biomass, as described in any of the following: (A) Landfill gas as described in subparagraph (v",
-   "irement as follows: (a) Determine the number of megawatt hours of electricity sold by the electric provider to retail customers in this state using the option the electric provider selected under subsection (2)(b). (b) Subtract the number of megawatt hours of nuclear energy that the electric provider obtained from a system located in this state that the electric provider owned or from which the electric provider had contracted to receive nuclear energy on or before January 1, 2024. (4) An electric provider described in subsection (3) is required to achieve a renewable energy credit portfolio equal only to the electric provider�s maximum renewable energy credit portfolio requirement if the electric provider�s maximum renewable energy credit portfolio requirement is less than the number of renewable energy credits required to comply with the applicable",
-   "very of the cost of compliance and issue a final order in a renewable energy reconciliation proceeding within 270 days from the date an application is filed by an electric provider. Sec. 51. (1) As a clean energy standard, an electric provider shall achieve a clean energy portfolio of at least the following: (a) In 2035 through 2039, 80%. (b) In 2040 and each year thereafter, 100%. (2) All of the following apply to an electric provider whose rates are regulated by the commission: (a) The electric provider shall submit a plan to comply with the clean energy standard as part of that electric provider�s integrated resource plans filed under section 6t of 1939 PA 3, MCL 460.6",
-   "y 1, 2028. The proposed clean energy plan shall meet all of the following requirements: (i) Describe how the electric provider will meet the clean energy standard. (ii) Specify whether the number of megawatt hours of electricity used in the calculation of the clean energy portfolio will be weather-normalized or based on the average number of megawatt hours of electricity sold by the electric provider annually during the previous 3 years to retail customers in this state. Once the plan is approved by the commission, this option shall not be changed. (b) The commission shall provide an opportunity for public comment on the proposed clean energy plan filed under subdivision ",
-   "equirements: (i) Describe how the municipally owned electric utility or a joint filing of municipally owned electric utilities will meet the clean energy standard. (ii) Specify whether the number of megawatt hours of electricity used in the calculation of the clean energy portfolio will be weather-normalized or based on the average number of megawatt hours of electricity sold by the municipally owned electric utility annually during the previous 3 years to retail customers in this state. Once the commission determines that the proposed plan complies with this act, this option shall not be changed. (b) Subject to subdivision (e), the commission shall provide an opportunity"
-  ]
- },
- {
-  "state": "MN",
-  "bill": "HF7",
-  "year": 2023,
-  "status": 4,
-  "title": "Electric utility renewable energy standard obligations modified, cost recovery provided, wind projects exempted from certificate of need proceedings, low-voltage transmission line included in solar energy generating system definition, local energy employment provisions added, and Public Utility Commission permit authority modified for electric generation facilities.",
-  "last": {
-   "date": "2023-02-07",
-   "action": "Secretary of State Chapter 7 ",
+   "date": "2025-03-20",
+   "action": "Effective ",
    "chamber": "",
    "chamber_id": 0,
-   "importance": 1
+   "importance": 0
   },
-  "page": "https://www.revisor.mn.gov/bills/bill.php?b=House&f=HF0007&ssn=0&y=2023",
-  "url": "https://legiscan.com/MN/bill/HF7/2023",
-  "text": "https://www.revisor.mn.gov/bills/text.php?number=HF7&version=2&session=ls93&session_year=2023&session_number=0&format=pdf",
-  "doc": "Engrossed",
-  "len": 61345,
-  "n": 7,
+  "page": "https://www.legislature.ohio.gov/legislation/135/hb308",
+  "url": "https://legiscan.com/OH/bill/HB308/2023",
+  "text": "https://search-prod.lis.state.oh.us/api/v2/general_assembly_135/legislation/hb308/01_RH/pdf/",
+  "doc": "Comm Sub",
+  "len": 25531,
+  "n": 5,
   "best": [
-   " section is effective the day following final enactment. Sec. 3. Minnesota Statutes 2022, section 216B.1691, subdivision 1, is amended to read: Subdivision 1. Definitions. (a) For purposes of this section, the following terms have the meaning given them. (b) \"Carbon-free\" means a technology that generates electricity without emitting carbon dioxide. (a) (c) Unless otherwise specified in law, \"eligible energy technology\" means an energy technology that generates electricity from the following renewable energy sources: (1) solar; (2) wind; (3) hydroelectric with a capacity of: (i) less than 100 megawatts; or (ii) 100 megawatts or more, provided that the facility is in opera",
-   "c sales to retail customers in Minnesota are generated by eligible energy technologies by the end of the year indicated: (1) 2012 12 percent (2) 2016 17 percent (3) 2020 20 percent (4) 2025 25 percent. (5) 2035 55 percent. (b) An electric utility that owned a nuclear generating facility as of January 1, 2007, must meet the requirements of this paragraph rather than paragraph (a). An electric utility subject to this paragraph must generate or procure sufficient electricity generated by an eligible energy technology to provide its retail customers in Minnesota or the retail customer of a distribution utility to which the electric utility provides wholesale electric service ",
-   "y of the utility's system and economic impacts on the utility's ratepayers and that consider technical feasibility; and (2) require the commission to allow for partial compliance with subdivision 2g from: (i) electricity generated from facilities that utilize carbon-free technologies for electricity generation, but only for the percentage that is carbon-free; and. (ii) an electric utility's annual purchases from a regional transmission organization net of the electric utility's sales to the regional transmission organization, but only for the percentage of annual net purchases that is carbon-free, which percentage the commission must calculate based on the regional transmission organization's systemwide annual fuel mix or an applicable subregional fuel mix. EFFECTIVE DATE. This section is effective the day following final enactment. Sec. 8. Minnesota Statutes 2022, section 216B.1691, subdivision 2e, is amended to read: Subd. 2e. Rate impact of standard compliance; report. Each electric utility mus",
-   " used to meet the solar energy standard established under this subdivision. EFFECTIVE DATE. This section is effective the day following final enactment. Sec. 10. Minnesota Statutes 2022, section 216B.1691, is amended by adding a subdivision to read: Subd. 2g. Carbon-free standard. In addition to the requirements under subdivisions 2a and 2f, each electric utility must generate or procure sufficient electricity generated from a carbon-free energy technology to provide the electric utility's retail customers in Minnesota, or the retail customers of a distribution utility to which the electric utility provides wholesale electric service, so that the electric utility generates or procures an amount of electricity from carbon-free energy technologies that is equivalent to at least the following standard percentages of the electric utility's total retail electric sales to retail customers in Minnesota by the end of the year indicated: (1) 2030 80 percent for public utilities; 60 percent for other electric utilities (2) 2035 90 percent for all electric utilities (3) 2040 100 percent for all electric utilities. EFFECTIVE DATE. This se",
-   "MENT REVISOR RSI H0007-2 of eligible energy technology generated or procured by an electric utility if it is produced by an eligible energy technology. The program must permit a credit to be used only once, except that a credit may be used to satisfy both the carbon-free energy standard obligation under subdivision 2g and either the renewable energy standard obligation under subdivision 2a or the solar energy standard obligation under subdivision 2f, if the credit meets the requirements of each subdivision. The program must treat all eligible energy technology equally and shall not give more or less credit to energy based on the state where the energy was generated or the",
-   "in energy production, development and ownership of eligible energy technology facilities by independent power producers, Minnesota utility ownership of eligible energy technology facilities, the costs of energy generation to satisfy the renewable standard and carbon-free standards, and the reliability of electric service to Minnesotans. (c) When making investments to meet the requirements under this section, utilities are encouraged to locate new energy generating facilities in Minnesota communities where fossil-fuel-generating plants have been retired or are scheduled for retirement. EFFECTIVE DATE. This section is effective the day following final enactment. Sec. 16. Mi"
+   "llyer, Dean, Robb Blasdel, Troy, Fowler Arthur, Dobos, Forhan, Weinstein, Brewer, McClain, Thomas, J., Johnson, Williams, Richardson, Carruthers, Click, Isaacsohn, Swearingen A BILL To amend section 4928.01 of the Revised Code to 1 include energy generated by nuclear reaction as 2 green energy. 3 BE IT ENACTED BY THE GENERAL ASSEMBLY OF THE STATE OF OHIO: Section 1. That section 4928.01 of the Revised Code be 4 amended to read as follows: 5 Sec. 4928.01. (A) As used in this chapter: 6 (1) \"Ancillary service\" means any function necessary to 7 the provision of electric transmission or distribution service 8 to a retail customer and includes, but is not limited to, 9 scheduling, system control, a",
+   "de management costs; all deferred percentage of income payment plan arrears; post-in-service capitalized charges and assets recognized in connection with statement of financial accounting standards no. 109 (receivables from customers for income taxes); future nuclear decommissioning costs and fuel disposal costs as those costs have been determined by the commission in the electric utility's most recent rate or accounting application proceeding addressing such costs; the undepreciated costs of safety and radiation control equipment on nuclear generating plants owned or leased by an electric utility; and fuel costs currently deferred pursuant to the terms of one or more settlement agreements approved by the commission. (27) \"Retail electric service\" means any service involved in supplying or arranging for the supply of electricity to ultimate consumers in this state, from the point of generation H. B. No. 308 Page 7 As Reported by the House Energy ",
+   "n economically feasible best available technology or, in the absence of a determined best available technology, shall be of the highest level of economically feasible design capability for which there exists generally accepted scientific opinion; (d) Advanced nuclear energy technology consisting of generation III technology as defined by the nuclear regulatory commission; other, later technology; or significant improvements to existing facilities; (e) Any fuel cell used in the generation of electricity, including, but not limited to, a proton exchange membrane fuel cell, phosphoric acid fuel cell, molten carbonate fuel cell, or solid oxide fuel cell; (f) Advanced solid waste or construction and demolition debris conversion technology, including, but not ",
+   "agement and any energy efficiency improvement; (h) Any new, retrofitted, refueled, or repowered generating facility located in Ohio, including a simple or combined-cycle natural gas generating facility or a generating facility that uses biomass, coal, modular nuclear, or any other fuel as its input; (i) Any uprated capacity of an existing electric H. B. No. 308 Page 10 As Reported by the House Energy and Natural Resources Committee generating facility if the uprated capacity results from the deployment of advanced technology. \"Advanced energy resource\" does not include a waste energy recovery system that is, or has been, included in an energy efficiency program of an elec",
+   "s shall include any incremental costs resulting from the bankruptcy of a current or former sponsor under such power agreement or co-owner of the legacy generation resource if not otherwise recovered through a utility rate cost recovery mechanism. (43)(43)(a) \"Green energy\" means any energy generated by using an energy resource that does one or more of the following: (a) (i) Releases reduced air pollutants, thereby reducing cumulative air emissions; (b) (ii) Is more sustainable and reliable relative to some H. B. No. 308 Page 16 As Reported by the House Energy and Natural Resources Committee fossil fuels. (b) \"Green energy\" includes energy generated by using natural gas the followingas a resource: (i) Natural gas as a resource; (ii) Nuclear reaction. (B) For the purposes of this chapter, a retail electric service component shall be deemed a competitive retail electric service if the service component is competitive pursuant to a declaration by a provision of the Revised Code or pursuant to an order of the public utilities commission authorized under division (A) of section 4928.04 of the Revised Code. Otherwise, the service component shall be de"
   ]
  },
  {
-  "state": "NC",
-  "bill": "H951",
+  "state": "NE",
+  "bill": "LB84",
   "year": 2021,
   "status": 4,
-  "title": "Energy Solutions for North Carolina",
+  "title": "Redefine terms relating to tax incentive performance audits and the ImagiNE Nebraska Act",
   "last": {
-   "date": "2021-10-13",
-   "action": "Ch. SL 2021-165",
-   "chamber": "",
-   "chamber_id": 0,
+   "date": "2021-05-26",
+   "action": "Approved by Governor on May 25, 2021",
+   "chamber": "L",
+   "chamber_id": 64,
    "importance": 1
   },
-  "page": "https://www.ncleg.gov/BillLookUp/2021/H951",
-  "url": "https://legiscan.com/NC/bill/H951/2021",
-  "text": "https://www.ncleg.gov/Sessions/2021/Bills/House/PDF/H951v6.pdf",
+  "page": "https://nebraskalegislature.gov/bills/view_bill.php?DocumentID=43728",
+  "url": "https://legiscan.com/NE/bill/LB84/2021",
+  "text": "https://nebraskalegislature.gov/FloorDocs/107/PDF/Slip/LB84.pdf",
   "doc": "Chaptered",
-  "len": 35506,
-  "n": 3,
+  "len": 12831,
+  "n": 1,
   "best": [
-   "N 2021 SESSION LAW 2021-165 HOUSE BILL 951 AN ACT TO AUTHORIZE THE UTILITIES COMMISSION TO (I) TAKE ALL REASONABLE STEPS TO ACHIEVE A SEVENTY PERCENT REDUCTION IN EMISSIONS OF CARBON DIOXIDE FROM ELECTRIC PUBLIC UTILITIES FROM 2005 LEVELS BY THE YEAR 2030 AND CARBON NEUTRALITY BY THE YEAR 2050, (II) AUTHORIZE PERFORMANCE-BASED REGULATION OF ELECTRIC PUBLIC UTILITIES, (III) PROCEED WITH RULEMAKING ON SECURITIZATION OF CERTAIN COSTS AND OTHER MATTERS, AND (IV) ALLOW POTENTIAL MODIFICATION OF CERTAIN EXISTING POWER PURCHASE AGREEMENTS WITH ELIGIBLE SMALL POWER PRODUCERS. The General Assembly of North Carolina enacts: PART I. CARBON REDUCTION/FUEL TRANSITION/DECOMMISSIONING S",
-   "ion shall take all reasonable steps to achieve a seventy percent (70%) reduction in emissions of carbon dioxide (CO2) emitted in the State from electric generating facilities owned or operated by electric public utilities from 2005 levels by the year 2030 and carbon neutrality by the year 2050. For purposes of this section, (i) \"electric public utility\" means any electric public utility as defined in G.S. 62-3(23) serving at least 150,000 North Carolina retail jurisdictional customers as of January 1, 2021, and (ii) \"carbon neutrality\" means for every ton of CO2 emitted in the State from electric generating facilities owned or operated by or on behalf of electric public utilities, an equivalent amount of CO 2 is reduced, removed, prevented, or offset, provided that the offsets are verifiable and do not exceed five percent (5%) of the authorized reduction goal. In achieving the authorized carbon reduction goals, the Utilities Comm",
-   "ignificant and material impact on carbon reduction; provided, however, the Commission shall not exceed the dates specified to achieve the authorized carbon reduction goals by more than two years, except in the event the Commission authorizes construction of a nuclear facility or wind energy facility that would require additional time for completion due to technical, legal, logistical, or other factors beyond the control of the electric public utility, or in the event necessary to maintain the adequacy and reliability of the existing grid. In making such determinations, the Utilities Commission shall receive and consider stakeholder input. SECTION 2.(a) G.S. 62-110.8(a) re"
+   " using one or more sources of renewable energy to produce electricity for sale. For purposes of this subdivision, sources of renewable energy includes, but is not limited to, wind, LB84 LB84 2021 2021 solar, energy storage, geothermal, hydroelectric, biomass, nuclear, and transmutation of elements; (q) Computer Systems Design and Related Services - 5415; or (r) The performance of financial services. For purposes of this subdivision, financial services includes only financial services provided by any financial institution subject to tax under Chapter 77, article 38, or any person or entity licensed by the Department of Banking and Finance or the federal Securities and Exch"
   ]
  },
  {
-  "state": "NM",
-  "bill": "SB489",
-  "year": 2019,
+  "state": "OK",
+  "bill": "SB1535",
+  "year": 2024,
   "status": 4,
-  "title": "Energy Transition Act",
+  "title": "Oklahoma Low Carbon Energy Initiative; modifying duties and membership of the Low Carbon Energy Initiative Board. Effective date.",
   "last": {
-   "date": "2019-03-12",
-   "action": "Signed by Governor - Chapter 65 - Mar. 22",
+   "date": "2024-04-18",
+   "action": "Approved by Governor 04/18/2024",
    "chamber": "S",
-   "chamber_id": 72,
+   "chamber_id": 80,
    "importance": 1
   },
-  "page": "https://www.nmlegis.gov/lcs/legislation.aspx?chamber=S&legtype=B&legno=489&year=19",
-  "url": "https://legiscan.com/NM/bill/SB489/2019",
-  "text": "https://www.nmlegis.gov/Sessions/19%20Regular/final/SB0489.pdf",
+  "page": "http://www.oklegislature.gov/BillInfo.aspx?Bill=sb1535&Session=2400",
+  "url": "https://legiscan.com/OK/bill/SB1535/2024",
+  "text": "http://webserver1.lsb.state.ok.us/cf_pdf/2023-24%20ENR/SB/SB1535%20ENR.PDF",
   "doc": "Enrolled",
-  "len": 105068,
-  "n": 6,
-  "best": [
-   ", 2020, at which time the renewable portfolio standard shall be ten percent of the distribution cooperative's total retail sales to New Mexico customers; (3) a distribution cooperative shall have the following targets and requirements for renewable energy and zero carbon resources as a percentage of the distribution cooperative's total retail sales in New Mexico: (a) a requirement of forty percent renewable energy by January 1, 2025; (b) a requirement of fifty percent renewable energy by January 1, 2030; and (c) a target of achieving the zero carbon resource standard by January 1, 2050, composed of at least eighty percent renewable energy; provided that: 1) achieving the target is technically feasible; 2) the rural electric cooperative is able to provide reliable electric SCORC/SB 489 service while implementing the target; and 3) implementing the target shall not cause electric service to become unaffordable; and (4) renewable energy resources that a",
-   "generation and transmission cooperative referred to in Section 62-6-4 NMSA 1978 shall be responsible for meeting the requirements and targets for all energy supplied to the distribution cooperatives in New Mexico. Energy from SCORC/SB 489 renewable energy and zero carbon resources that a generation and transmission cooperative supplies in compliance with the requirements and targets shall be verified at the point where the generation and transmission cooperative produces or takes delivery of the energy on behalf of the distribution cooperatives that the generation and transmission cooperative is serving.\" SECTION 27. Section 62-15-37 NMSA 1978 (being Laws 2007, Chapter 4,",
-   "end user in the form of direct heat, steam or hot water or other thermal form that is used for heating, cooling, humidity control, process use or other valid end-use energy requirements and for which fossil fuel or electricity would otherwise be consumed; F. \"zero carbon resource\" means an electricity generation resource that emits no carbon dioxide into the atmosphere, or that reduces methane emitted into the atmosphere in an amount equal to no less than one-tenth of the tons of carbon dioxide emitted into the atmosphere, as a result of electricity production; and G. \"zero carbon resource standard\" means providing New Mexico rural electric cooperative retail customers with electricity generated from one hundred percent zero carbon resources.\" SECTION 28. Section 62-16-3 NMSA 1978 (being Laws 2004, Chapter 65, Section 3, as amended) is amended to read: \"62-16-3. DEFINITIONS.--As used in the Renewable Energy Act: SCORC/SB 489 A. \"commission\" means the public regulation commission; B. \"energy storage\" means batteries or other means by which energy can be retained and delivered as electricity for use at a later time; C. \"municipality\" ",
-   "gy Act to be from renewable energy; SCORC/SB 489 J. \"renewable purchased power agreement\" means an agreement that binds an entity generating power from renewable energy resources to provide power at a specified price and binds the purchaser to that price; K. \"zero carbon resource\" means an electricity generation resource that emits no carbon dioxide into the atmosphere, or that reduces methane emitted into the atmosphere in an amount equal to no less than one-tenth of the tons of carbon dioxide emitted into the atmosphere, as a result of electricity production; and L. \"zero carbon resource standard\" means providing New Mexico public utility customers with electricity generated from one hundred percent zero carbon resources.\" SECTION 29. Section 62-16-4 NMSA 1978 (being Laws 2004, Chapter 65, Section 4, as amended) is amended to read: \"62-16-4. RENEWABLE PORTFOLIO STANDARD.-- A. A public utility shall meet the renewable portfolio standard requirements, as provided in this section, to include renewable energy in its electric energy supply portfolio as demonstrated by its retirement of renewable energy certificates; ",
-   "er than January 1, 2040, renewable energy resources shall supply no less than eighty percent of all retail sales of electricity in New Mexico; provided that compliance with this standard until December 31, 2047 shall not require the public utility to displace zero carbon resources in the utility's generation portfolio on the effective date of this 2019 act; and (6) no later than January 1, 2045, zero carbon resources shall supply one hundred percent of all retail sales of electricity in New Mexico. Reasonable and consistent progress shall be made over time toward this SCORC/SB 489 requirement. B. In administering the standards required by Paragraphs (5) and (6) of Subsection A of this section, the commission shall: (1) not jeopardize the operation of a sewage treatment facility that captures and combusts met"
-  ]
- },
- {
-  "state": "NV",
-  "bill": "SB358",
-  "year": 2019,
-  "status": 4,
-  "title": "Revises provisions relating to the renewable energy portfolio standard. (BDR 58-301)",
-  "last": {
-   "date": "2019-04-22",
-   "action": "Approved by the Governor. Chapter 3.",
-   "chamber": "S",
-   "chamber_id": 66,
-   "importance": 1
-  },
-  "page": "https://www.leg.state.nv.us/App/NELIS/REL/80th2019/Bill/6651/Overview",
-  "url": "https://legiscan.com/NV/bill/SB358/2019",
-  "text": "https://www.leg.state.nv.us/Session/80th2019/Bills/SB/SB358_EN.pdf",
-  "doc": "Enrolled",
-  "len": 68068,
+  "len": 9777,
   "n": 2,
   "best": [
-   " renewable energy projects for the economic, health and environmental benefits provided to the people of this State; (2) become a leading producer and consumer of clean and renewable energy, with a goal of achieving by 2050 an amount of energy production from zero carbon dioxide emission resources that is equal to the total amount of electricity sold by providers of electric service in this State; and (3) ensure that the benefits of the increased use of portfolio energy systems and energy efficiency measures are received by the residents of this State. Section 7 of this bill authorizes certain electric utilities to acquire, without additional approval of the Public Utilit",
-   "w renewable energy projects for the economic, health and environmental benefits provided to the people of this State; 2. Become a leading producer and consumer of clean and renewable energy, with a goal of achieving by 2050 an amount of energy production from zero carbon dioxide emission resources equal to the total amount of electricity sold by providers of electric service in this State; and 3. Ensure that the benefits of the increased use of portfolio energy systems and energy efficiency measures are received by the residents of this State. Such benefits include, without limitation, improved air quality, reduced water use, a more diverse portfolio of resources for gene"
+   "h and development in the areas of conventional and unconventional oil and natural gas development and production, hydrogen production, storage, and distribution, CO2 enhanced oil recovery, wind forecasting, advanced biofuels, energy storage, water management, nuclear energy, energy policy and economic analysis, energy system optimization, renewable energy integration into the electrical grid, and similar energy technologies; 2. Fostering communication and collaboration between state and federal governmental agencies, institutions of higher education, and private entities located throughout Oklahoma; 3. Advancing research and development programs and growing production, su",
+   "er for the Advancement of Science and Technology; 12. One member, who shall represent an electric utility or cooperative regulated by the Corporation Commission, appointed by the President Pro Tempore of the Senate; and 13. One member, who shall represent the nuclear energy industry, appointed by the Speaker of the House of Representatives. C. 1. The Board shall establish an Energy Industry Advisory Council, appointed by the chair, for the purposes of providing industry expertise and knowledge, assisting the Board with annual report requirements, providing general recommendations, and other support as needed to advance the efforts of the Board. 2. Members appointed to the"
   ]
  },
  {
-  "state": "NY",
-  "bill": "S06599",
-  "year": 2019,
+  "state": "KS",
+  "bill": "SB410",
+  "year": 2024,
   "status": 4,
-  "title": "Enacts the New York state climate leadership and community protection act; relates to climate change; renewable energy program; labor and job standards and worker protection.",
+  "title": "Reducing penalties for the late filing of or the failure to file statements listing personal property for assessment and the discovery of escaped personal property and reporting changes after initial statement, allowing for filing of an appraisal by a certified residential real property appraiser for appeal purposes, accounting for adverse influences in the valuation of agricultural land, including properties used for registered agritourism activities as land devoted to agricultural use for purposes of classification, providing a property tax exemption for new electric generation facilities, additions and new pollution control devices and discontinuing certain current property tax exemptions, providing that county clerks are not required to send revenue neutral rate notices to property owners of exempt property, modifying and prescribing the contents of the revenue neutral rate hearing notice, permitting a tax levy that generates the same amount of revenue as the previous year when the final assessed valuation decreases compared to the estimated assessed valuation, requiring that the governing body's vote be conducted on the same day as the commencement of the public hearing, extending reimbursement from the taxpayer notification costs fund for printing and postage costs for calendar year 2024, providing income tax subtraction modifications for certain federal credit disallowances and the employee retention credit disallowance and to permit the carryforward of certain net operating losses, clarifying the disallowed business interest expense deduction, extending the time period for the single city port authority tax credit, decreasing penalties for failing to timely remit withholding income taxes of employees by employers, clarifying the determination of taxable income of an electing pass-through entity and providing for the passing through of tax credits to electing pass-through entity owners relating to the salt parity act, providing countywide retailers' sales tax authority for Rawlins, Marshall and Neosho counties and authorizing teleconference or video conference hearings in the small claims and expedited hearings division of the state board of tax appeals.",
   "last": {
-   "date": "2019-07-18",
-   "action": "SIGNED CHAP.106",
-   "chamber": "A",
-   "chamber_id": 73,
+   "date": "2024-04-25",
+   "action": "Senate Approved by Governor on Wednesday, April 24, 2024",
+   "chamber": "S",
+   "chamber_id": 42,
    "importance": 1
   },
-  "page": "https://www.nysenate.gov/legislation/bills/2019/S6599",
-  "url": "https://legiscan.com/NY/bill/S06599/2019",
-  "text": "https://assembly.state.ny.us/leg/?default_fld=&bn=S06599&term=2019&Summary=Y&Actions=Y&Text=Y&Committee%26nbspVotes=Y&Floor%26nbspVotes=Y#S06599",
-  "doc": "Introduced",
-  "len": 67889,
-  "n": 4,
-  "best": [
-   "prove a scoping plan outlining the recommen- dations for attaining the statewide greenhouse gas emissions limits in accordance with the schedule established in section 75-0107 of this article, and for the reduction of emissions beyond eighty-five percent, net zero emissions in all sectors of the economy, which shall inform the state energy planning board's adoption of a state energy plan in accord- ance with section 6-104 of the energy law. The first state energy plan issued subsequent to completion of the scoping plan required by this section shall incorporate the recommendations of the council. 12. The draft scoping plan shall be developed in consultation with the envir",
-   "ly action to reduce greenhouse gas emissions and co-pollutants. e. Incorporate measures to minimize leakage. 4. a. The department may establish an alternative compliance mechanism to be used by sources subject to greenhouse gas emissions limits to achieve net zero emissions. b. The use of such mechanism shall account for not greater than fifteen percent of statewide greenhouse gas emissions estimated as a percentage of nineteen ninety emissions pursuant to section 75-0105 of this article, provided that the use of this mechanism must offset a quantity greater than or equal to the greenhouse gases emitted. The offset of greenhouse gas emissions shall not result in disadvant",
-   "ical energy requirements of all end-use customers in New York state in two thousand thirty shall be generated by renewable energy systems; and (b) that by the year two thousand forty (collectively, the \"targets\") the statewide electrical demand system will be zero emissions. In establishing such program, the commission shall consider and where applicable formulate the program to address impacts of the program on safe and adequate electric service in the state under reasonably foreseeable conditions. The commission may, in designing the program, modify the obligations of jurisdictional load serving entities and/or the targets upon consideration of the factors described in ",
-   "r community ownership of the following services and commodities in disadvantaged communities as identified in article 75 of the environmental conservation law: a. Distributed renewable energy generation. b. Energy efficiency and weatherization investments. c. Zero-emission and low-emission transportation options. d. Adaptation measures to improve the resilience of homes and local infrastructure to the impacts of climate change including but not limited to microgrids. e. Other services and infrastructure that can reduce the risks associated with climate-related hazards, including but not limited to: i. Shelters and cool rooms during extreme heat events; ii. Shelters during"
-  ]
- },
- {
-  "state": "OR",
-  "bill": "HB2021",
-  "year": 2021,
-  "status": 4,
-  "title": "Relating to clean energy; and prescribing an effective date.",
-  "last": {
-   "date": "2021-09-25",
-   "action": "Chapter 508, (2021 Laws): Effective date September 25, 2021.",
-   "chamber": "H",
-   "chamber_id": 81,
-   "importance": 1
-  },
-  "page": "https://olis.oregonlegislature.gov/liz/2021R1/Measures/Overview/HB2021",
-  "url": "https://legiscan.com/OR/bill/HB2021/2021",
-  "text": "https://olis.oregonlegislature.gov/liz/2021R1/Downloads/MeasureDocument/HB2021/Enrolled",
+  "page": "https://kslegislature.org/li/b2023_24/measures/sb410/",
+  "url": "https://legiscan.com/KS/bill/SB410/2023",
+  "text": "https://kslegislature.org/li/b2023_24/measures/documents/sb410_enrolled.pdf",
   "doc": "Enrolled",
-  "len": 99116,
-  "n": 11,
+  "len": 164632,
+  "n": 1,
   "best": [
-   " other communities traditionally underrepresented in public processes and adversely harmed by environmental and health hazards, in-cluding seniors, youth and persons with disabilities. (6) “Greenhouse gas” has the meaning given that term in ORS 468A.210. (7) “Nonemitting electricity” means electricity, including hydroelectricity, that is generated and may be stored in a manner that does not emit greenhouse gas into the atmosphere. (8) “Retail electricity consumer” means a retail electricity consumer, as defined in ORS 757.600, that is serviced by a retail electricity provider and located in this state. (9) “Retail electricity provider” means an electric company or electricity service supplier. SECTION 2. Policy. It is the policy of the State of Oregon: (1) That retail electricity providers rely on nonemitting electricity in accordance with the clean energy targets set forth in section 3 of this 2021 Act and eliminate greenhouse gas emissions associated with serving Oregon retail electricity consumers by 2040; (2) That electricity generated in a manner that produces zero greenhouse gas emissions also be generated, to the maximum extent practicable, in a manner that provides additional direct benefits to communi",
-   "te the clean energy targets set forth in section 3 of this 2021 Act; (b) Include annual goals set by the electric company for actions that make progress towards meeting the clean energy targets set forth in section 3 of this 2021 Act, including acquisition of nonemitting generation resources, energy efficiency measures and acquisition and use of demand response resources; (c) Include a risk-based examination of resiliency opportunities that includes costs, consequences, outcomes and benefits based on reasonable and prudent industry resiliency standards and guidelines established by the Public Utility Commission; (d) Examine the costs and opportunities of offsetting energy",
-   "021 Act or the information provided by an electricity service supplier under section 5 (3) of this 2021 Act, to the extent: (A) The emissions are in excess of the clean energy targets set forth in section 3 of this 2021 Act; (B) Generation of electricity from nonemitting resources forecasted to meet electricity demand is less than expected, including variability in the generation, transmission, constraints or other causes; and (C) The additional emissions are from the generation of electricity necessary to meet load. (b) A retail electricity provider that continues to be out of compliance with the clean energy targets set forth in section 3 of this 2021 Act for more than ",
-   "rgy emergency alert under categories 1 through 3, as designated by the North American Electric Reliability Corporation, or successor categories adopted after the effective date of this 2021 Act; (d) Results, regardless of best efforts to secure cost-effective nonemitting energy re-sources or funding for energy efficiency and conservation, in the provision of service at other than fair and reasonable rates; or (e) Otherwise compromises the power quality or integrity of an electric company’s system. (3) An electric company making a request under this section shall submit to the commission an application that includes: (a) An explanation of how compliance results in one or m",
-   "tail electricity consumers served by electric companies. SECTION 15. Electricity market participation. (1)(a) The Legislative Assembly finds that existing and future electricity markets will play a critical role in the transformation of the electric sector to nonemitting sources, as well as enabling load serving entities to reduce costs and serve load reliably by accessing resource and load diversity. (b) The Legislative Assembly further finds that accounting and compliance frameworks designed to further the State of Oregon’s policy objectives should support and be consistent with efforts to enhance the access to and scope of existing and potential future electricity mark",
-   "ases. The department shall ensure that the calculation of emissions rates under this section takes into account the potential for the energy imbalance market and other centralized market operations across a wide geographic area to increase the availability of nonemitting re-sources to serve load in the state. SECTION 16. ORS 469A.062 is repealed. SECTION 17. Sections 1 to 15 of this 2021 Act do not apply to an electric company, as defined in ORS 757.600, that serves electricity to 25,000 or fewer retail electricity consumers, as defined in ORS 757.600, located in this state. STUDY ON SMALL SCALE RENEWABLE ENERGY PROJECTS SECTION 18. (1) The State Department of Energy shal"
+   "ility described in K.S.A. 66-104(e) or 66-128(b)(2)(C), and amendments thereto, and the commencement of construction of such facility began on or after January 1, 2025. \"New electric generation facility\" includes any electric generation facility that utilizes nuclear energy for the generation of electricity. \"New electric generation facility\" does not include any electric generation facility that converts wind, solar, biomass, landfill gas or any other renewable source of energy to electricity. (d) The provisions of this section shall apply to all taxable years commencing after December 31, 2024. Sec. 3. K.S.A. 2023 Supp. 12-187 is hereby amended to read as follows: 12-18"
+  ]
+ },
+ {
+  "state": "UT",
+  "bill": "HB0124",
+  "year": 2024,
+  "status": 4,
+  "title": "Energy Infrastructure Amendments",
+  "last": {
+   "date": "2024-03-12",
+   "action": "Governor Signed in Lieutenant Governor's office for filing",
+   "chamber": "",
+   "chamber_id": 0,
+   "importance": 1
+  },
+  "page": "https://le.utah.gov/~2024/bills/static/HB0124.html",
+  "url": "https://legiscan.com/UT/bill/HB0124/2024",
+  "text": "https://le.utah.gov/~2024/bills/hbillenr/HB0124.pdf",
+  "doc": "Enrolled",
+  "len": 0,
+  "n": 0,
+  "best": []
+ },
+ {
+  "state": "ID",
+  "bill": "H0591",
+  "year": 2018,
+  "status": 4,
+  "title": "Amends existing law to revise definitions and to provide application to operating property for the tax exemption for new capital investments.",
+  "last": {
+   "date": "2018-03-15",
+   "action": "March 20, 2018 Session Law Chapter 151 Effective: 07/01/2018",
+   "chamber": "H",
+   "chamber_id": 33,
+   "importance": 1
+  },
+  "page": "https://legislature.idaho.gov/sessioninfo/2018/legislation/H0591/",
+  "url": "https://legiscan.com/ID/bill/H0591/2018",
+  "text": "https://legislature.idaho.gov/wp-content/uploads/sessioninfo/2018/legislation/H0591.pdf",
+  "doc": "Introduced",
+  "len": 3715,
+  "n": 2,
+  "best": [
+   "LEGISLATURE OF THE STATE OF IDAHO Sixty-fourth Legislature Second Regular Session - 2018 IN THE HOUSE OF REPRESENTATIVES HOUSE BILL NO. 591 BY REVENUE AND TAXATION COMMITTEE AN ACT RELATING TO TAX EXEMPTIONS FOR NEW CAPITAL INVESTMENTS; AMENDING SECTION 63-4502, IDAHO CODE, TO REVISE DEFINITIONS OF \"QUALIFYING NEW INVEST- MENT,\" \"QUALIFYING PERIOD\" AND \"PROJECT SITE,\" TO PROVIDE APPLICATION TO OPERATING PROPERTY AND TO MAKE TECHNICAL CORRECTIONS. Be It Enacted by the Legislature of the State of Idaho: SECTION 1. That Section 63-4502, Idaho Code, be, and the same is hereby amended to read as follows: 63-4502. TAX EXEMPTION FOR NEW CAPITAL INVESTMENTS. (1) For calendar years beginning on or after January 1, 2008, the net taxable value of all property of a taxpayer, whether acquired before, during or after the qualifying period, in excess of four hundred million dollars ($400,000,000) located within a single county in Idaho shall be exempt from property taxation and any special assessment, but only if the taxpayer makes a qualifying new capital investment as defined in subsection (2) of this section. (2) For purposes of this section, the following definitions shall apply: (a) \"Qualifying new capital investment\" means an investment of at least one billion dollars ($1,000,000,000) made during the qualifying period by the acquisition, construction,",
+   "r rented. With respect to leased or rented personal property, only that portion of the property for which a taxpayer is contractually liable for payment of property taxes thereon, shall be included in the calculation of the investment. (4) Notwithstanding the exemption provided in subsection (4) of section 63-3029B, Idaho Code, no other exemption from property tax or any special assessment provided by the statutes of this state shall be applicable to any property described in subsection (2) of this section with respect to a year in which the incentives set forth in subsection (1) of this section apply to any of the same property. (5) Property subject to the provisions of this section shall not be included on any property roll or any new construction"
   ]
  },
  {
   "state": "VA",
-  "bill": "SB851",
-  "year": 2020,
-  "status": 4,
-  "title": "Electric utility regulation; environmental goals.",
-  "last": {
-   "date": "2020-04-11",
-   "action": "Governor: Acts of Assembly Chapter text (CHAP1194)",
-   "chamber": "",
-   "chamber_id": 0,
-   "importance": 0
-  },
-  "page": "https://lis.virginia.gov/cgi-bin/legp604.exe?201+sum+SB851",
-  "url": "https://legiscan.com/VA/bill/SB851/2020",
-  "text": "https://lis.virginia.gov/cgi-bin/legp604.exe?201+ful+CHAP1194+hil",
-  "doc": "Chaptered",
-  "len": 192307,
-  "n": 4,
-  "best": [
-   "e Commonwealth in the previous calendar year, provided such nuclear units were operating by July 1, 2020, or from any zero-carbon electric generating facilities not otherwise RPS eligible sources and placed into service in the Commonwealth after July 1, 2030. \"Zero-carbon electricity\" means electricity generated by any generating unit that does not emit carbon dioxide as a by-product of combusting fuel to generate electricity. B. 1. By December 31, 2024, except for any coal-fired electric generating units (i) jointly owned with a cooperative utility or (ii) owned and operated by a Phase II Utility located in the coalfield region of the Commonwealth that co-fires with biom",
-   "oes not own, the utility shall be entitled to recover the costs of such certificates at its election pursuant to §56-249.6 or subdivision A 5 d of § 56-585.1. D. Each Phase I or Phase II Utility shall petition the Commission for necessary approvals to procure zero-carbon electricity generating capacity as set forth in this subsection and energy storage resources as set forth in subsection E. To the extent that a Phase I or Phase II Utility constructs or acquires new zero-carbon generating facilities or energy storage resources, the utility shall petition the Commission for the recovery of the costs of such facilities, at the utility's election, either through its rates fo",
-   "ealth using energy derived from sunlight or onshore wind, provided the utility receives approval from the Commission pursuant to §§56-580 and 56-585.1. 3. Nothing in this section shall prohibit a utility from petitioning the Commission to construct or acquire zero-carbon electricity or from entering into contracts to procure the energy, capacity, and environmental attributes of zero-carbon electricity generating resources in excess of the requirements in subsection B. The Commission shall determine whether to approve such petitions on a stand-alone basis pursuant to §§56-580 and 56-585.1, provided that the Commission's review shall also consider whether the proposed generating capacity (i) is necessary to meet the utility's native load, (ii) is likely to lower customer fuel costs, (iii) wil",
-   "tary of Commerce and Trade, in consultation with the State Corporation Commission and the Council on Environmental Justice and appropriate stakeholders, shall report to the General Assembly by January 1, 2022, any recommendations on how to achieve 100 percent carbon-free electric energy generation by 2045 at least cost for ratepayers. Such report shall include a recommendation on whether the General Assembly should permanently repeal the ability to obtain a certificate of public convenience and necessity for any electric generating unit that emits carbon as a by-product of combusting fuel to generate electricity. Until the General Assembly receives such report, the State "
-  ]
- },
- {
-  "state": "WA",
-  "bill": "SB5116",
-  "year": 2019,
-  "status": 4,
-  "title": "Supporting Washington's clean energy economy and transitioning to a clean, affordable, and reliable energy future.",
-  "last": {
-   "date": "2019-05-07",
-   "action": "Effective date 5/7/2019.",
-   "chamber": "S",
-   "chamber_id": 98,
-   "importance": 0
-  },
-  "page": "https://app.leg.wa.gov/billsummary?BillNumber=5116&Year=2019&Initiative=false",
-  "url": "https://legiscan.com/WA/bill/SB5116/2019",
-  "text": "http://lawfilesext.leg.wa.gov/biennium/2019-20/Pdf/Bills/Session Laws/Senate/5116-S2.SL.pdf",
-  "doc": "Chaptered",
-  "len": 142659,
-  "n": 1,
-  "best": [
-   "carbon gases and vapors consisting principally of methane, whether in gaseous or liquid form, including methane clathrate. (b) \"Natural gas\" does not include renewable natural gas or the portion of renewable natural gas when blended into other fuels. (28)(a) \"Nonemitting electric generation\" means electricity from a generating facility or a resource that provides electric energy, capacity, or ancillary services to an electric utility and that does not emit greenhouse gases as a by-product of energy generation. (b) \"Nonemitting electric generation\" does not include renewable resources. p. 7 E2SSB 5116.SL (29)(a) \"Nonpower attributes\" means all environmentally related chara"
-  ]
- },
- {
-  "state": "TN",
-  "bill": "HB0946",
+  "bill": "HB2386",
   "year": 2023,
   "status": 4,
-  "title": "AN ACT to amend Tennessee Code Annotated, Title 4; Title 5; Title 6; Title 7; Title 13; Title 64; Title 65; Title 67 and Title 68, relative to energy.",
+  "title": "Virginia Power Innovation Fund and Program; created.",
   "last": {
-   "date": "2023-04-18",
-   "action": "Effective date(s) 07/01/2023",
+   "date": "2023-03-24",
+   "action": "Governor: Acts of Assembly Chapter text (CHAP0504)",
    "chamber": "",
    "chamber_id": 0,
    "importance": 0
   },
-  "page": "https://wapp.capitol.tn.gov/apps/Billinfo/default.aspx?BillNumber=HB0946&ga=113",
-  "url": "https://legiscan.com/TN/bill/HB0946/2023",
-  "text": "https://publications.tnsosfiles.com/acts/113/pub/pc0154.pdf",
+  "page": "https://lis.virginia.gov/cgi-bin/legp604.exe?231+sum+HB2386",
+  "url": "https://legiscan.com/VA/bill/HB2386/2023",
+  "text": "https://lis.virginia.gov/cgi-bin/legp604.exe?231+ful+CHAP0504+hil",
   "doc": "Chaptered",
-  "len": 4704,
+  "len": 2844,
   "n": 1,
   "best": [
-   " requirements or expectations related to the source of clean energy used by a public utility shall include the following as permissible sources: ( 1) Solar energy; (2) Photovoltaic cells and panels; (3) Hydropower; HB946 (4) Wind power; (5) Hydrogen fuel; (6) Nuclear power; (7) Natural gas; (8) Fuel cells; (9) Energy from waste-to-energy facilities; (10) Energy storage systems or technologies; ( 11) Geothermal energy; (12) Dedicated crops grown for energy production; (13) Industrial byproduct technologies that use fuel or energy that is a byproduct of an industrial process; (14) Waste heat recovery from capturing and reusing the waste heat in an industrial process for hea"
+   "nd, including interest thereon, at the end of each fiscal year shall not revert to the general fund but shall remain in the Fund. Moneys in the Fund shall be used solely for the purposes of research and development of innovative energy technologies, including nuclear, hydrogen, carbon capture and utilization, and energy storage. Expenditures and disbursements from the Fund shall be made by the State Treasurer on warrants issued by the Comptroller upon written request signed by the Director. B. The Virginia Power Innovation Program (the Program) is hereby established for the purpose of (i) establishing a Virginia nuclear innovation hub from such funds as may be available from the Fund and (ii) awarding grants on a competitive basis from such funds as may be available from the Fund to support energy innovation. The Program shall be administered by the Department. In administering the Program, the Department shall, in collaboration with the Virginia Nuclear Energy Consortium, establish and publish guidelines and criteria for disbursement of funds pursuant to clause (i), including providing grants to support higher education research on advanced nuclear technologies and advanced reactor technologies, to fund nuclear energy workforce development programming, and to assist with site selection for future small modular reactor projects in Virginia. In administering the Program, the Department shall, in collaboration with the Secretary of Commerce and Trade, establish and publish guidelines and criteria for disbursement of funds pursuant to clause (ii). The Department shall oversee each grant awarded through the Program and ensure thorough reporting on each such grant."
   ]
  },
  {
@@ -430,365 +303,53 @@
   "best": []
  },
  {
-  "state": "VT",
-  "bill": "H0289",
-  "year": 2024,
-  "status": 4,
-  "title": "An act relating to the Renewable Energy Standard",
-  "last": {
-   "date": "2024-06-17",
-   "action": "Delivered to Secretary of State on June 25, 2024",
-   "chamber": "H",
-   "chamber_id": 95,
-   "importance": 1
-  },
-  "page": "https://legislature.vermont.gov/bill/status/2024/H.289",
-  "url": "https://legiscan.com/VT/bill/H0289/2023",
-  "text": "https://legislature.vermont.gov/Documents/2024/Docs/ACTS/ACT179/ACT179%20As%20Enacted.pdf",
-  "doc": "Chaptered",
-  "len": 54378,
-  "n": 0,
-  "best": []
- },
- {
-  "state": "RI",
-  "bill": "H7277",
-  "year": 2022,
-  "status": 4,
-  "title": "Relating To Public Utilities And Carriers-renewable Energy",
-  "last": {
-   "date": "2022-06-27",
-   "action": "Signed by Governor",
-   "chamber": "H",
-   "chamber_id": 83,
-   "importance": 1
-  },
-  "page": "https://status.rilegislature.gov/",
-  "url": "https://legiscan.com/RI/bill/H7277/2022",
-  "text": "https://webserver.rilegislature.gov/BillText22/HouseText22/H7277A.pdf",
-  "doc": "Comm Sub",
-  "len": 13055,
-  "n": 0,
-  "best": []
- },
- {
-  "state": "VA",
-  "bill": "SB454",
-  "year": 2024,
-  "status": 4,
-  "title": "Electric utilities; recovery of development costs associated with small modular reactor.",
-  "last": {
-   "date": "2024-04-17",
-   "action": "Governor: Acts of Assembly Chapter text (CHAP0789)",
-   "chamber": "",
-   "chamber_id": 0,
-   "importance": 0
-  },
-  "page": "https://lis.virginia.gov/cgi-bin/legp604.exe?241+sum+SB454",
-  "url": "https://legiscan.com/VA/bill/SB454/2024",
-  "text": "https://lis.virginia.gov/cgi-bin/legp604.exe?241+ful+CHAP0789+hil",
-  "doc": "Chaptered",
-  "len": 3964,
-  "n": 1,
-  "best": [
-   "thority to approve or deny a petition for recovery of SMR project development costs or to require a utility to demonstrate that such utility made reasonable good-faith efforts to secure appropriate funding opportunities from the U.S. Department of Energy. The annual revenue requirement for any rate adjustment clause authorized pursuant to this section shall not exceed an amount that would increase the monthly bill of the utility's typical Virginia residential customer, utilizing 1,000 kilowatt hours of electricity monthly, by more than $1.40. 2. That the provisions of this act shall expire on December 31, 2029."
-  ]
- },
- {
-  "state": "VA",
-  "bill": "HB1491",
-  "year": 2024,
-  "status": 4,
-  "title": "Phase I Utility; recovery of development costs associated with small modular nuclear facility.",
-  "last": {
-   "date": "2024-04-17",
-   "action": "Governor: Acts of Assembly Chapter text (CHAP0836)",
-   "chamber": "",
-   "chamber_id": 0,
-   "importance": 0
-  },
-  "page": "https://lis.virginia.gov/cgi-bin/legp604.exe?241+sum+HB1491",
-  "url": "https://legiscan.com/VA/bill/HB1491/2024",
-  "text": "https://lis.virginia.gov/cgi-bin/legp604.exe?241+ful+CHAP0836+hil",
-  "doc": "Chaptered",
-  "len": 4448,
-  "n": 2,
-  "best": [
-   "clear facility. A. As used in this section: \"Phase I Utility\" means an investor-owned incumbent electric utility that was, as of July 1, 1999, not bound by a rate case settlement adopted by the Commission that extended its application beyond January 1, 2002. \"Project development costs\" means all capital and operation and maintenance costs associated with a potential small modular nuclear facility incurred by a Phase I Utility before issuance of a certificate for a small modular nuclear facility located in the Commonwealth, including the costs of evaluation, design, engineering, environmental analysis and permitting, land options or acquisition, and early site permitting, ",
-   " whichever is greater. Beginning July 1, 2025, a Phase I Utility may make annual filings pursuant to subdivision A 6 of § 56-585.1 to recover project development costs incurred for a small modular nuclear facility, provided that the annual revenue requirement shall not exceed $25 million and that the overall project development costs recovered in such rate adjustment clause shall not exceed $125 million, excluding the cost of acquiring a site. Any such rate adjustment clause shall not be implemented prior to January 1, 2026. D. A Phase I Utility may only request for review under subsection B project development costs that are (i) associated with the preliminary analysis, testing, and evaluation of a site related to the property to be owned by such Phase I Utility, (ii) associated with the purchase of pr"
-  ]
- },
- {
-  "state": "WY",
-  "bill": "HB0131",
-  "year": 2022,
-  "status": 4,
-  "title": "Nuclear power generation and storage-amendments.",
-  "last": {
-   "date": "2022-03-21",
-   "action": "Assigned Chapter Number 103",
-   "chamber": "",
-   "chamber_id": 0,
-   "importance": 0
-  },
-  "page": "https://www.wyoleg.gov/Legislation/2022/HB0131",
-  "url": "https://legiscan.com/WY/bill/HB0131/2022",
-  "text": "https://www.wyoleg.gov/2022/Enroll/HB0131.pdf",
-  "doc": "Enrolled",
-  "len": 9505,
-  "n": 2,
-  "best": [
-   "cilities as specified; amending provisions for small modular nuclear reactors to apply to advanced nuclear reactors; specifying duties and requirements for advanced nuclear reactors; defining terms; amending definitions, requirements and exemptions related to cost recovery for specified electric generation facilities; amending exemptions for the nuclear electricity production tax; making conforming amendments; repealing nuclear reactor requirements as specified; requiring rulemaking; and providing for an effective date. Be It Enacted by the Legislature of the State of Wyoming: Section 1. W.S. 35-11-1506(e)(i) and by creating new paragraphs (vi) and (vii), 35-11-2101(b), (",
-   "perated in accordance with W.S. 35-11-2101; (B) Any closure mandated by federal law; or (C) Any closure resulting from federal environmental requirements to where it is no longer cost effective for the facility to continue operating.; 37-3-117. Limitation for recovery of costs associated with electric generation built to replace retiring coal-fired generation facility; exemption. (f) The requirements of this section shall not apply to an electric public utility that replaces a coal-fired electric generation facility with an advanced nuclear ORIGINAL HOUSE ENGROSSED BILL NO. HB0131 ENROLLED ACT NO. 59, HOUSE OF REPRESENTATIVES SIXTY-SIXTH LEGISLATURE OF THE STATE OF WYOMIN"
-  ]
- },
- {
-  "state": "IN",
-  "bill": "SB0271",
-  "year": 2022,
-  "status": 4,
-  "title": "Small modular nuclear reactors.",
-  "last": {
-   "date": "2022-03-18",
-   "action": "Public Law 155",
-   "chamber": "S",
-   "chamber_id": 38,
-   "importance": 1
-  },
-  "page": "https://iga.in.gov/legislative/2022/bills/senate/271/details",
-  "url": "https://legiscan.com/IN/bill/SB0271/2022",
-  "text": "http://iga.in.gov/static-documents/d/b/7/a/db7a5562/SB0271.04.ENRH.pdf",
-  "doc": "Enrolled",
-  "len": 10273,
-  "n": 3,
-  "best": [
-   "e concerning utilities. Be it enacted by the General Assembly of the State of Indiana: SECTION 1. IC 8-1-8.5-12.1 IS ADDED TO THE INDIANA CODE AS A NEW SECTION TO READ AS FOLLOWS [EFFECTIVE JULY 1, 2022]: Sec. 12.1. (a) As used in this section, \"small modular nuclear reactor\" means a nuclear reactor that: (1) has a rated electric generating capacity of not more than three hundred fifty (350) megawatts; (2) is capable of being constructed and operated, either: (A) alone; or (B) in combination with one (1) or more similar reactors if additional reactors are, or become, necessary; at a single site; and (3) is required to be licensed by the United States Nuclear Regulatory Commission. The term includes a nuclear reactor that is described in this subsection and that uses a process to produce hydrogen that can be used for energy storage, as a fuel, or for other uses. (b) Not later than July 1, 2023, the commission, in consultation with the department of environmental management, shall adopt rules under IC 4-2-22 concerning the granting of certificates under this chapter for the construction, purchase, or lease of small modular nuclear reactors: SEA 271 (1) in Indiana for the generation of electricity to be directly or indirectly used to furnish public utility service to Indiana customers; or (2) at the site of a nuclear energy production or generating facility that supplies electricity to Indiana retail customers on July 1, 2011. (c) Rules adopted by the commission under this secti",
-   "ion may grant a certificate under this chapter under circumstances and for locations other than those described in subdivision (1). (3) That the commission may not grant a certificate under this chapter unless the owner or operator of a proposed small modular nuclear reactor provides evidence of a plan to apply for all licenses or permits to construct or operate the proposed small modular nuclear reactor as may be required by: (A) the United States Nuclear Regulatory Commission; (B) the department of environmental management; or (C) any other relevant state or federal regulatory agency with jurisdiction over the construction or operation of SEA 271 nuclear generating facilities. (4) That any: (A) reports; (B) notices of violations; or (C) other notifications; sent to or from the United States Nuclear Regulatory Commission by or to the owner or operator of a proposed small nuclear reactor must be submitted by the owner or operator to the commission within such times as prescribed by the commission, subject to the commission's duty to treat as confidential and protect from public access and disclosure any information that is contained in a report or notice and that is considered confidential or exempt from public access and disclosure under state or federal law. (5) That any person that owns or operates a small modular nuclear reactor in Indiana may not store: (A) spent nuclear fuel (as defined in IC 13-11-2-216); or (B) high level radioactive waste (as defined in IC 13-11-2-10",
-   "coal from the geological formation known as the Illinois Basin, such as flue gas desulfurization and selective catalytic reduction equipment. (C) Projects to provide electric transmission facilities to serve a new energy production or generating facility or a nuclear energy production or generating facility. (D) Projects that produce substitute natural gas from Indiana coal by construction and operation of a coal gasification facility. (E) Projects or potential projects: (i) to construct, after June 30, 2023, one (1) or more small modular nuclear reactors in Indiana for the generation of electricity to be directly or indirectly used to furnish public utility service to Indiana customers, or at the site of a nuclear energy production or generating facility that supplies electricity to Indiana retail customers on July 1, 2011, under rules adopted by the commission under IC 8-1-8.5-12.1; or (ii) that enhance the safe and reliable use of nuclear energy production or generating technologies to produce electricity. (2) Projects to develop alternative energy sources, including renewable energy projects or coal gasification facilities. (3) The purchase of fuels or energy produced by a coal gasification facility or by a nuclear energy production or generating facility. (4) Projects described in subdivisions (1) through (2) that use coal bed methane. SECTION 3. IC 8-1-8.8-8.5, AS ADDED BY P.L.150-2011, SECTION 7, IS AMENDED TO READ AS FOLLOWS [EFFECTIVE JULY 1, 2022]: Sec. 8.5. (a) As "
-  ]
- },
- {
-  "state": "KY",
-  "bill": "SB11",
-  "year": 2017,
-  "status": 4,
-  "title": "AN ACT relating to nuclear power.",
-  "last": {
-   "date": "2017-03-27",
-   "action": "signed by Governor (Acts, ch. 118)",
-   "chamber": "S",
-   "chamber_id": 44,
-   "importance": 1
-  },
-  "page": "http://www.lrc.ky.gov/record/17RS/SB11.htm",
-  "url": "https://legiscan.com/KY/bill/SB11/2017",
-  "text": "http://www.lrc.ky.gov/recorddocuments/bill/17RS/SB11/bill.pdf",
-  "doc": "Draft",
-  "len": 4081,
-  "n": 1,
-  "best": [
-   "UNOFFICIAL COPY 17 RS SB 11/GA AN ACT relating to nuclear power. Be it enacted by the General Assembly of the Commonwealth of Kentucky: Section 1. KRS 278.600 is amended to read as follows: As used in this section and KRS [278.605 and ]278.610, unless the context requires otherwise: (1) \"Nuclear power facility\" or \"nuclear facility\" means a nuclear fission thermal power plant; (2) \"High[ ]-level nuclear wastes\" means the aqueous wastes resulting from the operation of the first cycle of the solvent extraction system or equivalent and the concentrated wastes of the subsequent extraction cycles or equivalent in a facility for reprocessing irradiated reactor fuel. High[ ]-level nuclear wastes shall include spent fuel assemblies prior to fuel reprocessing; (3) \"Certify\" means to issue a certificate of public convenience and necessity under KRS 278.020; (4) \"Plan[Technology or means] for storage[the disposal] of high-level nuclear waste\" means a method for the storage[permanent and terminal disposal] of high-level nuclear waste in accordance with federal laws and regulation; (5) \"Storage\" means the retention of high-level nuclear waste, spent nuclear fuel, or transuranic waste with the intent to recover the waste or fuel for subsequent use, processing, or disposal; (6) \"Low-level nuclear waste\" means items that have become contaminated with radioactive material or have become radioactive through exposure to neutron radiation; and (7) \"Mixed nuclear waste\" means waste that is both "
-  ]
- },
- {
-  "state": "WV",
-  "bill": "SB4",
-  "year": 2022,
-  "status": 4,
-  "title": "Repealing ban on construction of nuclear power plants",
-  "last": {
-   "date": "2022-04-20",
-   "action": "Chapter 53, Acts, Regular Session, 2022",
-   "chamber": "S",
-   "chamber_id": 2,
-   "importance": 1
-  },
-  "page": "https://www.wvlegislature.gov/Bill_Status/Bills_history.cfm?input=4&year=2022&sessiontype=RS&btype=bill",
-  "url": "https://legiscan.com/WV/bill/SB4/2022",
-  "text": "https://www.wvlegislature.gov/Bill_Status/bills_text.cfm?billdoc=SB4%20ENR.htm&yr=2022&sesstype=RS&i=4",
-  "doc": "Enrolled",
-  "len": 583,
-  "n": 1,
-  "best": [
-   ", Nelson, Jeffries, Lindsay, Woelfel, Woodrum, Karnes, Plymale, and Roberts [Passed January 31, 2022; in effect 90 days from passage] AN ACT to repeal §16-27A-1 and §16-27A-2 of the Code of West Virginia, 1931, as amended, relating to a ban on construction of nuclear power plants. Be it enacted by the Legislature of West Virginia: §1. Repeal of the article banning construction of nuclear power plants. That §16-27A-1 and §16-27A-2 of the Code of West Virginia, 1931, as amended, are repealed."
-  ]
- },
- {
-  "state": "WI",
-  "bill": "AB384",
-  "year": 2016,
-  "status": 4,
-  "title": "Requirements for approval of construction of nuclear power plants and changes to the state's energy priorities policy.",
-  "last": {
-   "date": "2016-04-01",
-   "action": "Published 4-2-2016",
-   "chamber": "A",
-   "chamber_id": 99,
-   "importance": 0
-  },
-  "page": "https://docs.legis.wisconsin.gov/2015/proposals/reg/asm/bill/ab384",
-  "url": "https://legiscan.com/WI/bill/AB384/2015",
-  "text": "https://docs.legis.wisconsin.gov/document/proposaltext/2015/REG/AB384.pdf",
-  "doc": "Introduced",
-  "len": 3776,
-  "n": 2,
-  "best": [
-   "E and WANGGAARD. Referred to Committee on Energy and Utilities. ***AUTHORS SUBJECT TO CHANGE*** AN ACT to repeal 196.493; to amend 196.491 (3) (d) (intro.); and to create 1.12 (4) (cm) of the statutes; relating to: requirements for approval of construction of nuclear power plants and changes to the state’s energy priorities policy. Analysis by the Legislative Reference Bureau This bill makes changes to the approval of nuclear power plants. Under current law, with certain exceptions, a person may not construct any new power plant unless the Public Service Commission (PSC) has issued a certificate to the person. The PSC may not issue a certificate unless specified requirements are satisfied. In addition, if the proposed power plant is a nuclear power plant, current law prohibits the PSC from issuing a certificate unless the PSC finds both of the following: 1) that there is a facility with sufficient capacity to receive the spent fuel from all nuclear power plants in the state; and 2) that construction of the power plant is economically advantageous to ratepayers based on specified factors. This bill eliminates the additional findings required under current law for a proposed nuclear power plant. The bill also makes changes to current law that provides that, in meeting energy demands, the policy of the state is that, to the extent cost−effective and technically feasible, options be considered based on the following priorities, in the following order: 1) energy conservation and e",
-   "lated decisions and orders. The bill changes the priorities by creating a new option that must be considered after combustible renewable energy resources, but before nonrenewable combustible energy resources. The new option that must be considered is advanced nuclear energy using a reactor design or amended reactor design approved after December 31, 2010, by the U.S. Nuclear Regulatory Commission. The people of the state of Wisconsin, represented in senate and assembly, do enact as follows: SECTION 1. 1.12 (4) (cm) of the statutes is created to read: 1.12 (4) (cm) Advanced nuclear energy using a reactor design or amended reactor design approved after December 31, 2010, by the U.S. Nuclear Regulatory Commission. SECTION 2. 196.491 (3) (d) (intro.) of the statutes is amended to read: 196.491 (3) (d) (intro.) Except as provided under par. (e) and s. 196.493, the commission shall approve an application filed under par. (a) 1. for a certificate of public convenience and necessity only if the commission determines all of the following: SECTION 3. 196.493 of the statutes is repealed. (END)"
-  ]
- },
- {
-  "state": "MT",
-  "bill": "HB273",
-  "year": 2021,
-  "status": 4,
-  "title": "Eliminate restrictions on nuclear facility development",
-  "last": {
-   "date": "2021-05-07",
-   "action": "Chapter Number Assigned",
-   "chamber": "",
-   "chamber_id": 0,
-   "importance": 0
-  },
-  "page": "https://laws.leg.mt.gov/legprd/LAW0210W$BSIV.ActionQuery?P_BILL_NO1=273&P_BLTP_BILL_TYP_CD=HB&Z_ACTION=Find&P_SESS=20211",
-  "url": "https://legiscan.com/MT/bill/HB273/2021",
-  "text": "https://leg.mt.gov/bills/2021/HB0299/HB0273_X.pdf",
-  "doc": "Enrolled",
-  "len": 49060,
-  "n": 8,
-  "best": [
-   "67th Legislature HB 273 AN ACT REPEALING THE LAWS AUTHORIZING THE PEOPLE OF THE STATE OF MONTANA THROUGH STATEWIDE VOTE TO APPROVE OR REJECT A PROPOSED NUCLEAR POWER FACILITY CERTIFIED UNDER THE MONTANA MAJOR FACILITY SITING ACT; AMENDING SECTIONS 75-1-207, 75-2-103, 75-5- 103, 75-20-104, AND 75-20-201, MCA; REPEALING SECTIONS 75-20-1201, 75-20-1202, 75-20-1203, 75-20- 1204, AND 75-20-1205, MCA; AND PROVIDING AN IMMEDIATE EFFECTIVE DATE. BE IT ENACTED BY THE LEGISLATURE OF THE STATE OF MONTANA: Section 1. Section 75-1-207, MCA, is amended to read: \"75-1-207. Major f",
-   "are eligible for a tax incentive for the production of biodiesel pursuant to 15-32-701; or (vii)(g) transmitting electricity through an electric transmission line with a design capacity of equal to or greater than 50 kilovolts. (b) The term does not include a nuclear facility as defined in 75-20-1202. (10) \"Environmental protection law\" means a law contained in or an administrative rule adopted pursuant to Title 75, chapter 2, 5, 10, or 11. (11) \"Hazardous waste\" means: (a) a substance defined as hazardous under 75-10-403 or defined as hazardous in department administrative rules adopted pursuant to Title 75, chapter 10, part 4; or (b) a waste containing 2 parts or more p",
-   "are eligible for a tax incentive for the production of biodiesel pursuant to 15-32-701; or (vii)(g) transmitting electricity through an electric transmission line with a design capacity of equal to or greater than 50 kilovolts. (b) The term does not include a nuclear facility as defined in 75-20-1202. (12) \"Existing uses\" means those uses actually attained in state waters on or after July 1, 1971, whether or not those uses are included in the water quality standards. (13) \"High-quality waters\" means all state waters, except: (a) ground water classified as of January 1, 1995, within the \"III\" or \"IV\" classifications established by the board's classification rules; and (b) ",
-   "are eligible for a tax incentive for the production of biodiesel pursuant to 15-32-701; or (vii)(g) transmitting electricity through an electric transmission line with a design capacity of equal to or greater than 50 kilovolts. (b) The term does not include a nuclear facility as defined in 75-20-1202. (12) \"Existing uses\" means those uses actually attained in state waters on or after July 1, 1971, - 12 - Authorized Print Version – HB 273 ENROLLED BILL 67th Legislature HB 273 whether or not those uses are included in the water quality standards. (13) \"High-quality waters\" means all state waters, except: (a) ground water classified as of January 1, 1995, within the \"III\" or",
-   " energy in any form for ultimate public use.\" - 20 - Authorized Print Version – HB 273 ENROLLED BILL 67th Legislature HB 273 Section 5. Section 75-20-201, MCA, is amended to read: \"75-20-201. Certificate required -- operation in conformance -- certificate for nuclear facility -- applicability to federal facilities. (1) Except for a facility under diligent onsite physical construction or in operation on January 1, 1973, a person may not commence to construct a facility in the state without first applying for and obtaining a certificate of compliance issued with respect to the facility by the department. (2) A facility with respect to which a certificate is issued may not b",
-   " or maintained except in conformity with the certificate and any terms, conditions, and modifications contained within the certification. (3) A certificate may only be issued pursuant to this chapter. (4) If the department decides to issue a certificate for a nuclear facility, it shall report the recommendation to the applicant and may not issue the certificate until the recommendation is approved by a majority of the voters in a statewide election called by initiative or referendum according to the laws of this state. (5)(4) A person that proposes to construct an energy-related project that is not defined as a facility pursuant to 75-20-104(9) may petition the department",
-   "or to impose needless or increased cost in litigation, the court may award attorney fees and costs incurred in defending the action.\" Section 6. Repealer. The following sections of the Montana Code Annotated are repealed: 75-20-1201. Purpose -- findings as to nuclear safety -- reservation of nuclear facility approval powers to the - 21 - Authorized Print Version – HB 273 ENROLLED BILL 67th Legislature HB 273 people. 75-20-1202. Definitions. 75-20-1203. Additional requirements for issuance of a certificate for the siting of a nuclear facility. 75-20-1204. Annual review of evacuation and emergency medical aid plans. 75-20-1205. Emergency approval authority invalid for nuclear facilities. Section 6. Effective date. [This act] is effective on passage and approval. - END - - 22 - Authorized Print Version – HB 273 ENROLLED BILL I hereby certify that the within bill, HB 273, originated in the House. ___________________________________________ Chief Clerk of the House ___________________________________________ Speaker of the House Signed this _______________________________day of______"
-  ]
- },
- {
-  "state": "IL",
-  "bill": "HB2473",
-  "year": 2023,
-  "status": 4,
-  "title": "VET MED/SURGERY ACT-VARIOUS",
-  "last": {
-   "date": "2023-12-08",
-   "action": "Public Act . . . . . . . . . 103-0569",
-   "chamber": "H",
-   "chamber_id": 35,
-   "importance": 1
-  },
-  "page": "https://www.ilga.gov/legislation/BillStatus.asp?DocNum=2473&GAID=17&DocTypeID=HB&SessionID=112&GA=103",
-  "url": "https://legiscan.com/IL/bill/HB2473/2023",
-  "text": "https://www.ilga.gov/legislation/publicacts/103/103-0569.htm",
-  "doc": "Chaptered",
-  "len": 116420,
-  "n": 35,
-  "best": [
-   "Public Act 103-0569 HB2473 Enrolled LRB103 28983 AMQ 55369 b AN ACT concerning regulation. Be it enacted by the People of the State of Illinois, represented in the General Assembly: Section 5. The Nuclear Safety Law of 2004 is amended by changing Sections 5, 10, 15, 20, 25, 30, 35, 40, 40.5, 50, 55, 65, 70, 75, and 85 and by adding Sections 8 and 90 as follows: (20 ILCS 3310/5) Sec. 5. Cross references. The {-Illinois Emergency Management-} Agency shall exercise, administer, and enforce all rights, powers, and duties vested in Department of Nuclear Safety by the following named Acts or Sections of those Acts: (1) The Radiation Protection Act of 1990. (2) The Radioactive Waste Storage Act. (3) (Blank). (4) The Laser System Act of 1997. (5) The Illinois Nuclear Safety Preparedness Act. (6) The Radioactive Waste Compact Enforcement Act. (7) Illinois Low-Level Radioactive Waste Management Act. (8) Illinois Nuclear Facility Safety Act. (9) Radioactive Waste Tracking and Permitting Act. (10) Radon Industry Licensing Act. (11) Uranium and Thorium Mill Tailings Control Act. (Source: P.A. 95-331, eff. 8-21-07.) (20 ILCS 3310/8 new) {+Sec. 8. Definitions. In this Act: \"IEMA-OHS\" means the Illinois Emergency Management Agency and Office of Homeland Security, or its successor agency. \"Director\" means the Director of IEMA-OHS. \"Nuclear facilities\" means nuclear power plants, facilities housing nuclear test and research reactors, facilities for the chemical conversion of uranium, and facil",
-   "munity water supplies to determine compliance with contaminant levels for radionuclides as specified in State or federal drinking water regulations. (Source: P.A. 99-83, eff. 7-20-15 .) (20 ILCS 3310/35) Sec. 35. Pollution Control Board regulations concerning nuclear plants. The {-Illinois Emergency Management-} Agency shall enforce the regulations promulgated by the Pollution Control Board under Section 25b of the Environmental Protection Act. Under these regulations the {-Illinois Emergency Management-} Agency shall require that a person, corporation, or public authority intending to construct a nuclear steam-generating facility or a nuclear fuel reprocessing plant file with the {-Illinois Emergency Management-} Agency an environmental feasibility report that incorporates the data provided in the preliminary safety analysis required to be filed with the United States Nuclear Regulatory Commission. (Source: P.A. 93-1029, eff. 8-25-04.) (20 ILCS 3310/40) Sec. 40. Regulation of nuclear safety. {+(a)+} The {-Illinois Emergency Management-} Agency shall have primary responsibility for the coordination and oversight of all State governmental functions concerning the regulation of nuclear power, including low level waste management, environmental monitoring, environmental radiochemical analysis, and transportation of nuclear waste. Functions performed by the Illinois State Police and the Department of Transportation in the area of nuclear safety, on the effective date of this Act,",
-   "ts administered by IEMA-OHS. None of the rules developed by the Illinois Emergency Management Agency and Office of Homeland Security or any other State agency, board, or commission pursuant to this Act shall be construed to supersede the authority of the U.S. Nuclear Regulatory Commission. The changes made by this amendatory Act of the 103rd General Assembly shall not apply to the uprate, renewal, or subsequent renewal of any license for an existing nuclear power reactor that began operation prior to the effective date of this amendatory Act of the 103rd General Assembly. Any fees collected under this subsection shall be deposited into the Nuclear Safety Emergency Preparedness Fund created pursuant to Section 7 of the Illinois Nuclear Safety Preparedness Act. (c) Consistent with federal law and policy statements of and cooperative agreements with the U.S. Nuclear Regulatory Commission with respect to State participation in health and safety regulation of nuclear facilities, and in recognition of the role provided for the states by such laws, policy statements, and cooperative agreements, IEMA-OHS may develop and implement a program for inspections of small modular reactors, both operational and non-operational. The owner of each small modular reactor shall allow access to IEMA-OHS inspectors of all premises and records of the small modular reactor. The IEMA-OHS inspectors shall operate in accordance with any cooperative agreements executed between IEMA-OHS and the U.S. Nuclea"
-  ]
- },
- {
-  "state": "AK",
-  "bill": "SB177",
-  "year": 2022,
-  "status": 4,
-  "title": "Microreactors",
-  "last": {
-   "date": "2022-05-25",
-   "action": "EFFECTIVE DATE(S) OF LAW 8/22/22",
-   "chamber": "S",
-   "chamber_id": 14,
-   "importance": 0
-  },
-  "page": "https://www.akleg.gov/basis/Bill/Detail/32?Root=SB177",
-  "url": "https://legiscan.com/AK/bill/SB177/2021",
-  "text": "https://www.akleg.gov/PDF/32/Bills/SB0177Z.PDF",
-  "doc": "Enrolled",
-  "len": 2005,
-  "n": 1,
-  "best": [
-   "LAWS OF ALASKA Source Chapter No. CSSB 177(RES) _______ AN ACT Relating to nuclear facility siting permits; and relating to microreactors. _______________ BE IT ENACTED BY THE LEGISLATURE OF THE STATE OF ALASKA: THE ACT FOLLOWS ON PAGE 1 Enrolled SB 177 AN ACT Relating to nuclear facility siting permits; and relating to microreactors. _______________ * Section 1. AS 18.45.025(c) is amended to read: (c) The Department of Environmental Conservation shall adopt regulations governing the issuance of permits required by (a) of this section. However, a permit may not be issued until the municipality with jurisdiction over the proposed facility site has approved the permit or, if the proposed facility site is located in an unorganized borough, until the legislature has approved the permit. * Sec. 2. AS 18.45.025 is amended by adding a new subsection to read: (d) Notwithstanding (b) of this section, a person that is otherwise compliant with this chapter may construct a microreactor on land that has not been designated by the legislature. * Sec. 3. AS 18.45.030 is amended by adding new subsections to read: (b) The requirements set out under (a) of this section do not apply to the presence of microreactors in the state. -1- Enrolled SB 177 (c) If the Department of Environmental Conservation receives notice that a person has submitted a Nuclear Regulatory Commission license application for a microreactor located in the state, the Department of Environmental Conservation shall coordinate"
-  ]
- },
- {
-  "state": "ND",
-  "bill": "HB1221",
-  "year": 2011,
-  "status": 4,
-  "title": "Advance determination of prudence; and to provide an effective date.",
-  "last": {
-   "date": "2011-04-14",
-   "action": "Filed with Secretary Of State 04/11",
-   "chamber": "",
-   "chamber_id": 0,
-   "importance": 0
-  },
-  "page": "http://www.legis.nd.gov/assembly/62-2011/bill-actions/ba1221.html",
-  "url": "https://legiscan.com/ND/bill/HB1221/2011",
-  "text": "http://www.legis.nd.gov/assembly/62-2011/documents/11-8189-03000.pdf",
-  "doc": "Enrolled",
-  "len": 6210,
-  "n": 3,
-  "best": [
-   "sion Commencing Tuesday, January 4, 2011 HOUSE BILL NO. 1221 (Representatives Keiser, Vigesaa, Williams) (Senators Klein, Krebsbach, O'Connell) AN ACT to amend and reenact section 49-05-16 of the North Dakota Century Code, relating to advance determination of prudence; and to provide an effective date. BE IT ENACTED BY THE LEGISLATIVE ASSEMBLY OF NORTH DAKOTA: SECTION 1. AMENDMENT. Section 49-05-16 of the North Dakota Century Code is amended and reenacted as follows: 49-05-16. Advance determination of prudence. In this section, unless the context otherwise requires, resource addition means construction, modification, purchase, or lease of an energy conversion facility, renewable energy facility, demand response system, transmission facility, or a contract to acquire energy, capacity, or demand response for the purpose of providing electric service. A public utility proposing to construct, lease, or make improvemen",
-   "lity, or proposed energy purchase contract from another entity or person for the purpose of ensuring reliable electric service to its customersthat intends to make a resource addition may file an application with the commission for an advance determination of prudence regarding the proposalresource addition. The commission shall pay the expenses associated with investigating the application made by the public utility for prudence of a resource addition from the application fee paid by the public utility in accordance with section 49-02-02. 1. The commission may issue an order approving the prudence of an electrica resource addition if: a. The public utility files with its application a projection of costs to the date of the anticipated commercial operation of the electric resource addition; b. The public utility files with its application a fee in the amount of one hundred twenty-five thousand dollars. Upon request of the commission and with the approval of the emergency commission, the applicant shall",
-   "e energy facility, transmission facility, or facility generating the energy to be purchasedresource addition located in this state. 2. The commission order must be rendered no later than seven months after the public utility files its application requesting a prudence determination of an electrica resource addition. 3. A resource addition approved by the commission is subject to annual reporting requirements until commercial operation of the resource addition. The public utility shall provide periodic reports, as directed by the commission, which must include a description of the status of the resource addition and any changes in material circumstances affecting the resource addition. H. B. NO. 1221 - PAGE 2 4. The commission's order determining prudence of the resource adjustmentaddition is binding for ratemaking purposes. 5. If at any time followingFollowing an initial commission order, the commission, following a subsequent hearing, determines may, upon notice and hearing, if appropriate, in accordance with section 49-02-02 determine that continuation of a projectresource addition is no longer prudent or that its prior order should be modified, the. Expenses incurred in processing the case must be paid from the fee, including any previously made refund thereof, filed with the prudence determination application for the resource addition. 6. The public utility may recover in its rates, and in a timely manner consistent with the public utility's financial obligations, the amo"
-  ]
- },
- {
-  "state": "FL",
-  "bill": "H1645",
-  "year": 2024,
-  "status": 4,
-  "title": "Energy Resources",
-  "last": {
-   "date": "2024-05-16",
-   "action": "Chapter No. 2024-186",
-   "chamber": "",
-   "chamber_id": 0,
-   "importance": 1
-  },
-  "page": "https://www.flsenate.gov/Session/Bill/2024/1645",
-  "url": "https://legiscan.com/FL/bill/H1645/2024",
-  "text": "https://www.flsenate.gov/Session/Bill/2024/1645/BillText/er/PDF",
-  "doc": "Enrolled",
-  "len": 56523,
-  "n": 3,
-  "best": [
-   "ossed 2 2024 Legislature recommended plan by a specified date to the Governor and the Legislature; providing additional content requirements for such plan; requiring the commission to study and evaluate the technical and economic feasibility of using advanced nuclear power technologies to meet the electrical power needs of the state; requiring the commission to research means to encourage and foster the installation and use of such technologies at military installations in partnership with public utilities; requiring the commission to consult with the Department of Environmental Protection and the Division of Emergency Management; requiring the commission to submit by a s",
-   "f the House of Representatives. The plan must include any recommendations for legislation and may include other recommendations as determined by the commission. Section 21. (1) Recognizing the evolution and advances that have occurred and continue to occur in nuclear power technologies, the Public Service Commission shall study and evaluate the technical and economic feasibility of using advanced nuclear power technologies, including small modular reactors, to meet the electrical power needs of the state, and research means to encourage and foster the installation and use of such technologies at military installations in the state in partnership with public utilities. In conducting this study, the commission shall consult with the Department of Environmental Protection and the Division of Emergency Management",
-   "prepare and submit a report to the Governor, the President of the Senate, and the Speaker of the House of Representatives, containing its findings and any recommendations for potential legislative or administrative actions that may enhance the use of advanced nuclear technologies in a manner consistent with the energy policy goals in s. 377.601(2), Florida Statutes. Section 22. (1) Recognizing the continued development of technologies that support the use of hydrogen as a transportation fuel and the potential for such use to help meet CODING: Words stricken are deletions; words underlined are additions. hb1645-05-er F L O R I D A H O U S E O F R E P R E S E N T A T I V E "
-  ]
- },
- {
-  "state": "MO",
-  "bill": "SB4",
+  "state": "ME",
+  "bill": "LD1868",
   "year": 2025,
   "status": 4,
-  "title": "Modifies and creates new provisions relating to utilities",
+  "title": "An Act to Advance a Clean Energy Economy by Updating Renewable and Clean Resource Procurement Laws",
   "last": {
-   "date": "2025-04-09",
-   "action": "Signed by Governor",
-   "chamber": "H",
-   "chamber_id": 59,
-   "importance": 1
+   "date": "2025-06-17",
+   "action": "Subsequently, the Bill was PASSED TO ENACTED in concurrence.",
+   "chamber": "S",
+   "chamber_id": 48,
+   "importance": 0
   },
-  "page": "https://www.senate.mo.gov/25info/BTS_Web/Bill.aspx?SessionType=R&BillID=66",
-  "url": "https://legiscan.com/MO/bill/SB4/2025",
-  "text": "https://www.senate.mo.gov/25info/pdf-bill/tat/SB4.pdf",
-  "doc": "Enrolled",
-  "len": 0,
-  "n": 0,
-  "best": []
+  "page": "https://legislature.maine.gov/legis/bills/display_ps.asp?LD=1868&snum=132",
+  "url": "https://legiscan.com/ME/bill/LD1868/2025",
+  "text": "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=SP0738&item=3&snum=132",
+  "doc": "Chaptered",
+  "len": 23928,
+  "n": 3,
+  "best": [
+   " rely in a manner consistent with this section. Sec. 2. 35-A MRSA §3210, sub-§1-A, ¶B, as enacted by PL 2019, c. 477, §1, is amended to read: B. By January 1, 2050, 100% 2040, 90% of retail sales electricity in the State will come from renewable resources and 10% of retail sales electricity in the State will come from clean resources. Sec. 3. 35-A MRSA §3210, sub-§2, ¶A-4 is enacted to read: A-4. \"Class III resource\" or \"clean resource\" means a source of generation that generates power that can physically be delivered to the control region in which the New England Power Pool, or its successor as approved by the Federal Energy Regulatory Commission, has authority over transmission, or to the Maritimes Control Area and: (1) Is a Class I resource or a Class IA resource; (2) Relies on a nuclear power plant or hydroelectric generator that meets all state and federal fish passage requirements applicable to the generator; or (3) Generates electric energy in a manner that, as determined by the Department of Environmental Protection, produces no more than a de minimis level of net greenhouse gas emissions and co-pollutant emissions at the point of generation and from the fuel supply chain of the facility",
+   "033, 3%; (4) For calendar year 2034, 4%; (5) For calendar year 2035, 5%; (6) For calendar year 2036, 6%; (7) For calendar year 2037, 7%; (8) For calendar year 2038, 8%; (9) For calendar year 2039, 9%; and (10) For calendar year 2040, and each year thereafter, 10%. Page 3 - 132LR2177(03) Retail electricity sales pursuant to a supply contract or standard-offer service arrangement executed by a competitive electricity provider that is in effect on September 30, 2025 are exempt from the requirements of this subsection until the end date of the existing term of the supply contract or standard-offer service arrangement. Class I or IA resources used to satisfy the requirements o",
+   " electricity customers in the State without providing the benefits of new Class III resources, the commission may suspend all or some of the future scheduled increases in the portfolio requirements under paragraph A. (2) If the commission finds that more than 10% of the obligations required to satisfy the portfolio requirements for Class III resources under paragraph A are met through alternative compliance payments made pursuant to subsection 9 in 3 consecutive calendar years, the commission shall temporarily suspend all or some of the future scheduled increases in the portfolio requirements under paragraph A. (3) If the commission suspends any scheduled increases in the"
+  ]
  },
  {
-  "state": "NE",
-  "bill": "LB84",
-  "year": 2021,
-  "err": "the night’s LegiScan queries are used up"
+  "state": "CO",
+  "bill": "HB1040",
+  "year": 2025,
+  "status": 4,
+  "title": "Adding Nuclear Energy as a Clean Energy Resource",
+  "last": {
+   "date": "2025-03-31",
+   "action": "Governor Signed",
+   "chamber": "",
+   "chamber_id": 0,
+   "importance": 1
+  },
+  "page": "https://leg.colorado.gov/bills/hb25-1040",
+  "url": "https://legiscan.com/CO/bill/HB1040/2025",
+  "text": "https://leg.colorado.gov/sites/default/files/documents/2025A/bills/2025a_1040_enr.pdf",
+  "doc": "Enrolled",
+  "len": 7846,
+  "n": 3,
+  "best": [
+   ", Pugliese, Richardson, Rutinel, Soper, Weinberg, Woog; also SENATOR(S) Roberts and Liston, Baisley, Bright, Carson, Catlin, Frizell, Hinrichsen, Kirkmeyer, Kolker, Lundeen, Marchman, Mullica, Pelton B., Pelton R., Rich, Rodriguez. CONCERNING THE INCLUSION OF NUCLEAR ENERGY AS A SOURCE OF CLEAN ENERGY. Be it enacted by the General Assembly of the State of Colorado: SECTION 1. Legislative declaration. (1) The general assembly finds that: (a) Colorado's estimated electricity peak demand is projected to double in the next 5 years; (b) The current path to eliminating greenhouse gas emissions in Colorado includes only the use of wind, geothermal, and solar power and battery st",
+   "mbers indicate deletions from existing law and such material is not part of the act. (c) Providing more options for generating electricity in Colorado will lead to a less expensive and a more reliable path to eliminating greenhouse gas emissions; (d) Advanced nuclear energy can produce higher quantities of clean energy with a smaller land footprint than other clean energy sources; (e) Small modular nuclear reactors can replace coal power plants while maintaining the number of jobs in the communities in which the coal power plants are located; (f) New designs for advanced nuclear reactors are being developed by entrepreneurial companies in the United States seeking to increase the value of nuclear technology within our energy system. It is estimated that the designs will be commercially operational this decade and will be ready for large-scale deployment by the 2030s to help meet domestic and global clean energy needs. (g) The development of a small modular reactor can create up to 900 jobs lasting up to 4 years, as well as up to 300 permanent jobs; (h) Advancements in policy at the federal level, such as the bipartisan \"Atomic Energy Advancement Act\", H.R. 6544, will improve regulatory oversight of nuclear energy by prioritizing workforce training, environmental protections, and public safety, while reducing reliance on fossil fuels; and (i) Through recycling methods, up to 96% of the reusable material in spent fuel can be recycled. (2) The general assembly further finds that: (a) Coloradans care about clean energy; to that end, nuclear energy: (I) Is currently the single largest source of carbon-free electricity generation in the United States and around the world, with 94 nuclear reactors in the United States alone generating about 50% of the country's carbon-free electricity; (II) Does not produce carbon dioxide, thus offsetting carbon PAGE 2-HOUSE BILL 25-1040 emissions; and (III) Should be included in the statutory definitions of \"clean energy\" and \"clean energy resource\"; (b) In adding nuclear energy to the statutory definitions of \"clean energy\" and \"clean energy resource\", Colorado can continue to spearhead energy innovations that align with the state's goals of keeping energy affordable; (c) On its own, nuclear energy has a 92.7% capacity factor, which refers to the percentage of time that an electricity-generating source is able to generate electricity, and is a much higher capacity factor than for all other generation sources; (d) Because nuclear energy has such a high capacity factor, utilizing nuclear energy as a source of clean energy will ",
+   "ing technology that generates or stores electricity without emitting carbon dioxide into the atmosphere. (II) \"Clean energy resources\" include RESOURCE\" INCLUDES, without limitation: (A) Eligible energy resources as defined in section 40-2-124 (1)(a); AND (B) NUCLEAR ENERGY, INCLUDING NUCLEAR ENERGY PROJECTS AWARDED FUNDING THROUGH THE UNITED STATES DEPARTMENT OF ENERGY'S ADVANCED NUCLEAR REACTOR PROGRAMS. SECTION 4. In Colorado Revised Statutes, 39-4-101, amend (2.4) as follows: 39-4-101. Definitions. As used in this article 4, unless the context otherwise requires: PAGE 4-HOUSE BILL 25-1040 (2.4) (a) EXCEPT AS PROVIDED IN SUBSECTION (2.4)(b) OF THIS SECTION, \"clean energy resource\" has the same meaning as set forth in section 40-2-125.5 (2)(b). (b) \"CLEAN ENERGY RESOURCE\", FOR PURPOSES OF PROPERTY TAXATION UNDER THIS SECTION, DOES NOT INCLUDE NUCLEAR ENERGY. SECTION 5. Act subject to petition - effective date. This act takes effect at 12:01 a.m. on the day following the expiration of the ninety-day period after final adjournment of the general assembly; except that, if a referendum petition is filed pursuant to section 1 (3) of article V of the state constitution against this act or an item, section, or part of this act within such period, then the act, i"
+  ]
  }
 ]
