@@ -313,7 +313,7 @@ function sentencesOf(text) {
   return out;
 }
 export function amendment(before, after, { wide = true, max = 3000 } = {}) {
-  const long = Math.max(before.length, after.length) > LONG, weigh = s => scoreLong(s) + (/[$%]|\b(?:megawatts?|percent)\b/i.test(s) ? 8 : 0);
+  const long = Math.max(before.length, after.length) > (wide ? 400000 : LONG), weigh = s => scoreLong(s) + (/[$%]|\b(?:megawatts?|percent)\b/i.test(s) ? 8 : 0);
   const mark = text => sentencesOf(text).map((s, i) => { const w = wordsIn(s); return { s, i, w, k: w.filter(x => tells(x, s)).join(' ') }; });
   const A = mark(before), B = mark(after), inA = new Set(A.map(x => x.k)), inB = new Set(B.map(x => x.k));
   const odd = (list, other) => list.filter(x => x.k && !other.has(x.k)).map(x => ({ ...x, v: weigh(x.s) })).filter(x => (wide && !long) || x.v > 0).slice(0, 600);

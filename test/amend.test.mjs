@@ -78,3 +78,12 @@ test('what a law offers is kept if its amounts are in the text, and only for a l
   assert.deepEqual([inWords(2200), inWords(120000000)], ['two thousand two hundred', 'one hundred twenty million']);
   assert.deepEqual(strays('$5 million and 20%', 'up to $25,000,000 or $15 million, at 120%'), ['$5 million', '20%']);
 });
+
+test('in a long bill about nuclear, a changed deadline counts even where the sentence never says nuclear', () => {
+  const filler = Array.from({ length: 700 }, (_, i) => `(${i}) The board shall keep a record of item number ${i} and publish it for the county of district ${i} each spring.`).join('\n');
+  const one = `Be it enacted by the Legislature:\n${filler}\nThe office shall make a determination on an application within 60 days of submission.\n`;
+  const two = one.replace('60 days', '180 days');
+  assert.ok(one.length > 60000);
+  assert.equal(amendment(one, two, { wide: true }).list.length, 1);
+  assert.equal(amendment(one, two, { wide: false }).list.length, 0);
+});
