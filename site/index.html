@@ -9,9 +9,9 @@
 <meta name="color-scheme" content="light dark">
 <meta name="nb-api" content="%API%">
 <title>State Nuclear Bills | León Garcia</title>
-<meta name="description" content="Bills in the state legislatures that are about nuclear power or would change conditions for it. Checked every night, read by Claude, with what each one would do and who it helps. Follow the ones you care about.">
+<meta name="description" content="State bills that would help or hurt nuclear power, with what each one would do. Updated every morning. Follow the ones you care about.">
 <meta property="og:title" content="State Nuclear Bills">
-<meta property="og:description" content="Bills in the state legislatures that are about nuclear power or would change conditions for it, checked every night. Follow the ones you care about.">
+<meta property="og:description" content="State bills that would help or hurt nuclear power, updated every morning. Follow the ones you care about.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://leonmgarcia.com/nuclearbills/">
 <meta property="og:site_name" content="León Garcia">
@@ -31,83 +31,84 @@
 <script src="/t.js" defer></script>
 </head>
 <body>
-<header class="masthead">
-  <div class="wide">
+<header class="wide">
+  <div class="toprow">
     <a class="home" href="/">leonmgarcia.com</a>
     <button class="sky" id="night" type="button" aria-label="Night mode" aria-pressed="false" title="Night"><img alt="" width="22" height="22"></button>
   </div>
+  <h1>State Nuclear Bills</h1>
+  <nav class="nav" aria-label="Pages"><a href="./" aria-current="page">Bills</a><a href="states/">Compare states</a></nav>
 </header>
 <main>
   <div class="wide intro">
-    <h1>State Nuclear Bills</h1>
-    <p class="sub">Bills in the state legislatures that are about nuclear power, or would change conditions for it without saying so. New bills are searched in full each night, and Claude reads the ones that could matter.</p>
-    <p class="across"><a href="states/">Nuclear power, state by state</a>: where you can build, who can pay, what each state offers, and what its regulators have decided.</p>
-    <div class="counters" id="counters" aria-live="polite"></div>
-    <p class="notice" id="notice" hidden></p>
+    <p class="sub">State bills that would help or hurt nuclear power, updated every morning.</p>
+    <button type="button" class="btn primary" id="signup" hidden>Email me updates</button>
   </div>
+  <p class="wide" id="notice" role="status" hidden></p>
 
-  <section class="wide atlas" aria-label="Bills by state">
-    <div class="mapwrap">
-      <div class="seg spans" role="group" aria-label="Which sessions" id="spans"></div>
+  <section class="wide atlas" aria-label="Pick a state">
+    <div>
+      <h2>Pick a state</h2>
       <div class="tiles" id="tiles" role="group" aria-label="States"></div>
-      <div class="key" id="key" aria-hidden="true"></div>
-      <ul class="stand" id="stand" aria-label="How far the bills have got"></ul>
+      <p class="hint" id="hint"></p>
     </div>
-    <div class="side" id="side"></div>
+    <div class="side" id="side" aria-live="polite"></div>
   </section>
 
   <section class="wide finder" id="finder" aria-label="Bills">
+    <div class="tabs" id="kinds" role="group" aria-label="Kind of bill"></div>
     <div class="filters">
       <label class="vh" for="q">Search</label>
-      <input id="q" class="field search" type="search" placeholder="Search by number, word or sponsor" autocomplete="off" spellcheck="false">
-      <label class="vh" for="statepick">State</label>
-      <select id="statepick" class="field"></select>
-      <label class="vh" for="sort">Sort</label>
-      <select id="sort" class="field">
-        <option value="latest">Latest action first</option>
-        <option value="newest">Newest bills first</option>
-        <option value="stakes">Highest stakes first</option>
-        <option value="state">By state</option>
-      </select>
+      <input id="q" class="field search" type="search" placeholder="Search by word, bill number or sponsor" autocomplete="off" spellcheck="false">
+      <label class="vh" for="state">State</label>
+      <select id="state" class="field"></select>
+      <label class="vh" for="status">Status</label>
+      <select id="status" class="field"></select>
+      <button type="button" class="link" id="morefilters" aria-expanded="false" aria-controls="extra">More filters</button>
     </div>
-    <div class="filters second">
-      <div class="seg" role="group" aria-label="What the bill is about" id="tiers"></div>
-      <div class="seg" role="group" aria-label="Where the bill stands" id="stages"></div>
-      <div class="seg" role="group" aria-label="What it would do to nuclear power" id="effects"></div>
+    <div class="filters extra" id="extra" hidden>
+      <label class="vh" for="effect">Effect on nuclear power</label>
+      <select id="effect" class="field"></select>
+      <label class="vh" for="topic">Topic</label>
+      <select id="topic" class="field"></select>
+      <label class="vh" for="sort">Order</label>
+      <select id="sort" class="field"></select>
     </div>
-    <div class="chips" id="topics" role="group" aria-label="Topics"></div>
-    <div class="listhead">
-      <p id="showing" aria-live="polite"></p>
+    <p class="showing" id="showing" aria-live="polite"></p>
+    <ol class="bills" id="bills"></ol>
+    <div class="after">
+      <button type="button" class="btn" id="more" hidden>Show more</button>
       <p class="take" id="take"></p>
     </div>
-    <p class="banner" id="banner" role="status" hidden></p>
-    <ol class="bills" id="bills"></ol>
-    <div class="more"><button type="button" class="btn" id="more" hidden>Show more</button></div>
   </section>
 
   <section class="wide how" aria-labelledby="how-h">
     <h2 id="how-h">How this works</h2>
-    <p>Every night a script visits each legislature’s own website with <a href="https://github.com/openstates/openstates-scrapers">Open States</a>’ public scrapers, collects every bill in the current session, and downloads the text of each one that is new or has changed. A set of keyword rules reads all of it for anything nuclear, and for the parts of energy law nuclear power lives under: clean energy definitions, siting, resource planning, cost recovery, large loads, generation taxes.</p>
-    <p>Claude, Anthropic’s AI model, then looks at everything the rules caught. It decides whether each one is a nuclear bill, a bill that affects nuclear power, or neither, and writes the headline, the summary and the effect you see here. When it quotes a bill, a script checks that the words are in the text. When a bill’s text changes, Claude is shown what was reworded, added and taken out since the version it last read, and says what that changes for nuclear. These are still judgments, and it can misread a bill, so check the text before relying on one.</p>
-    <p>Most legislatures sit from January to spring, so for much of the year a state has nothing new to show. The map therefore goes back to January 2025. From a finished session it has every bill whose title or summary names nuclear, the laws that touch it, and the energy bills that died with nuclear in their text. Choose “Current sessions” to see only what can still move. There, a date means that state’s next session hasn’t opened and nothing has been filed for it, and a 0 means its bills were searched and none of them matter to nuclear power.</p>
-    <p>“High stakes” means the bill could decide whether a plant gets built or stays open in that state. “Helps” and “hurts” are about nuclear power’s prospects, not whether the bill is a good idea. “Passed one chamber” means one house voted it through, and “died at adjournment” means the session ended first. Bills in Congress aren’t included. The orange line on the map marks the states whose law restricts building a new reactor. <a href="states/">The page on the states</a> says how.</p>
-    <p id="mailhow" hidden>Alerts go out early each morning, Eastern time. You get one email on a morning when a bill you follow has moved, or when a new nuclear bill or a new nuclear law turns up in a state you chose, and none otherwise. You can have one on Mondays instead. Your address is used for these emails and nothing else, and every email has a link to change them or stop them.</p>
-    <details class="cover" id="cover">
-      <summary>What is checked, state by state</summary>
+    <p>Every night a program checks each legislature’s website for new bills. Claude, Anthropic’s AI model, reads the ones that could matter to nuclear power and writes the summaries here. It can misread a bill, so check the bill itself before you rely on one.</p>
+    <p>“Helps” and “hurts” are about nuclear power’s prospects, not whether a bill is a good idea. “High stakes” means a bill could decide whether a plant gets built or stays open. Bills in Congress aren’t included.</p>
+    <details class="aside">
+      <summary>More about how bills are found and read</summary>
+      <p>The program uses <a href="https://github.com/openstates/openstates-scrapers">Open States</a>’ public scrapers. They collect every bill in the current session and download the text of each one that is new or has changed. A set of keyword rules reads all of it for anything nuclear, and for the parts of energy law nuclear power lives under: clean energy definitions, siting, resource planning, cost recovery, large loads, generation taxes.</p>
+      <p>Claude then looks at everything the rules caught. It decides whether each one is a nuclear bill, a bill that affects nuclear power, or neither. When it quotes a bill, a script checks that the words are in the text. When a bill’s text changes, Claude is shown what was reworded, added and taken out since the version it last read, and says what that changes for nuclear.</p>
+      <p>Most legislatures sit from January to spring, so the list goes back to January 2025. From a finished session it has every bill whose title or summary names nuclear, the laws that touch it, and the energy bills that died with nuclear in their text. “Didn’t pass” means a bill was voted down or its session ended first.</p>
+      <p id="mailhow" hidden>Alerts go out early each morning, Eastern time. You get one email on a morning when a bill you follow has moved, or when a new nuclear bill or a new nuclear law turns up in a state you chose, and none otherwise. You can have one on Mondays instead. Your address is used for these emails and nothing else, and every email has a link to change them or stop them.</p>
+    </details>
+    <details class="aside" id="cover">
+      <summary>What is checked in each state</summary>
       <div id="coverBody"></div>
     </details>
-    <p>Take the data: <a href="nuclear-bills.csv" download>spreadsheet</a>, <a href="feed.xml">RSS feed</a>, <a href="hearings.ics">hearings calendar</a>, <a href="data/bills.json">JSON</a>. There is an RSS feed for each state too, in the panel beside the map. The code is <a href="%REPO%">on GitHub</a>.</p>
+    <p>Take the data: <a href="nuclear-bills.csv" download>spreadsheet</a>, <a href="feed.xml">RSS feed</a>, <a href="hearings.ics">hearings calendar</a>, <a href="data/bills.json">JSON</a>. The code is <a href="%REPO%">on GitHub</a>.</p>
     <p class="credits">Built by León Garcia. Bill data from the legislatures’ public sites, collected with Open States’ scrapers. <span id="via"></span>Summaries by Claude.</p>
   </section>
 </main>
 
 <div class="bar" id="bar" hidden>
   <div class="wide barin">
-    <p id="barText"></p>
-    <div class="baracts">
-      <button type="button" class="btn small" id="onlyMine" aria-pressed="false">Show only these</button>
-      <button type="button" class="btn small" id="undo" hidden>Undo changes</button>
-      <button type="button" class="btn small primary" id="alerts" hidden>Email me when they move</button>
+    <p id="barText" role="status"></p>
+    <div class="acts">
+      <button type="button" class="btn" id="onlyMine" aria-pressed="false">Show them</button>
+      <button type="button" class="btn" id="undo" hidden>Undo</button>
+      <button type="button" class="btn primary" id="alerts" hidden>Email me when they move</button>
     </div>
   </div>
 </div>
@@ -115,7 +116,7 @@
 <dialog class="dlg" id="dlg" aria-labelledby="dlg-h">
   <form id="dlgForm" novalidate>
     <button type="button" class="x" id="dlgX" aria-label="Close">&times;</button>
-    <h2 id="dlg-h">Email alerts</h2>
+    <h2 id="dlg-h">Email updates</h2>
     <div id="dlgBody"></div>
   </form>
 </dialog>

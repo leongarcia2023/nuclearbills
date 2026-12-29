@@ -63,6 +63,5 @@ test('the site carries the state page, its data and both spreadsheets, and links
   const read = f => fs.readFileSync(path.join(out, f), 'utf8'), page = read('states/index.html'), d = JSON.parse(read('data/states.json'));
   assert.doesNotMatch(page, /%[A-Z]+%|<!--/); assert.match(page, /assets\/states\.js\?v=[0-9a-f]{8}"/); assert.match(page, /rel="icon"/);
   assert.equal(d.states.KY.offers[0].n, 'Site grants'); assert.equal(d.states.VA.decisions.length, 1); assert.equal(d.states.KY.unread, undefined);
-  assert.deepEqual(Object.keys(JSON.parse(read('data/bills.json')).law), ['CA']);
   assert.match(read('state-offers.csv'), /Kentucky,Grant,Site grants/); assert.match(read('state-answers.csv'), /California,Can you build a new reactor\?,Not now/);
 });

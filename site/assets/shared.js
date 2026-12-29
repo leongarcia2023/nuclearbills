@@ -1,4 +1,5 @@
-// What the tracker's pages share: the states and where each sits on the tile map, small helpers, and night mode.
+// What the tracker's two pages share: the states and where each sits on the tile map, the questions every state is
+// asked, small helpers, and night mode.
 window.NB = (() => {
   'use strict';
 
@@ -17,6 +18,18 @@ window.NB = (() => {
     ['WA', 'Washington', 0, 2], ['WV', 'West Virginia', 6, 4], ['WI', 'Wisconsin', 5, 1], ['WY', 'Wyoming', 2, 3],
   ];
   const NAME = Object.fromEntries(STATES.map(s => [s[0], s[1]]));
+
+  // The questions every state is asked, what each answer says, and the kinds of help a state offers.
+  const ASK = { build: 'Can you build a new reactor?', early: 'Who can pay for a reactor before it runs?', clean: 'Does nuclear count as clean energy?', offers: 'What does the state offer?', record: 'What has passed since 2025?' };
+  const SAY = {
+    build: { yes: 'No state ban', limits: 'Only on conditions', no: 'Not now' },
+    early: { both: 'Customers and the state', customers: 'Utility customers', state: 'The state', advance: 'Nobody, but the terms can be fixed first', barred: 'Not customers, for a new plant', none: 'No law found' },
+    clean: { yes: 'Yes', partly: 'In part', no: 'No', none: 'No law found' },
+  };
+  const answer = (s, q) => (s[q] || {}).a || (q === 'build' ? 'yes' : 'none');
+  const KIND = { grant: ['grant'], loan: ['loan'], tax: ['tax break'], recovery: ['way to recover costs early', 'ways to recover costs early'], power: ['power contract'], training: ['training or research program'] };
+  const EFFECT = { helps: 'Helps nuclear', hurts: 'Hurts nuclear', mixed: 'Could help or hurt' };
+
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -30,11 +43,9 @@ window.NB = (() => {
       else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
       else e.setAttribute(k, v === true ? '' : v);
     }
-    for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+    for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
     return e;
   }
-  // a label with a shorter form for a phone
-  const both = (long, short) => [h('span', { class: 'lg', text: long }), h('span', { class: 'sm', text: short })];
   const num = n => n.toLocaleString('en-US');
   const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many || one + 's'}`;
   const joinAnd = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
@@ -45,6 +56,20 @@ window.NB = (() => {
     if (!d) return '';
     const s = `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
     return ref && d.slice(0, 4) === ref.slice(0, 4) ? s : `${s}, ${d.slice(0, 4)}`;
+  }
+
+  // "3 grants and 1 tax break"
+  function offersText(s) {
+    const n = {};
+    for (const o of s.offers) n[o.k] = (n[o.k] || 0) + 1;
+    return joinAnd(Object.keys(KIND).filter(k => n[k]).map(k => plural(n[k], ...KIND[k]))) || (s.unread ? 'Nothing found yet' : 'Nothing found');
+  }
+  // "0 of 11 bills about nuclear, and 3 other laws that help": laws that aren't about nuclear only get a count,
+  // because the tracker keeps those bills only when they matter, so a rate would mean nothing
+  function passedText({ all, now, other }) {
+    const n = other.helps.length, more = n ? `${plural(n, 'other law')} that ${n === 1 ? 'helps' : 'help'}` : '';
+    const own = all[1] ? `${all[0]} of ${plural(all[1], 'bill')} about nuclear` : now[1] ? `${now[0]} of ${plural(now[1], 'bill')} about nuclear so far` : '';
+    return own && more ? `${own}, and ${more}` : own || more || 'No bills about nuclear';
   }
 
   // no-cache: ask whether the file changed, instead of trusting a copy up to ten minutes old
@@ -73,5 +98,5 @@ window.NB = (() => {
     draw();
   }
 
-  return { STATES, NAME, $, h, both, num, plural, joinAnd, listOf, cap, days, fmtDay, getJson, nightButton };
+  return { STATES, NAME, ASK, SAY, EFFECT, $, h, num, plural, joinAnd, listOf, cap, days, fmtDay, answer, offersText, passedText, getJson, nightButton };
 })();

@@ -135,7 +135,7 @@ export function build({ out = '_site', data = load(), today = todayUTC(), now = 
   const newest = CODES.map(c => data.status[c]?.tried || '').sort().pop() || new Date(now).toISOString();
   const read = Object.values(data.readings).filter(r => r.by !== 'triage').length;
   const p = profiles({ bills, readings: data.readings, ...(data.notes || loadNotes()), today });
-  writeJson(path.join(out, 'data/bills.json'), { date: today, checked: newest, topics: TOPICS.map(({ id, label }) => ({ id, label })), states: coverage(data.status, bills, today), law: Object.fromEntries(Object.entries(p.states).filter(([, x]) => x.build && x.build.a !== 'yes').map(([st, x]) => [st, x.build.s])), read, screened: Object.keys(data.readings).length, bills: bills.map(slim) });
+  writeJson(path.join(out, 'data/bills.json'), { date: today, checked: newest, topics: TOPICS.map(({ id, label }) => ({ id, label })), states: coverage(data.status, bills, today), read, screened: Object.keys(data.readings).length, bills: bills.map(slim) });
   writeJson(path.join(out, 'data/states.json'), { date: today, ...p });
   fs.writeFileSync(path.join(out, 'state-offers.csv'), offersCsv(p));
   fs.writeFileSync(path.join(out, 'state-answers.csv'), answersCsv(p));

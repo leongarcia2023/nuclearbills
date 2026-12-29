@@ -1,28 +1,33 @@
-// State Nuclear Bills: the map, the panel beside it, the filters, the list, following bills, and the email alerts.
+// State Nuclear Bills: the map, the panel beside it, the list, following bills, and the email updates.
 // The bills are a file on this site, rebuilt every night. What you follow stays in this browser, and goes to the
 // alerts Worker (its address is the nb-api meta tag) only if you ask for email.
 (() => {
   'use strict';
 
-  const { STATES, NAME, $, h, both, num, plural, joinAnd, listOf, cap, days, fmtDay, getJson, nightButton } = window.NB;
+  const { STATES, NAME, ASK, SAY, EFFECT, $, h, num, plural, joinAnd, listOf, cap, days, fmtDay, answer, offersText, passedText, getJson, nightButton } = window.NB;
   const ALL = 'US';
+  // what the page calls each stage, and the legislatures' word for it, which the spreadsheet has
   const STAGE = {
-    prefiled: { label: 'Prefiled', group: 'moving', color: '#9AA3B8' },
-    introduced: { label: 'Introduced', group: 'moving', color: '#56648A' },
-    passed_one: { label: 'Passed one chamber', group: 'moving', color: '#3D6B9E' },
-    passed_both: { label: 'Passed both chambers', group: 'moving', color: '#6A4C93' },
-    enacted: { label: 'Enacted', group: 'enacted', color: '#1FA89C' },
-    vetoed: { label: 'Vetoed', group: 'stopped', color: '#8F3B1E' },
-    failed: { label: 'Failed', group: 'stopped', color: '#B9BCC6' },
-    died: { label: 'Died at adjournment', group: 'stopped', color: '#B9BCC6' },
+    prefiled: { say: 'Filed for the next session', label: 'Prefiled', group: 'live' },
+    introduced: { say: 'Introduced', label: 'Introduced', group: 'live' },
+    passed_one: { say: 'Passed one chamber', label: 'Passed one chamber', group: 'live' },
+    passed_both: { say: 'Passed both chambers', label: 'Passed both chambers', group: 'live' },
+    enacted: { say: 'Became law', label: 'Enacted', group: 'passed' },
+    vetoed: { say: 'Vetoed', label: 'Vetoed', group: 'stopped' },
+    failed: { say: 'Didn’t pass', label: 'Failed', group: 'stopped' },
+    died: { say: 'Didn’t pass', label: 'Died at adjournment', group: 'stopped' },
   };
-  const GROUPS = [['all', 'Any stage'], ['moving', 'Moving'], ['enacted', 'Enacted'], ['stopped', 'Stopped']];
-  const TIERS = [['all', 'All'], ['core', 'About nuclear'], ['indirect', 'Affects nuclear']];
-  const SPANS = [['all', 'Since 2025'], ['now', 'Current sessions'], ['old', 'Finished']];
-  const EFFECTS = [['all', 'Any effect'], ['helps', 'Helps'], ['hurts', 'Hurts'], ['high', 'High stakes']];
-  const EFFECT = { helps: 'Helps nuclear', hurts: 'Hurts nuclear', mixed: 'Cuts both ways' };
-  const LEVELS = [1, 4, 8, 16, 32];
-  const PAGE = 40, PANEL = 7;
+  // the menus above the list. The first choice of each is no filter at all.
+  const MENUS = {
+    status: [['', 'Any status'], ['live', 'Still being considered'], ['passed', 'Passed'], ['stopped', 'Didn’t pass']],
+    effect: [['', 'Any effect'], ['helps', 'Helps nuclear'], ['hurts', 'Hurts nuclear'], ['mixed', 'Could help or hurt'], ['high', 'High stakes']],
+    topic: [['', 'Any topic']],
+    sort: [['', 'Latest action first'], ['newest', 'Newest bills first'], ['stakes', 'Highest stakes first'], ['state', 'By state']],
+  };
+  const EXTRA = ['effect', 'topic', 'sort'];
+  const KINDS = [['core', 'Nuclear bills'], ['indirect', 'Other bills that affect nuclear']];
+  const LEVELS = [1, 4, 8, 16, 32];      // bills it takes for each darker shade on the map
+  const PAGE = 20, PANEL = 5;
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem('nuclearbills.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -37,6 +42,7 @@
     const hr = Number(m[1]);
     return `${hr % 12 || 12}:${m[2]} ${hr < 12 ? 'AM' : 'PM'}`;
   }
+  const at = x => (!x.day && fmtClock(x.at) ? ` at ${fmtClock(x.at)}` : '');
   const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
   const placeNames = sts => (sts.includes(ALL) ? ['any state'] : sts.map(s => NAME[s]));
 
@@ -46,17 +52,15 @@
     return (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q ? q : meta).replace(/\/+$/, '');
   })();
 
-  let DATA = null, CHANGES = [], PLACES = null;      // PLACES: the state-by-state page's file, for the short version beside the map
+  let DATA = null, CHANGES = [], PLACES = null;      // PLACES: the other page's file, for the answers about one state
   let mailOn = false;
-  const F = { states: new Set(), topics: new Set(), span: 'all', group: 'all', tier: 'all', effect: 'all', q: '', sort: 'latest', mine: false, shown: PAGE };
-  const P = { tab: ['stakes', 'laws', 'changes', 'hearings'].includes(store.get('tab', '')) ? store.get('tab', '') : 'stakes', all: false };
-  const keep = new Set((store.get('follow', []) || []).filter(x => typeof x === 'string'));
-  let follow = keep;
+  const F = { states: new Set(), kind: 'core', status: '', effect: '', topic: '', sort: '', q: '', mine: false, shown: PAGE };
+  const P = { tab: 'watch', n: PANEL };
+  let follow = new Set((store.get('follow', []) || []).filter(x => typeof x === 'string'));
   let watch = new Set(store.get('watch', []));
   let freq = store.get('freq', 'daily');
   let token = store.get('manage', null);
-  let server = null;
-  const lastSeen = store.get('seen', null);        // the last day's changes this browser has been shown
+  let server = null, said = '';      // said: what the bar says about the last save, until something changes
   const opened = new Set();
   const save = () => { store.set('follow', [...follow]); store.set('watch', [...watch]); store.set('freq', freq); };
 
@@ -80,16 +84,16 @@
       const [bills, changes, places] = await Promise.all([getJson('data/bills.json'), getJson('data/changes.json').catch(() => []), getJson('data/states.json').catch(() => null)]);
       DATA = prepare(bills); CHANGES = changes; PLACES = places && places.states;
     } catch (e) {
-      notice('The bills couldn’t be loaded just now. Try again in a minute.');
+      notice('The bills couldn’t be loaded just now. Try again in a minute.', true);
       return;
     }
+    menu('topic', [...MENUS.topic, ...DATA.topics.map(t => [t.id, t.label])]);
     render();
     const names = f => STATES.filter(([code]) => f((DATA.states || {})[code] || {})).map(s => s[1]).sort();
     const via = names(s => s.via === 'legiscan'), part = names(s => s.part), lent = names(s => s.lent);
     const owed = [via.length && joinAnd(via), part.length && `some of the bills for ${joinAnd(part)}`, lent.length && `the bill texts for ${joinAnd(lent)}`, names(s => s.past).length && 'the finished sessions'].filter(Boolean);
     if (owed.length) $('#via').replaceChildren(cap(owed.length > 1 ? `${owed.slice(0, -1).join(', ')}, and ${owed[owed.length - 1]},` : owed[0]) + ' come from ', h('a', { href: 'https://legiscan.com/', rel: 'noopener', text: 'LegiScan' }), ', under a ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', rel: 'noopener', text: 'Creative Commons license' }), '. ');
     openFromHash();
-    store.set('seen', DATA.date);
     if (API) {
       try { mailOn = (await getJson(API + '/api/health')).email === true; } catch (e) { mailOn = false; }
       if (params.get('confirm')) await confirmFromLink(params.get('confirm'));
@@ -104,11 +108,11 @@
   function prepare(d) {
     d.byId = new Map();
     d.renamed = new Map();
-    d.topicLabel = Object.fromEntries((d.topics || []).map(t => [t.id, t.label]));
+    d.topics = d.topics || [];
+    d.topicLabel = Object.fromEntries(d.topics.map(t => [t.id, t.label]));
     for (const b of d.bills) {
       b.when = (b.last && b.last.d) || b.intro || b.seen || '';
       b.born = b.intro || b.seen || '';
-      b.isNew = !!b.born && !b.old && days(b.born, d.date) <= 7 && (!!b.intro || (!b.first && ['prefiled', 'introduced'].includes(b.stage)));
       const r = b.read || {};
       b.hay = [b.st, NAME[b.st], b.num, b.num.replace(/\s+/g, ''), b.title, b.desc || '', (b.sponsors || []).join(' '), b.committee || '', r.h || '', r.s || '', r.w || ''].join(' ').toLowerCase();
       d.byId.set(b.id, b);
@@ -120,318 +124,229 @@
     return d;
   }
 
-  function notice(text) { const n = $('#notice'); n.textContent = text; n.hidden = !text; }
-  function banner(text, bad) { const b = $('#banner'); b.textContent = text; b.className = 'banner' + (bad ? ' bad' : ''); b.hidden = !text; }
-
-  // ---------- filtering
-
-  function passes(b, skip) {
-    if (F.mine && !follow.has(b.id)) return false;
-    if (skip !== 'state' && F.states.size && !F.states.has(b.st)) return false;
-    if (F.span !== 'all' && !!b.old !== (F.span === 'old')) return false;
-    if (skip !== 'tier' && F.tier !== 'all' && b.tier !== F.tier) return false;
-    if (skip !== 'group' && F.group !== 'all' && STAGE[b.stage].group !== F.group) return false;
-    if (skip !== 'effect' && F.effect !== 'all' && !fits(b, F.effect)) return false;
-    if (skip !== 'topic' && F.topics.size && !b.topics.some(t => F.topics.has(t))) return false;
-    if (F.q) { const words = F.q.toLowerCase().split(/\s+/).filter(Boolean); if (!words.every(w => b.hay.includes(w))) return false; }
-    return true;
+  // a message at the top of the page: what an email's link just did, or what went wrong
+  function notice(text, bad) {
+    const n = $('#notice');
+    n.textContent = text; n.className = `wide note${bad ? ' bad' : ''}`; n.hidden = !text;
+    if (text) n.scrollIntoView({ block: 'nearest' });
   }
-  const fits = (b, e) => !!b.read && (e === 'high' ? b.read.i === 3 : b.read.e === e);
+
+  // ---------- which bills show
+
+  // everything but the kind of bill, which the two tabs over the list split them by
+  function passes(b, anyState) {
+    if (F.mine && !follow.has(b.id)) return false;
+    if (!anyState && F.states.size && !F.states.has(b.st)) return false;
+    if (F.status && group(b) !== F.status) return false;
+    if (F.effect && !(b.read && (F.effect === 'high' ? b.read.i === 3 : b.read.e === F.effect))) return false;
+    if (F.topic && !b.topics.includes(F.topic)) return false;
+    return !F.q || F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => b.hay.includes(w));
+  }
   const byNumber = (a, b) => (a.st === b.st ? a.num.localeCompare(b.num, 'en', { numeric: true }) : NAME[a.st] < NAME[b.st] ? -1 : 1);
+  const latest = (a, b) => (a.when === b.when ? byNumber(a, b) : a.when < b.when ? 1 : -1);
   const SORTS = {
-    latest: (a, b) => (a.when === b.when ? byNumber(a, b) : a.when < b.when ? 1 : -1),
     newest: (a, b) => (a.born === b.born ? byNumber(a, b) : a.born < b.born ? 1 : -1),
-    stakes: (a, b) => ((b.read && b.read.i) || 0) - ((a.read && a.read.i) || 0) || (a.tier === b.tier ? 0 : a.tier === 'core' ? -1 : 1) || SORTS.latest(a, b),
+    stakes: (a, b) => ((b.read && b.read.i) || 0) - ((a.read && a.read.i) || 0) || (a.tier === b.tier ? 0 : a.tier === 'core' ? -1 : 1) || latest(a, b),
     state: byNumber,
   };
-  const visible = () => DATA.bills.filter(b => passes(b)).sort(SORTS[F.sort]);
-  const anyFilter = () => F.states.size || F.topics.size || F.span !== 'all' || F.group !== 'all' || F.tier !== 'all' || F.effect !== 'all' || F.q || F.mine;
+  const visible = kind => DATA.bills.filter(b => b.tier === kind && passes(b)).sort(SORTS[F.sort] || latest);
+  const narrowed = () => !!(F.status || F.effect || F.topic || F.q || F.mine);      // by more than the state
+  const group = b => (b.old && b.stage === 'passed_both' ? 'passed' : (STAGE[b.stage] || STAGE.introduced).group), live = b => group(b) === 'live';
   const refilter = () => { F.shown = PAGE; render(); };
-
-  // ---------- drawing
 
   function render() {
     if (!DATA) return;
-    counters(); spans(); tiles(); stand(); side(); segs(); topics(); list(); bar(); coverage();
+    map(); side(); list(); bar(); coverage();
+    const on = token && server && server.status === 'active';
+    $('#signup').hidden = !(mailOn || on);
+    $('#signup').textContent = on ? 'Email settings' : 'Email me updates';
   }
 
-  function counters() {
-    const n = t => DATA.bills.filter(b => b.tier === t).length;
-    const box = (v, label) => h('div', null, h('b', { text: typeof v === 'number' ? num(v) : v }), label);
-    const hearings = DATA.bills.filter(b => b.hear).length;
-    const taking = STATES.filter(([code]) => ['on', 'late'].includes(((DATA.states || {})[code] || {}).is)).length;
-    $('#counters').replaceChildren(
-      box(n('core'), 'about nuclear'), box(n('indirect'), 'affect nuclear'),
-      box(DATA.bills.filter(isLaw).length, 'signed since 2025'),
-      box(DATA.bills.filter(b => !b.old && STAGE[b.stage].group === 'moving').length, 'still moving'),
-      box(DATA.bills.filter(b => b.isNew).length, 'new this week'),
-      ...(hearings ? [box(hearings, hearings === 1 ? 'hearing ahead' : 'hearings ahead')] : []),
-      box(`${taking} of ${STATES.length}`, 'legislatures taking bills'), box(fmtDay(DATA.date, DATA.date), 'last updated'),
-    );
-  }
-  const isLaw = b => b.stage === 'enacted' && !b.res;
+  // ---------- the map
 
-  function spans() {
-    $('#spans').replaceChildren(...SPANS.map(([id, label]) => h('button', { type: 'button', 'aria-pressed': F.span === id ? 'true' : 'false', text: label, onclick: () => { F.span = id; P.all = false; refilter(); } })));
-  }
-
-  function tiles() {
-    const count = {}, fresh = {};
-    for (const b of DATA.bills) {
-      if (!passes(b, 'state')) continue;
-      count[b.st] = (count[b.st] || 0) + 1;
-      if (b.isNew) fresh[b.st] = true;
+  const TILE = {};
+  function map() {
+    const n = {};
+    for (const b of DATA.bills) if (passes(b, true)) n[b.st] = (n[b.st] || 0) + 1;
+    if (!TILE.AL) {
+      $('#tiles').replaceChildren(...STATES.map(([code, , col, row]) => (TILE[code] = h('button', { type: 'button', style: `grid-column:${col + 1};grid-row:${row + 1}`, onclick: e => pickState(code, e.metaKey || e.ctrlKey || e.shiftKey) }, h('span', { text: code }), h('span', { class: 'n' })))));
     }
-    const off = [];
-    $('#tiles').replaceChildren(...STATES.map(([code, name, col, row]) => {
-      const n = count[code] || 0, s = (DATA.states || {})[code] || {};
-      const law = (DATA.law || {})[code];
-      // Where nothing has been filed, or no session has finished, there is nothing to count. The tile says when that changes.
-      const turn = n ? '' : F.span === 'now' && s.is === 'soon' ? s.opens : F.span === 'old' ? s.runs : '', wait = turn ? soon(turn) : '';
-      const missing = s.is === 'off' && !n && !wait;
-      if (missing) off.push(code);
-      const say = (missing ? 'not checked yet' : n ? plural(n, 'bill') : wait ? (F.span === 'old' ? `the session since 2025 runs to ${wait}` : `nothing filed yet, opens ${wait}`) : 'none that matter to nuclear power') + (law ? '. State law restricts new reactors' : '');
-      return h('button', {
-        type: 'button', class: `tile l${LEVELS.filter(t => n >= t).length}${missing ? ' off' : ''}${law ? ' law' : ''}`, style: `grid-column:${col + 1};grid-row:${row + 1}`,
-        'aria-pressed': F.states.has(code) ? 'true' : 'false', 'aria-label': `${name}, ${say}`, title: `${name}: ${say}`,
-        onclick: () => { F.states.has(code) ? F.states.delete(code) : F.states.add(code); P.all = false; writeHash(); P.asked = false; refilter(); },
-      }, h('span', { text: code }), h('span', { class: wait ? 'n opens' : 'n' }, missing ? null : !wait ? String(n) : /, /.test(wait) ? turn.slice(0, 4) : both(wait, `${Number(turn.slice(5, 7))}/${Number(turn.slice(8, 10))}`)), fresh[code] ? h('span', { class: 'fresh' }) : null);
-    }));
-    $('#key').replaceChildren(...[
-      h('span', null, 'Bills', h('span', { class: 'ramp' }, ...[0, 1, 2, 3, 4, 5].map(l => h('span', { style: `background:var(--t${l})` }))), `0 to ${LEVELS[4]}+`),
-      F.span === 'all' ? null : h('span', null, `A date is when that session ${F.span === 'now' ? 'opens' : 'ends'}`),
-      h('span', null, h('span', { class: 'gold' }), 'A bill filed this week'),
-      h('span', null, h('span', { class: 'bans' }), 'State law restricts new reactors'),
-      off.length ? h('span', null, h('span', { class: 'tile off', style: 'display:inline-block;width:14px;height:14px;aspect-ratio:auto;padding:0;margin-right:6px;vertical-align:middle' }), 'Not checked yet') : null,
-    ].filter(Boolean));
+    for (const [code, name] of STATES) {
+      const t = TILE[code], c = n[code] || 0, say = `${name}: ${plural(c, 'bill')}`;
+      t.className = `tile l${LEVELS.filter(x => c >= x).length}`;
+      t.title = say; t.setAttribute('aria-label', say); t.setAttribute('aria-pressed', F.states.has(code) ? 'true' : 'false');
+      t.lastChild.textContent = c || '';
+    }
+    $('#hint').textContent = narrowed() ? 'The numbers count only the bills that match your filters below.' : 'The number is how many bills the state has had since 2025.';
   }
 
-  // ---- the panel: what matters most, what changed, hearings ahead
-
-  const WHY = { key: 'The legislature shares its bills only with a key, which hasn’t been added yet.', blocked: 'Its website turns away automated visits.', down: 'Its website hasn’t answered yet.' };
-  function facts(st) {
-    const s = (DATA.states || {})[st] || {};
-    const cur = (s.sessions || []).filter(x => !/^((not open|no bills) yet|over)$/.test(x.note || '')), next = (s.sessions || []).find(x => x.start > DATA.date);
-    const opens = next ? `The ${next.name} opens ${soon(next.start)}.` : '';
-    if (s.is === 'off') return `Not checked yet. ${WHY[s.why] || ''} ${opens}`.trim();
-    // what came of the last ones
-    const back = s.past || [], mine = DATA.bills.filter(b => b.st === st && b.old), laws = mine.filter(isLaw).length;
-    const years = joinAnd([...new Set(back.filter(x => !x.special).map(x => x.years))].sort());
-    const then = !back.length ? '' : back.every(x => x.laws) ? `Of its ${years} session, only what was signed since January 2025 is here${laws ? `: ${plural(laws, 'law')}` : '. None of it was about nuclear power'}.` : `Its ${years} ${/ and /.test(years) ? 'sessions' : 'session'} took up ${num(back.reduce((t, x) => t + x.bills, 0))} bills. ${mine.length ? `${num(mine.length)} of them ${mine.length === 1 ? 'was' : 'were'} about nuclear power or affected it, and ${laws || 'none'} became law.` : 'None was about nuclear power.'}`;
-    if (s.is === 'soon') return `${opens} ${next && next.special ? '' : 'Nothing is filed for it yet.'} ${then}`.replace(/\s+/g, ' ').trim();
-    const n = cur.reduce((t, x) => t + (x.bills || 0), 0);
-    return `${opens} ${plural(n, 'bill')} checked${cur.length === 1 && !next ? ` in the ${cur[0].name}` : ''}${s.is === 'late' ? `. Last reached on ${fmtDay(s.last, DATA.date)}` : ''}. ${then}`.trim();
+  // A click picks one state, or goes back to all of them. With Shift, Ctrl or Command held, it adds a state.
+  function pickState(code, add) {
+    const had = F.states.has(code);
+    if (add) had ? F.states.delete(code) : F.states.add(code);
+    else F.states = new Set(!code || (had && F.states.size === 1) ? [] : [code]);
+    P.n = PANEL;
+    writeHash(); refilter();
   }
+
+  // ---------- beside it: the state you picked, or what to watch in all of them
 
   function side() {
     const pick = [...F.states];
-    const one = pick.length === 1 ? pick[0] : null;
-    const inPick = x => !pick.length || F.states.has(x.st);
-    const out = [h('h2', { text: one ? NAME[one] : pick.length ? listOf(pick.map(s => NAME[s]), 3) : 'All states' })];
-    if (one) out.push(h('p', { class: 'facts', text: facts(one) }));
-    if (one && PLACES) out.push(brief(one, PLACES[one]));
-    const changes = CHANGES.filter(e => inPick(e) && DATA.byId.has(e.id));
-    const hearings = DATA.bills.filter(b => b.hear && inPick(b)).sort((a, b) => (a.hear.at < b.hear.at ? -1 : 1));
-    // the bills that could decide a project, or where there are few of those, the next most serious ones
-    const live = DATA.bills.filter(b => inPick(b) && !b.old && b.read && b.read.i && (STAGE[b.stage] || {}).group === 'moving').sort(SORTS.stakes);
-    const top = live.filter(b => b.read.i === 3), stakes = top.length > 3 ? top : live.filter(b => b.read.i > 1).slice(0, 6);
-    const laws = DATA.bills.filter(b => inPick(b) && isLaw(b)).sort(SORTS.stakes);
-    const tabs = [['stakes', 'Most at stake', 'At stake'], ['laws', 'Signed since 2025', 'Signed'], ['changes', 'What changed', 'Changes'], ['hearings', `Hearings${hearings.length ? ` (${hearings.length})` : ''}`]];
-    const lists = { stakes, laws, changes, hearings };
-    // a state with nothing moving opens on what it has signed, unless you ask for the other
-    const tab = one && !P.asked && !lists[P.tab].length && laws.length ? 'laws' : P.tab, items = lists[tab];
-    out.push(h('div', { class: 'seg tabs', role: 'group', 'aria-label': 'Panel' }, ...tabs.map(([id, label, short]) =>
-      h('button', { type: 'button', 'aria-pressed': tab === id ? 'true' : 'false', onclick: () => { P.tab = id; P.asked = true; P.all = false; store.set('tab', id); side(); } }, short ? both(label, short) : label))));
-    // across all states, no state takes more than two of the first places
-    const each = {}, first = pick.length || !['stakes', 'laws'].includes(tab) ? items : items.filter(b => (each[b.st] = (each[b.st] || 0) + 1) <= 2);
-    const show = P.all ? items : (first.length >= Math.min(items.length, PANEL) ? first : [...first, ...items.filter(b => !first.includes(b))]).slice(0, PANEL);
-    if (tab === 'changes') out.push(h('ol', { class: 'log' }, ...(show.length ? byDay(show) : [h('li', { class: 'none', text: one ? 'Nothing new in the last month and a half.' : 'Nothing yet.' })])));
-    else if (tab === 'stakes') out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(stakeRow) : [h('li', { class: 'none', text: !one ? 'Nothing yet.' : ((DATA.states || {})[one] || {}).is === 'soon' ? 'Nothing is moving here until the session opens.' : 'None of the bills moving here now would change much for a nuclear plant.' })])));
-    else if (tab === 'laws') out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(lawRow) : [h('li', { class: 'none', text: one ? 'Nothing on nuclear power has been signed here since January 2025.' : 'Nothing yet.' })])));
-    else out.push(h('ol', { class: 'log' }, ...(show.length ? show.map(hearingRow) : [h('li', { class: 'none', text: 'No hearings are on the calendar for these bills.' })])));
-    const foot = h('div', { class: 'foot' },
-      items.length > PANEL ? h('button', { type: 'button', class: 'link', text: P.all ? 'Show fewer' : `Show all ${items.length}`, onclick: () => { P.all = !P.all; side(); } }) : null,
-      tab === 'hearings' && hearings.length ? h('a', { href: 'hearings.ics', text: 'Add them to your calendar' }) : null,
-      tab === 'changes' ? h('a', { href: one ? `feeds/${one.toLowerCase()}.xml` : 'feed.xml', text: 'RSS feed' }) : null,
-      mailOn && pick.length < 2 && !(one ? watch.has(one) || watch.has(ALL) : watch.has(ALL)) ? h('button', { type: 'button', class: 'btn small', text: one ? `Email me about new bills in ${NAME[one]}` : 'Email me about every new bill', onclick: () => { watch.add(one || ALL); save(); dialog(token && server ? 'settings' : 'signup'); } }) : null,
-    );
-    if (foot.childNodes.length) out.push(foot);
-    $('#side').replaceChildren(...out);
+    $('#side').replaceChildren(...(pick.length === 1 ? oneState(pick[0]) : board(pick)).filter(Boolean));
   }
 
-  // the state in four lines, from the page that has it whole
-  function brief(st, s) {
-    const EARLY = { both: 'customers and the state can pay', customers: 'utility customers can pay', state: 'the state can pay', advance: 'terms can be fixed first, but nobody pays', barred: 'customers can’t be charged', none: 'no law found' };
-    const CLEAN = { yes: 'nuclear counts', partly: 'nuclear counts in part', no: 'nuclear doesn’t count', none: 'no law found' };
-    const line = (k, v) => h('p', null, h('span', { class: 'k', text: `${k}: ` }), v);
-    const b = s.build || { a: 'yes' }, r = s.record, money = s.offers.filter(o => ['grant', 'loan', 'tax'].includes(o.k)), helps = r.laws.helps.length;
-    const offers = s.offers.length ? listOf([...new Set((money.length ? money : s.offers).map(o => o.n))], 2) : s.unread ? 'nothing yet, with laws still to be read for this' : 'nothing found';
-    return h('div', { class: 'brief' },
-      line('New reactors', b.a === 'yes' ? 'no state ban' : [h('span', { class: 'bans' }), b.s]),
-      line('Costs before a plant runs', EARLY[(s.early || {}).a || 'none']), line('Clean energy law', CLEAN[(s.clean || {}).a || 'none']), line('On offer', offers),
-      line('Since 2025', `${r.all[1] ? `${r.all[0]} of ${plural(r.all[1], 'bill')} about nuclear passed` : r.now[1] ? `${r.now[0]} of ${plural(r.now[1], 'bill')} about nuclear passed so far` : 'no bill about nuclear'}${helps ? `, ${plural(helps, 'law')} that ${helps === 1 ? 'helps' : 'help'}` : ''}`),
-      h('p', null, h('a', { href: `states/#build/${st}`, text: `${NAME[st]} in full` }), s.decisions.length ? `, with ${plural(s.decisions.length, 'decision')} by its regulators and governor` : ''));
+  function sessionText(st) {
+    const s = (DATA.states || {})[st] || {}, all = (s.sessions || []).filter(x => !x.special);
+    if (s.is === 'off') return 'Its bills can’t be checked yet, because its website hasn’t answered.';
+    const next = all.filter(x => x.start > DATA.date).sort((a, b) => (a.start < b.start ? -1 : 1))[0], now = all.some(x => x.start <= DATA.date && x.end >= DATA.date && x.note !== 'over');
+    const late = s.is === 'late' ? ` Its website last answered on ${fmtDay(s.last, DATA.date)}.` : '';
+    return (next ? `Its next session opens ${soon(next.start)}.` : now ? 'Its legislature is in session.' : 'Its legislature isn’t in session now.') + late;
   }
+
+  function oneState(st) {
+    const s = PLACES && PLACES[st], n = DATA.bills.filter(b => b.st === st && passes(b)).length;
+    const line = (q, a) => [h('dt', { text: ASK[q] }), h('dd', { text: a })];
+    const asked = q => { const a = answer(s, q); return SAY[q][a] + (q === 'build' && a !== 'yes' && s[q].s ? `. ${s[q].s}` : ''); };
+    return [
+      h('div', { class: 'sidehead' }, h('h2', { text: NAME[st] }), h('button', { type: 'button', class: 'link', text: 'All states', onclick: () => pickState('') })),
+      h('p', { class: 'muted', text: sessionText(st) }),
+      s && h('dl', { class: 'qa' }, line('build', asked('build')), line('early', asked('early')), line('clean', asked('clean')), line('offers', offersText(s)), line('record', passedText(s.record))),
+      h('div', { class: 'acts' },
+        n ? h('button', { type: 'button', class: 'btn', text: `See ${n === 1 ? 'its bill' : `its ${num(n)} bills`}`, onclick: toList }) : null,
+        mailOn && !watch.has(st) && !watch.has(ALL) ? h('button', { type: 'button', class: 'btn', text: `Email me about ${NAME[st]}`, onclick: () => { watch.add(st); save(); dialog(token && server ? 'settings' : 'signup'); } }) : null,
+        s ? h('a', { href: `states/#${st}`, text: `More about ${NAME[st]}` }) : null),
+    ];
+  }
+
+  function board(pick) {
+    const inPick = x => !pick.length || F.states.has(x.st), weight = e => (DATA.byId.get(e.id).read || {}).i || 0;
+    const going = DATA.bills.filter(b => inPick(b) && live(b) && b.read && b.read.i > 1).sort(SORTS.stakes), top = going.filter(b => b.read.i === 3);
+    const lists = {
+      watch: top.length ? top : going,
+      news: CHANGES.filter(e => inPick(e) && DATA.byId.has(e.id)).sort((a, b) => (a.on === b.on ? weight(b) - weight(a) : a.on < b.on ? 1 : -1)),
+      hearings: DATA.bills.filter(b => b.hear && inPick(b)).sort((a, b) => (a.hear.at < b.hear.at ? -1 : 1)),
+    };
+    const tabs = [['watch', 'Bills to watch'], ['news', 'What’s new'], ...(lists.hearings.length ? [['hearings', 'Hearings']] : [])];
+    const tab = tabs.some(([id]) => id === P.tab) ? P.tab : 'watch', items = lists[tab];
+    // across all states, no state takes more than two of the first places
+    const each = {}, first = tab !== 'watch' || pick.length ? items : items.filter(b => (each[b.st] = (each[b.st] || 0) + 1) <= 2);
+    const show = first.slice(0, P.n);
+    const none = { watch: 'Nothing big is being considered there now.', news: 'Nothing new in the last month and a half.' }[tab];
+    const seeAll = () => { Object.assign(F, { status: 'live', effect: 'high', topic: '', sort: '', q: '', mine: false }); $('#q').value = ''; setMenus(); refilter(); toList(); };
+    return [
+      pick.length ? h('div', { class: 'sidehead' }, h('h2', { text: listOf(pick.map(s => NAME[s]), 3) }), h('button', { type: 'button', class: 'link', text: 'All states', onclick: () => pickState('') })) : null,
+      h('div', { class: 'tabs', role: 'group', 'aria-label': 'What to show' }, tabs.map(([id, text]) => h('button', { type: 'button', 'aria-pressed': tab === id ? 'true' : 'false', text, onclick: () => { P.tab = id; P.n = PANEL; side(); } }))),
+      tab === 'watch' && top.length ? h('p', { class: 'muted', text: 'These could decide whether a plant gets built or stays open.' }) : null,
+      h('ol', { class: 'log' }, show.length ? (tab === 'news' ? byDay(show) : show.map(b => entry(b, tab === 'hearings' ? `${soon(b.hear.at)}${at(b.hear)}` : ''))) : h('li', { class: 'muted', text: none })),
+      items.length > show.length ? (tab === 'watch' && top.length ? h('button', { type: 'button', class: 'link', text: `See all ${items.length}`, onclick: seeAll }) : h('button', { type: 'button', class: 'link', text: 'Show more', onclick: () => { P.n += 10; side(); } })) : null,
+      tab === 'hearings' ? h('p', null, h('a', { href: 'hearings.ics', text: 'Add them to your calendar' })) : null,
+    ];
+  }
+
+  // one bill in the panel, which opens it in the list
+  const effect = e => (EFFECT[e] ? h('span', { class: `eff ${e}`, text: EFFECT[e] }) : null);
+  const entry = (b, more) => h('li', null, h('p', { class: 'meta' }, h('span', { class: 'num', text: `${NAME[b.st]} ${b.num}` }), more ? h('span', { text: more }) : effect((b.read || {}).e)),
+    h('button', { type: 'button', class: 'headline', text: (b.read && b.read.h) || b.title, onclick: () => goTo(b.id) }));
 
   const happened = e => {
-    const st = STAGE[e.stage] || {};
     if (e.kind === 'new') return 'New bill';
-    if (e.was) return e.stage === 'enacted' ? (e.res ? 'Adopted' : 'Signed into law') : st.label;
+    if (e.was) return e.stage === 'enacted' && e.res ? 'Adopted' : (STAGE[e.stage] || STAGE.introduced).say;
     if (e.hear) return `Hearing ${soon(e.hear.at)}`;
-    if (e.acts && e.acts.length) return e.acts[0].a.length > 90 ? e.acts[0].a.slice(0, 88).replace(/\s+\S*$/, '') + '...' : e.acts[0].a;
-    return e.ver ? 'New text' : e.text ? `New text: ${e.text}` : 'Updated';
+    return e.acts && e.acts.length ? clip(e.acts[0].a, 70) : e.text ? 'Text changed' : 'Updated';
   };
   function byDay(events) {
-    const out = [];
     let day = '';
-    for (const e of events) {
-      if (e.on !== day) { day = e.on; const ago = days(day, DATA.date); out.push(h('li', { class: 'dayhead', text: ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : fmtDay(day, DATA.date) })); }
-      const unseen = lastSeen && (e.found || e.on) > lastSeen;
-      out.push(h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(e.id) },
-        h('span', { class: 'meta' }, h('span', null, unseen ? h('span', { class: 'unseen', title: 'Since your last visit' }) : null, h('span', { class: 'num', text: `${e.st} ${e.num}` })), h('span', { text: happened(e) })),
-        e.h || e.title, e.ver && e.text ? h('span', { class: 'change', text: `New text: ${e.text}` }) : null)));
-    }
-    return out;
-  }
-  const stakeRow = b => h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(b.id) },
-    h('span', { class: 'meta' }, h('span', { class: 'num', text: `${b.st} ${b.num}` }), EFFECT[b.read.e] ? h('span', { class: `eff ${b.read.e}`, text: EFFECT[b.read.e] }) : null, h('span', { text: stageText(b) })),
-    b.read.h || b.title));
-  const lawRow = b => h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(b.id) },
-    h('span', { class: 'meta' }, h('span', { class: 'num', text: `${b.st} ${b.num}` }), b.read && EFFECT[b.read.e] ? h('span', { class: `eff ${b.read.e}`, text: EFFECT[b.read.e] }) : null, h('span', { text: b.last ? b.last.d.slice(0, 4) : b.yrs || '' })),
-    (b.read && b.read.h) || b.title));
-  const hearingRow = b => h('li', { class: 'ev' }, h('button', { type: 'button', onclick: () => goTo(b.id) },
-    h('span', { class: 'meta' }, h('span', { class: 'num', text: `${b.st} ${b.num}` }), h('span', { text: [soon(b.hear.at), !b.hear.day && fmtClock(b.hear.at)].filter(Boolean).join(', ') }), h('span', { text: b.hear.what })),
-    (b.read && b.read.h) || b.title));
-
-  // under the map: how far the bills have got
-  function stand() {
-    const byStage = {};
-    for (const b of DATA.bills) if (passes(b, 'group')) byStage[b.stage] = (byStage[b.stage] || 0) + 1;
-    $('#stand').replaceChildren(...Object.keys(STAGE).filter(s => byStage[s]).map(s =>
-      h('li', null, h('b', { text: num(byStage[s]) }), h('span', { class: 'sq', style: `background:${STAGE[s].color}` }), STAGE[s].label)));
+    return events.flatMap(e => {
+      const ago = days(e.on, DATA.date), head = e.on === day ? null : h('li', { class: 'day', text: ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : fmtDay(e.on, DATA.date) });
+      day = e.on;
+      const li = entry(DATA.byId.get(e.id), happened(e));
+      if (e.text) li.append(h('p', { class: 'muted', text: e.text }));
+      return head ? [head, li] : [li];
+    });
   }
 
+  const toList = () => $('#finder').scrollIntoView({ behavior: 'smooth' });
   function goTo(id) {
     history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
     openFromHash();
   }
 
-  // ---- the filters
+  // ---------- the list
 
-  function segs() {
-    const seg = (box, options, key, skip, test) => {
-      const pool = DATA.bills.filter(b => passes(b, skip));
-      $(box).replaceChildren(...options.map(([id, label]) => {
-        const n = id === 'all' ? pool.length : pool.filter(b => test(b, id)).length;
-        return h('button', { type: 'button', 'aria-pressed': F[key] === id ? 'true' : 'false', text: id === 'all' ? label : `${label} ${num(n)}`, onclick: () => { F[key] = id; refilter(); } });
-      }));
-    };
-    seg('#tiers', TIERS, 'tier', 'tier', (b, id) => b.tier === id);
-    seg('#stages', GROUPS, 'group', 'group', (b, id) => STAGE[b.stage].group === id);
-    seg('#effects', EFFECTS, 'effect', 'effect', fits);
+  const clip = (s, n) => (s.length > n ? s.slice(0, n - 3).replace(/\s+\S*$/, '') + '...' : s);
+  const label = b => (b.stage === 'enacted' && b.res ? 'Adopted' : (STAGE[b.stage] || STAGE.introduced).label);
+  function status(b) {
+    const { say } = STAGE[b.stage] || STAGE.introduced, g = group(b), year = b.last ? b.last.d.slice(0, 4) : '';
+    if (b.hear) return `Hearing ${soon(b.hear.at)}${at(b.hear)}`;
+    if (b.stage === 'prefiled') return b.intro ? `Filed ${fmtDay(b.intro, DATA.date)} for the next session` : say;
+    if (g === 'live') return b.last ? `${say}, last action ${fmtDay(b.last.d, DATA.date)}` : say;
+    if (g === 'passed') return `${b.res ? 'Adopted' : say}${year ? ` in ${year}` : ''}`;
+    return `${say}${b.yrs || year ? `, ${b.yrs || year}` : ''}`;
   }
-
-  function topics() {
-    const n = {};
-    for (const b of DATA.bills) if (passes(b, 'topic')) for (const t of b.topics) n[t] = (n[t] || 0) + 1;
-    $('#topics').replaceChildren(...(DATA.topics || []).filter(t => n[t.id] || F.topics.has(t.id)).map(t => h('button', {
-      type: 'button', class: 'chip', 'aria-pressed': F.topics.has(t.id) ? 'true' : 'false',
-      onclick: () => { F.topics.has(t.id) ? F.topics.delete(t.id) : F.topics.add(t.id); refilter(); },
-    }, t.label, h('span', { class: 'c', text: n[t.id] || 0 }))));
-  }
-
-  // ---- the list
 
   function list() {
-    const all = visible();
-    const shown = all.slice(0, F.shown);
-    const parts = [];
-    if (F.mine) parts.push('that you follow');
-    if (F.states.size) parts.push('in ' + listOf([...F.states].map(s => NAME[s]), 3));
-    if (F.span !== 'all') parts.push(F.span === 'now' ? 'in current sessions' : 'in finished sessions');
-    if (F.topics.size) parts.push('on ' + listOf([...F.topics].map(t => DATA.topicLabel[t].toLowerCase()), 2));
-    const what = `${plural(all.length, 'bill')}${parts.length ? ' ' + parts.join(' ') : ''}`;
-    $('#showing').replaceChildren(...[
-      all.length > shown.length ? `Showing ${shown.length} of ${what}` : cap(what),
-      anyFilter() ? h('button', { type: 'button', class: 'link', text: 'Clear filters', onclick: clearFilters }) : null,
-    ].filter(Boolean));
-    $('#take').replaceChildren(...(all.length ? [h('button', { type: 'button', class: 'link', text: anyFilter() ? 'Download these as a spreadsheet' : 'Download as a spreadsheet', onclick: () => download(visible()) })] : []));
-    $('#bills').replaceChildren(...(shown.length ? shown.map(row) : [h('li', { class: 'empty', text: F.mine ? 'You aren’t following any bills yet. Check the box beside a bill to follow it.' : 'No bills match. Try fewer filters.' })]));
-    const more = $('#more');
-    more.hidden = all.length <= shown.length;
-    more.textContent = `Show ${Math.min(PAGE, all.length - shown.length)} more`;
+    const all = Object.fromEntries(KINDS.map(([id]) => [id, visible(id)])), other = KINDS.find(([id]) => id !== F.kind)[0];
+    const mine = all[F.kind], shown = mine.slice(0, F.shown), places = [...F.states].map(s => NAME[s]);
+    $('#kinds').replaceChildren(...KINDS.map(([id, label]) => h('button', { type: 'button', 'aria-pressed': F.kind === id ? 'true' : 'false', onclick: () => { F.kind = id; F.shown = PAGE; list(); } }, label, h('span', { class: 'count', text: num(all[id].length) }))));
+    const where = [F.mine && 'you follow', places.length && `in ${listOf(places, 3)}`].filter(Boolean).join(' ');
+    $('#showing').replaceChildren(...(narrowed() || where
+      ? [where ? `Only bills ${where}${narrowed() && !(F.mine && !F.status && !F.effect && !F.topic && !F.q) ? ' that match' : ''}. ` : 'Only bills that match. ', h('button', { type: 'button', class: 'link', text: 'Show all', onclick: clearFilters })]
+      : [`Since January 2025. Last updated ${fmtDay(DATA.date, DATA.date)}.`]));
+    const none = all[other].length ? ['None here. ', h('button', { type: 'button', class: 'link', text: `See ${F.kind === 'core' ? `the ${plural(all[other].length, 'other bill')} that ${all[other].length === 1 ? 'affects' : 'affect'} nuclear` : `the ${plural(all[other].length, 'nuclear bill')}`}`, onclick: () => { F.kind = other; list(); } })]
+      : [F.mine ? 'You aren’t following any bills yet. Press Follow beside a bill.' : 'No bills match. Try fewer filters.'];
+    $('#bills').replaceChildren(...(shown.length ? shown.map(row) : [h('li', { class: 'empty' }, none)]));
+    const more = $('#more'), left = mine.length - shown.length;
+    more.hidden = left <= 0;
+    more.textContent = `Show ${Math.min(PAGE, left)} more`;
+    const one = F.states.size === 1 ? [...F.states][0] : '';
+    $('#take').replaceChildren(...(mine.length ? [h('button', { type: 'button', class: 'link', text: 'Download this list', onclick: () => download(visible(F.kind)) }), h('a', { href: one ? `feeds/${one.toLowerCase()}.xml` : 'feed.xml', text: one ? `RSS feed for ${NAME[one]}` : 'RSS feed' })] : []));
   }
 
-  const stageText = b => (b.stage === 'enacted' && b.res ? 'Adopted' : (STAGE[b.stage] || STAGE.introduced).label);
-  const clip = (s, n) => (s.length > n ? s.slice(0, n - 3).replace(/\s+\S*$/, '') + '...' : s);
-
   function row(b) {
-    const st = STAGE[b.stage] || STAGE.introduced, r = b.read || {};
-    const isOpen = opened.has(b.id);
-    const topicText = b.topics.filter(t => t !== 'general' || b.topics.length === 1).slice(0, 3).map(t => DATA.topicLabel[t]).join(', ');
-    const li = h('li', { class: 'bill' + (follow.has(b.id) ? ' on' : ''), id: b.id },
-      h('div', { class: 'pick' }, h('input', {
-        type: 'checkbox', checked: follow.has(b.id), 'aria-label': `Follow ${b.st} ${b.num}`, title: 'Follow this bill',
-        onchange: e => { e.target.checked ? follow.add(b.id) : follow.delete(b.id); save(); li.classList.toggle('on', e.target.checked); bar(); },
-      })),
-      h('div', null,
-        h('div', { class: 'head' },
-          h('span', { class: 'num', text: `${b.st} ${b.num}` }),
-          h('span', { class: 'stage' }, h('span', { class: 'sq', style: `background:${st.color}` }), stageText(b)),
-          EFFECT[r.e] ? h('span', { class: `eff ${r.e}`, text: EFFECT[r.e] }) : null,
-          r.i === 3 ? h('span', { class: 'tag high', text: 'High stakes', title: 'Could decide whether a plant gets built or stays open there' }) : null,
-          b.isNew ? h('span', { class: 'tag new', text: 'New' }) : null,
-          b.tier === 'indirect' ? h('span', { class: 'tag indirect', text: 'Affects nuclear', title: 'Not a nuclear bill, but it would change conditions for nuclear power' }) : null,
-          b.old ? h('span', { class: 'tag past', text: `${b.yrs} session` }) : null,
-        ),
-        h('button', { type: 'button', class: 'title', 'aria-expanded': isOpen ? 'true' : 'false', text: r.h || b.title, onclick: () => { isOpen ? opened.delete(b.id) : opened.add(b.id); li.replaceWith(row(b)); } }),
-        r.h ? h('p', { class: 'official', text: isOpen ? b.title : clip(b.title, 230) }) : null,
-        b.hear ? h('p', { class: 'hearing' }, h('span', { class: 'sq' }), `Hearing ${soon(b.hear.at)}${!b.hear.day && fmtClock(b.hear.at) ? ` at ${fmtClock(b.hear.at)}` : ''}: ${b.hear.what}`) : null,
-        h('div', { class: 'lastline' },
-          h('span', null, b.last ? h('span', { class: 'when', text: fmtDay(b.last.d, DATA.date) }) : null, b.last ? b.last.a : ''),
-          h('span', { class: 'topics', text: topicText }),
-        ),
-        isOpen ? detail(b) : null,
-      ),
-    );
+    const r = b.read || {}, isOpen = opened.has(b.id), name = `${NAME[b.st]} ${b.num}`;
+    const fol = h('button', { type: 'button', class: 'btn follow', onclick: () => { follow.has(b.id) ? follow.delete(b.id) : follow.add(b.id); said = ''; save(); mark(); bar(); } });
+    const mark = () => { const on = follow.has(b.id); fol.textContent = on ? 'Following' : 'Follow'; fol.setAttribute('aria-pressed', on ? 'true' : 'false'); fol.setAttribute('aria-label', `${on ? 'Following' : 'Follow'} ${name}`); };
+    mark();
+    const li = h('li', { class: `bill${isOpen ? ' open' : ''}`, id: b.id },
+      h('p', { class: 'num', text: name }),
+      h('button', { type: 'button', class: 'headline', 'aria-expanded': isOpen ? 'true' : 'false', text: r.h || b.title, onclick: () => { isOpen ? opened.delete(b.id) : opened.add(b.id); const next = row(b); li.replaceWith(next); $('.headline', next).focus({ preventScroll: true }); } }),
+      h('p', { class: 'meta' }, effect(r.e), r.i === 3 ? h('span', { class: 'high', text: 'High stakes' }) : null, h('span', { class: b.hear ? 'hear' : '', text: status(b) })),
+      fol, isOpen ? detail(b) : null);
     return li;
   }
 
-  const others = (label, ids) => {
-    const known = (ids || []).map(id => DATA.byId.get(id)).filter(Boolean);
-    return known.length ? h('p', null, h('span', { class: 'k', text: label }), ...known.flatMap((o, i) => [i ? ', ' : '', h('button', { type: 'button', class: 'link', text: `${o.st} ${o.num}`, onclick: () => goTo(o.id) })])) : null;
-  };
-
+  // An opened bill: what it does, what that means for a project, and where to read it. The rest is one more click away.
   function detail(b) {
-    const r = b.read;
-    const own = (DATA.states || {})[b.st] || {}, s = [...(own.sessions || []), ...(own.past || [])].find(x => x.key === b.ses);
+    const r = b.read, own = (DATA.states || {})[b.st] || {}, s = [...(own.sessions || []), ...(own.past || [])].find(x => x.key === b.ses);
     const sp = b.sponsors || [], extra = (b.nsp || sp.length) - sp.length;
+    const k = text => h('span', { class: 'muted', text });
+    const others = (say, ids) => { const known = (ids || []).map(id => DATA.byId.get(id)).filter(Boolean); return known.length ? h('p', null, k(say), known.map((o, i) => [i ? ', ' : '', h('button', { type: 'button', class: 'link', text: `${NAME[o.st]} ${o.num}`, onclick: () => goTo(o.id) })])) : null; };
+    const changed = (r && r.chs) || [], change = c => h('p', null, k(`What changed${c.on ? ` (${[c.v, fmtDay(c.on, '')].filter(Boolean).join(', ')})` : ''}: `), c.s);
     return h('div', { class: 'detail' },
       r && r.s ? h('p', { text: r.s }) : b.desc ? h('p', { text: b.desc }) : null,
-      r && r.w ? h('p', null, h('span', { class: 'k', text: 'For a nuclear project: ' }), r.w) : null,
-      r && r.q ? h('blockquote', null, `“${r.q}”`, h('footer', { text: `From the bill’s text${b.ver ? `, ${b.ver}` : ''}` })) : null,
-      r && (r.chs || []).length ? h('div', null, h('p', { class: 'k', text: 'What each new version changed' }), h('ul', { class: 'versions' }, ...r.chs.map(c => h('li', null, h('span', { class: 'k', text: [c.v, fmtDay(c.on, '')].filter(Boolean).join(', ') }), c.s)))) : null,
-      r && (r.o || []).length ? h('div', null, ...r.o.map(o => h('p', null, h('span', { class: 'k', text: 'Offers: ' }), `${o.n}. ${o.pay}. `, h('span', { class: 'k', text: 'For: ' }), `${o.who}. `, o.back ? [h('span', { class: 'k', text: 'In return: ' }), `${o.back}. `] : null, o.by ? [h('span', { class: 'k', text: 'Run by: ' }), `${o.by}.`] : null))) : null,
-      b.hear ? h('p', null, h('span', { class: 'k', text: 'Next hearing: ' }), [`${soon(b.hear.at)}${!b.hear.day && fmtClock(b.hear.at) ? `, ${fmtClock(b.hear.at)}` : ''}`, b.hear.what, b.hear.where].filter(Boolean).join(', '), b.hear.url ? [' (', h('a', { href: b.hear.url, rel: 'noopener', text: 'agenda' }), ')'] : null) : null,
-      s ? h('p', null, h('span', { class: 'k', text: 'Session: ' }), `${s.name}${s.start > DATA.date ? `, opens ${soon(s.start)}` : ''}`) : null,
-      sp.length ? h('p', null, h('span', { class: 'k', text: sp.length + extra === 1 ? 'Sponsor: ' : 'Sponsors: ' }), joinAnd(extra > 0 ? [...sp, `${extra} more`] : sp)) : null,
-      b.committee ? h('p', null, h('span', { class: 'k', text: 'Committee: ' }), b.committee) : null,
-      others('Nearly the same bill in this legislature: ', b.twins),
-      others('Different changes to the same law: ', b.kin),
-      others('Shares wording with bills in other states: ', b.like),
-      (b.acts || []).length ? h('ol', { class: 'history' }, ...b.acts.map(x => h('li', null, h('time', { datetime: x.d, text: fmtDay(x.d, '') }), h('span', { text: x.a })))) : null,
-      h('p', { class: 'k', style: 'font-size:15px', text: r ? `Read by Claude on ${fmtDay(r.at, '')}${r.from === 'summary' ? ', from the official summary only' : ', from the bill’s text'}${r.c === 'low' ? '. It wasn’t sure about this one' : ''}. It can misread a bill, so check the text.` : 'Claude hasn’t read this one yet. It will by tomorrow morning.' }),
-      h('div', { class: 'links' },
-        b.links.page ? h('a', { href: b.links.page, rel: 'noopener', text: 'Legislature’s page' }) : null,
-        b.links.text ? h('a', { href: b.links.text, rel: 'noopener', text: 'Bill text' }) : null,
-        h('a', { href: `#${b.id}`, text: 'Link to this bill' }),
-      ),
-    );
+      r && r.w ? h('p', null, k('For a nuclear project: '), r.w) : null,
+      changed.length ? change(changed[0]) : null,
+      b.hear ? h('p', null, k('Next hearing: '), [`${soon(b.hear.at)}${at(b.hear)}`, b.hear.what, b.hear.where].filter(Boolean).join(', '), b.hear.url ? [' (', h('a', { href: b.hear.url, rel: 'noopener', text: 'agenda' }), ')'] : null) : null,
+      h('p', { class: 'acts' }, b.links.text ? h('a', { href: b.links.text, rel: 'noopener', text: 'Read the bill' }) : null, b.links.page ? h('a', { href: b.links.page, rel: 'noopener', text: 'Legislature’s page' }) : null, h('a', { href: `#${b.id}`, text: 'Link to this bill' })),
+      h('details', { class: 'aside' }, h('summary', { text: 'More details' }),
+        r && r.h ? h('p', null, k('Official title: '), b.title) : null,
+        r && r.q ? h('blockquote', null, `“${r.q}”`, h('footer', { text: `From the bill’s text${b.ver ? `, ${b.ver}` : ''}` })) : null,
+        ((r && r.o) || []).map(o => h('p', null, k('Offers: '), `${o.n}. ${o.pay}. `, k('For: '), `${o.who}. `, o.back ? [k('In return: '), `${o.back}. `] : null, o.by ? [k('Run by: '), `${o.by}.`] : null)),
+        changed.slice(1).map(change),
+        b.tier === 'indirect' ? h('p', { text: 'This isn’t a nuclear bill, but it would change conditions for nuclear power.' }) : null,
+        b.topics.length ? h('p', null, k('Topics: '), b.topics.map(t => DATA.topicLabel[t]).join(', ')) : null,
+        s ? h('p', null, k('Session: '), `${s.name}${s.start > DATA.date ? `, opens ${soon(s.start)}` : ''}`) : null,
+        sp.length ? h('p', null, k(sp.length + extra === 1 ? 'Sponsor: ' : 'Sponsors: '), joinAnd(extra > 0 ? [...sp, `${extra} more`] : sp)) : null,
+        b.committee ? h('p', null, k('Committee: '), b.committee) : null,
+        others('Nearly the same bill in this legislature: ', b.twins), others('Different changes to the same law: ', b.kin), others('Shares wording with bills in other states: ', b.like),
+        (b.acts || []).length ? h('ol', { class: 'history' }, b.acts.map(x => h('li', null, h('time', { datetime: x.d, text: fmtDay(x.d, '') }), h('span', { text: x.a })))) : null),
+      h('p', { class: 'fine', text: r ? `Written by Claude on ${fmtDay(r.at, '')}${r.from === 'summary' ? ' from the official summary only' : ''}${r.c === 'low' ? ', and it wasn’t sure about this one' : ''}. It can misread a bill, so check the text.` : 'Claude hasn’t read this one yet. It will by tomorrow morning.' }));
   }
 
   function download(bills) {
     const cols = [['State', b => NAME[b.st]], ['Bill', b => b.num], ['About', b => (b.tier === 'core' ? 'Nuclear' : 'Affects nuclear')], ['What it does', b => b.read && b.read.h], ['Effect', b => b.read && EFFECT[b.read.e]],
-      ['High stakes', b => (b.read && b.read.i === 3 ? 'Yes' : '')], ['Summary', b => b.read && b.read.s], ['For a nuclear project', b => b.read && b.read.w], ['Official title', b => b.title], ['Status', stageText], ['Introduced', b => b.intro],
+      ['High stakes', b => (b.read && b.read.i === 3 ? 'Yes' : '')], ['Summary', b => b.read && b.read.s], ['For a nuclear project', b => b.read && b.read.w], ['Official title', b => b.title], ['Status', label], ['Introduced', b => b.intro],
       ['Last action date', b => b.last && b.last.d], ['Last action', b => b.last && b.last.a], ['Next hearing', b => b.hear && b.hear.at.slice(0, 16).replace('T', ' ')], ['Sponsors', b => (b.sponsors || []).join(', ')], ['Tracker', b => `https://leonmgarcia.com/nuclearbills/#${b.id}`], ['Legislature', b => b.links.page], ['Text', b => b.links.text]];
     const cell = v => { let s = String(v == null || v === false ? '' : v).replace(/\s+/g, ' ').trim(); if (/^[=+\-@]/.test(s)) s = `'${s}`; return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     const text = '\ufeff' + [cols.map(c => c[0]), ...bills.map(b => cols.map(c => c[1](b)))].map(r => r.map(cell).join(',')).join('\r\n');
@@ -440,42 +355,43 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
 
+  // under "How this works": what was checked in each state, and when
   function coverage() {
     const body = $('#coverBody');
     if (body.childNodes.length || !DATA.states) return;
-    const say = (st, s) => {
-      if (s.is === 'off') return h('span', { class: 'bad', text: `Not checked yet. ${WHY[s.why] || ''}`.trim() });
+    const say = s => {
+      if (s.is === 'off') return h('span', { class: 'bad', text: 'Not checked yet' });
       if (s.is === 'late') return h('span', { class: 'bad', text: `Hasn’t answered since ${fmtDay(s.last, DATA.date)}` });
-      if (s.is === 'soon') return s.opens ? `Opens ${soon(s.opens)}, nothing filed yet` : 'Between sessions';
-      return s.opens ? `Opens ${soon(s.opens)}, taking early bills` : 'In session';
+      return s.opens ? `Opens ${soon(s.opens)}${s.is === 'soon' ? '' : ', taking early bills'}` : s.is === 'soon' ? 'Between sessions' : 'In session';
     };
-    body.append(h('div', { class: 'scroll' }, h('table', null,
-      h('thead', null, h('tr', null, h('th', { text: 'State' }), h('th', { class: 'n', text: 'Bills this session' }), h('th', { class: 'n', text: 'Finished sessions' }), h('th', { class: 'n', text: 'On this page' }), h('th', { text: 'Last checked' }), h('th', { text: 'Where it stands' }))),
-      h('tbody', null, ...STATES.slice().sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(([st, name]) => { const s = DATA.states[st] || {}; return h('tr', null, h('td', { text: name }), h('td', { class: 'n', text: num(s.bills || 0) }), h('td', { class: 'n', text: num((s.past || []).reduce((t, x) => t + x.bills, 0)) }), h('td', { class: 'n', text: num(s.tracked || 0) }), h('td', { text: s.last ? fmtDay(s.last, DATA.date) : '' }), h('td', null, say(st, s))); })))));
+    const cols = [['State'], ['Bills checked this session', 'n'], ['In finished sessions', 'n'], ['On this page', 'n'], ['Last checked'], ['Now']];
+    body.append(h('div', { class: 'scroll' }, h('table', { class: 'plain' },
+      h('thead', null, h('tr', null, cols.map(([text, c]) => h('th', { class: c, text })))),
+      h('tbody', null, STATES.slice().sort((x, y) => (x[1] < y[1] ? -1 : 1)).map(([st, name]) => { const s = DATA.states[st] || {}; return h('tr', null, h('td', { text: name }), h('td', { class: 'n', text: num(s.bills || 0) }), h('td', { class: 'n', text: num((s.past || []).reduce((t, x) => t + x.bills, 0)) }), h('td', { class: 'n', text: num(s.tracked || 0) }), h('td', { text: s.last ? fmtDay(s.last, DATA.date) : '' }), h('td', null, say(s))); })))));
   }
 
-  // ---------- following and alerts
+  // ---------- following and email updates
 
   const dirty = () => !!(server && (!sameSet(follow, new Set(server.bills)) || !sameSet(watch, new Set(server.states)) || freq !== server.frequency));
 
   function bar() {
     const el = $('#bar');
     const n = [...follow].filter(id => DATA.byId.has(id)).length;
-    const alertsOn = token && server && server.status === 'active';
-    if (!n && !alertsOn) { el.hidden = true; document.body.style.paddingBottom = ''; return; }
-    el.hidden = false;
-    let text;
-    if (alertsOn && dirty()) text = `${plural(n, 'bill')} checked. Your alerts aren’t updated yet.`;
-    else if (alertsOn) text = `Email alerts on for ${plural(server.bills.length, 'bill')}${server.states.length ? ` and new bills in ${listOf(placeNames(server.states), 2)}` : ''}.`;
-    else text = `Following ${plural(n, 'bill')}${mailOn ? '' : ', kept in this browser'}.`;
-    $('#barText').textContent = text;
+    const on = token && server && server.status === 'active', changed = on && dirty();
+    el.hidden = !n && !on;
+    if (el.hidden) { document.body.style.paddingBottom = ''; return; }
+    $('#barText').textContent = said || (changed ? `You follow ${plural(n, 'bill')} now. Save to update your emails.`
+      : on ? (server.bills.length || server.states.length ? `Emails are on for ${joinAnd([server.bills.length && plural(server.bills.length, 'bill'), server.states.length && `new bills in ${listOf(placeNames(server.states), 2)}`].filter(Boolean))}.` : 'You follow nothing, so no emails will come.')
+        : `You follow ${plural(n, 'bill')}.`);
+    const it = n === 1 ? 'it' : 'them';
     const only = $('#onlyMine');
     only.setAttribute('aria-pressed', F.mine ? 'true' : 'false');
-    only.hidden = !n;
-    $('#undo').hidden = !(alertsOn && dirty());
+    only.textContent = F.mine ? 'Show all bills' : `Show ${it}`;
+    only.hidden = !n && !F.mine;
+    $('#undo').hidden = !changed;
     const main = $('#alerts');
-    main.hidden = !(mailOn || alertsOn);
-    main.textContent = alertsOn ? (dirty() ? 'Save changes' : 'Alert settings') : 'Email me when they move';
+    main.hidden = !(mailOn || on);
+    main.textContent = on ? (changed ? 'Save changes' : 'Email settings') : n === 1 ? 'Email me when it moves' : 'Email me when they move';
     document.body.style.paddingBottom = el.offsetHeight + 'px';
   }
 
@@ -489,21 +405,23 @@
 
   async function confirmFromLink(t) {
     const r = await post('/api/confirm', { token: t });
-    if (!r.ok) { banner(r.error, true); return; }
+    if (!r.ok) { notice(r.error, true); return; }
     token = r.token; store.set('manage', token);
     adopt(r);
-    banner(`You’re signed up. ${r.email} will hear when ${server.bills.length ? `any of ${plural(server.bills.length, 'bill')} moves` : ''}${server.bills.length && server.states.length ? ', and ' : ''}${server.states.length ? `a new nuclear bill turns up in ${listOf(placeNames(server.states), 3)}` : ''}.`);
+    const n = server.bills.length, places = server.states.length && listOf(placeNames(server.states), 3);
+    notice(`You’re signed up. ${r.email} will hear when ${joinAnd([n && `${n === 1 ? 'the bill you follow' : `any of the ${n} bills you follow`} moves`, places && `a new nuclear bill turns up in ${places}`].filter(Boolean))}.`);
   }
 
   async function manageFromLink(t, unsubscribe) {
     const r = await post('/api/manage', { token: t });
-    if (!r.ok) { banner(r.error, true); return; }
+    if (!r.ok) { notice(r.error, true); return; }
     token = t; store.set('manage', token);
     adopt(r);
     if (unsubscribe) { setTimeout(() => dialog('unsubscribe'), 0); return; }
-    banner(r.status === 'active'
-      ? `These are the bills ${r.email} follows. Check or uncheck bills, then press Save changes at the bottom.`
-      : `Alerts to ${r.email} are off. Check the bills you want and press Email me when they move.`);
+    F.mine = server.bills.length > 0;
+    notice(r.status === 'active'
+      ? `These are the bills ${r.email} follows. Follow or unfollow bills, then press Save changes at the bottom.`
+      : `Emails to ${r.email} are off. Follow the bills you want, then press Email me at the bottom.`);
   }
 
   async function loadAlerts() {
@@ -516,7 +434,8 @@
     const r = await post('/api/manage', { token, action: 'update', bills: [...follow], states: [...watch], frequency: freq });
     if (!r.ok) return r;
     adopt(r);
-    banner(server.status === 'active' ? 'Saved. Your alerts match the bills checked here.' : 'Saved. With nothing checked, no emails will come.');
+    said = server.bills.length || server.states.length ? 'Saved.' : 'Saved. You follow nothing, so no emails will come.';
+    setTimeout(() => { said = ''; bar(); }, 4000);
     render();
     return r;
   }
@@ -543,7 +462,7 @@
       };
       pick.addEventListener('change', () => { if (!pick.value) return; if (pick.value === ALL) watch.clear(); watch.add(pick.value); save(); draw(); });
       draw();
-      return h('div', { class: 'row' }, h('span', { class: 'lbl', text: 'Also tell me about new nuclear bills and new laws in' }), chips, pick);
+      return h('div', { class: 'row' }, h('span', { class: 'lbl', text: ids.length ? 'Also tell me about new nuclear bills and laws in' : 'Tell me about new nuclear bills and laws in' }), chips, pick);
     };
     form.onsubmit = null;
     let content;
@@ -552,30 +471,31 @@
       const trap = h('input', { class: 'hp', type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
       const go = h('button', { type: 'submit', class: 'btn primary', text: 'Send me the link' });
       content = [
-        h('p', { text: ids.length ? `You’re following ${plural(ids.length, 'bill')}: ${listOf(names, 5)}.` : 'Pick bills with the boxes beside them, or a state below.' }),
-        h('div', { class: 'row' }, h('label', { class: 'lbl', for: 'email', text: 'Email' }), email), trap,
-        freqRow(), statesRow(),
+        ids.length ? h('p', { text: ids.length === 1 ? `You’ll hear when ${names[0]} moves.` : `You’ll hear when any of these moves: ${listOf(names, 5)}.` }) : null,
+        statesRow(), ids.length ? null : h('p', { class: 'fine', text: 'To hear about a single bill, close this and press Follow beside it.' }),
+        freqRow(),
+        h('div', { class: 'row' }, h('label', { class: 'lbl', for: 'email', text: 'Your email' }), email), trap,
         h('div', { class: 'acts' }, go), err,
-        h('p', { class: 'fine', text: 'A confirmation link comes first, and nothing else is sent until you click it. Your address is used for these alerts and nothing else. Every email has a link to change them or stop them.' }),
+        h('p', { class: 'fine', text: 'A confirmation link comes first, and nothing else is sent until you click it. Your address is used for these emails and nothing else, and each one has a link to stop them.' }),
       ];
       form.onsubmit = async e => {
         e.preventDefault();
-        if (!ids.length && !watch.size) { err.textContent = 'Pick at least one bill or one state.'; return; }
+        if (!ids.length && !watch.size) { err.textContent = 'Choose a state, or follow a bill first.'; return; }
         go.disabled = true; err.textContent = '';
         const r = await post('/api/subscribe', { email: email.value, bills: ids, states: [...watch], frequency: freq, website: trap.value });
         go.disabled = false;
         if (!r.ok) { err.textContent = r.error; return; }
         body.replaceChildren(
-          h('p', { text: `A link is on its way to ${email.value.trim()}. Click it to start your alerts. It works for 48 hours.` }),
+          h('p', { text: `A link is on its way to ${email.value.trim()}. Click it to start your emails. It works for 48 hours.` }),
           h('p', { class: 'fine', text: 'If it isn’t there in a few minutes, look in your spam folder.' }),
           h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn primary', text: 'Done', onclick: () => dlg.close() })),
         );
       };
-      setTimeout(() => email.focus(), 30);
+      setTimeout(() => (ids.length || watch.size ? email : $('select', body)).focus(), 30);
     } else if (kind === 'settings') {
       const go = h('button', { type: 'submit', class: 'btn primary', text: 'Save' });
       content = [
-        h('p', { text: `Alerts go to ${server.email}. ${ids.length ? `${plural(ids.length, 'bill')} checked: ${listOf(names, 5)}.` : 'No bills checked.'}` }),
+        h('p', { text: `Emails go to ${server.email}. ${ids.length ? `You follow ${plural(ids.length, 'bill')}: ${listOf(names, 5)}.` : 'You follow no single bills.'}` }),
         freqRow(), statesRow(),
         h('div', { class: 'acts' }, go, h('button', { type: 'button', class: 'btn danger', text: 'Stop all emails', onclick: () => dialog('unsubscribe') })), err,
       ];
@@ -601,32 +521,50 @@
         if (!r.ok) { err.textContent = r.error; return; }
         const email = r.email;
         token = null; server = null; store.del('manage');
-        banner(`Done. No more emails will go to ${email}. The bills you checked stay checked in this browser.`);
+        notice(`Done. No more emails will go to ${email}. This browser still remembers the bills you follow.`);
         dlg.close();
         render();
       };
     }
-    $('#dlg-h').textContent = kind === 'unsubscribe' ? 'Stop email alerts' : 'Email alerts';
-    body.replaceChildren(...content);
+    $('#dlg-h').textContent = kind === 'unsubscribe' ? 'Stop the emails' : 'Email updates';
+    body.replaceChildren(...content.filter(Boolean));
     if (!dlg.open) dlg.showModal();
   }
 
-  // ---------- controls, the address bar
+  // ---------- the menus, and the address bar
+
+  function menu(id, options) { $(`#${id}`).replaceChildren(...options.map(([v, text]) => h('option', { value: v, text }))); }
+  function setMenus() {
+    for (const id of Object.keys(MENUS)) $(`#${id}`).value = F[id];
+    $('#state').value = F.states.size === 1 ? [...F.states][0] : '';
+    if (EXTRA.some(id => F[id])) moreFilters(true);
+  }
+  function moreFilters(open) {
+    $('#extra').hidden = !open;
+    $('#morefilters').setAttribute('aria-expanded', open ? 'true' : 'false');
+    $('#morefilters').textContent = open ? 'Fewer filters' : 'More filters';
+  }
 
   function bindControls() {
     const q = $('#q');
     let t;
     q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { F.q = q.value.trim(); refilter(); }, 120); });
-    const sp = $('#statepick');
-    sp.replaceChildren(h('option', { value: '', text: 'All states' }), ...STATES.slice().sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(s => h('option', { value: s[0], text: s[1] })));
-    sp.addEventListener('change', () => { F.states = sp.value ? new Set([sp.value]) : new Set(); writeHash(); refilter(); });
-    $('#sort').addEventListener('change', e => { F.sort = e.target.value; render(); });
-    $('#more').addEventListener('click', () => { F.shown += PAGE; list(); });
-    $('#onlyMine').addEventListener('click', () => { F.mine = !F.mine; refilter(); if (F.mine) $('#finder').scrollIntoView({ behavior: 'smooth' }); });
+    for (const [id, options] of Object.entries(MENUS)) { menu(id, options); $(`#${id}`).addEventListener('change', e => { F[id] = e.target.value; refilter(); }); }
+    menu('state', [['', 'All states'], ...STATES.map(s => [s[0], s[1]]).sort((a, b) => (a[1] < b[1] ? -1 : 1))]);
+    $('#state').addEventListener('change', e => { F.states = new Set(e.target.value ? [e.target.value] : []); P.n = PANEL; writeHash(); refilter(); });
+    $('#morefilters').addEventListener('click', () => {
+      const open = $('#extra').hidden, used = EXTRA.some(id => F[id]);
+      moreFilters(open);
+      if (!open && used) { for (const id of EXTRA) F[id] = ''; setMenus(); refilter(); }      // nothing hidden is left on
+    });
+    $('#more').addEventListener('click', () => { const from = F.shown; F.shown += PAGE; list(); const next = $('#bills').children[from]; if (next) $('.headline', next).focus({ preventScroll: true }); });
+    $('#onlyMine').addEventListener('click', () => { F.mine = !F.mine; if (F.mine && !visible(F.kind).length) F.kind = KINDS.find(([id]) => id !== F.kind)[0]; refilter(); if (F.mine) toList(); });
     $('#undo').addEventListener('click', () => { adopt(server); render(); });
+    $('#signup').addEventListener('click', () => dialog(token && server && server.status === 'active' ? 'settings' : 'signup'));
     $('#alerts').addEventListener('click', () => {
-      if (token && server && server.status === 'active') { if (dirty()) saveAlerts().then(r => { if (!r.ok) banner(r.error, true); }); else dialog('settings'); }
-      else dialog('signup');
+      if (!(token && server && server.status === 'active')) dialog('signup');
+      else if (dirty()) saveAlerts().then(r => { if (!r.ok) { said = r.error; bar(); } });
+      else dialog('settings');
     });
     $('#dlgX').addEventListener('click', () => $('#dlg').close());
     $('#dlg').addEventListener('close', () => render());
@@ -634,32 +572,32 @@
   }
 
   function clearFilters() {
-    Object.assign(F, { states: new Set(), topics: new Set(), span: 'all', group: 'all', tier: 'all', effect: 'all', q: '', mine: false, shown: PAGE });
+    Object.assign(F, { states: new Set(), status: '', effect: '', topic: '', sort: '', q: '', mine: false, shown: PAGE });
     $('#q').value = '';
-    writeHash(); render();
+    setMenus(); writeHash(); render();
   }
 
   function readHash() {
     const m = location.hash.slice(1).toUpperCase();
     if (/^[A-Z]{2}(,[A-Z]{2})*$/.test(m)) F.states = new Set(m.split(',').filter(s => NAME[s]));
-    const sp = $('#statepick');
-    if (sp && sp.options.length) sp.value = F.states.size === 1 ? [...F.states][0] : '';
+    setMenus();
   }
 
   function writeHash() {
     const want = F.states.size ? '#' + [...F.states].join(',') : '';
     if (location.hash !== want) history.replaceState(null, '', location.pathname + location.search + want);
-    $('#statepick').value = F.states.size === 1 ? [...F.states][0] : '';
+    setMenus();
   }
 
   function openFromHash() {
     const id = location.hash.slice(1).toLowerCase();
     if (!DATA || !/^[a-z]{2}-\d{4}/.test(id)) return;
     const b = DATA.byId.get(id) || DATA.byId.get(DATA.renamed.get(id));
-    if (!b) { banner('That bill isn’t on the tracker now. Its session may have ended, or a closer reading ruled it out.', true); return; }
+    if (!b) { notice('That bill isn’t on the tracker now. Its session may have ended, or a closer reading ruled it out.', true); return; }
     if (!passes(b)) { const keepHash = location.hash; clearFilters(); history.replaceState(null, '', location.pathname + location.search + keepHash); }
-    const at = visible().indexOf(b);
-    if (at >= F.shown) F.shown = at + 1;
+    F.kind = b.tier;
+    const i = visible(F.kind).indexOf(b);
+    if (i >= F.shown) F.shown = i + 1;
     opened.add(b.id);
     list();
     const el = document.getElementById(b.id);
