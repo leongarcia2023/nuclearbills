@@ -4,8 +4,8 @@ name: Nightly
 on:
   schedule:
     - cron: '7 5 * * *'
-    # GitHub starts a scheduled run hours late, or not at all. Either one takes only the states nobody has scraped that
-    # night (engine/plan.mjs), so a run started by hand or by the reading session isn't repeated.
+    # The backup. A scheduled Claude task starts the night on time (readings.yml), because GitHub starts its own runs hours
+    # late, or not at all. These take only the states nobody has scraped that night (engine/plan.mjs).
     - cron: '41 7 * * *'
   workflow_dispatch:
     inputs:
@@ -20,6 +20,9 @@ on:
         default: '90'
       queries:
         description: 'LegiScan queries each state may spend (blank for the usual few)'
+        default: ''
+      missing:
+        description: 'Put 1 for only the states not scraped yet tonight'
         default: ''
 permissions:
   contents: read
@@ -38,7 +41,7 @@ jobs:
       - id: pick
         env:
           ONLY: ${{ inputs.states }}
-          SPARE: ${{ github.event_name == 'schedule' && '1' || '' }}
+          SPARE: ${{ (github.event_name == 'schedule' || inputs.missing) && '1' || '' }}
         run: node engine/plan.mjs >> "$GITHUB_OUTPUT"
   state:
     needs: plan

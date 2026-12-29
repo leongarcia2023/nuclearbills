@@ -2,6 +2,8 @@
 //   node reader/tonight.mjs start    fetches what tonight's scrape left to read
 //   node reader/tonight.mjs next     takes in the answers so far and hands out the next batches, until it says DONE
 //   node reader/tonight.mjs push     sends the results back, on a branch of their own
+// And the evening task's:
+//   node reader/tonight.mjs scrape   starts the night's scrape, and waits to see that GitHub took the signal
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,6 +14,14 @@ import { needsReading } from '../engine/merge.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'tonight');
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 512e6, stdio: ['ignore', 'pipe', 'inherit'] });
+
+// GitHub starts the scrape for a branch with this name, then deletes the branch (.github/workflows/readings.yml).
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/\D/g, '');
+function signal() {
+  const branch = `claude/scrape-${stamp()}`;
+  git('push', '-q', 'origin', `origin/main:refs/heads/${branch}`);
+  return branch;
+}
 
 function show() {
   const r = next(DIR);
@@ -47,7 +57,7 @@ if (cmd === 'start') {
   // If last night's scrape never started, ask for it now, with a branch that starts it (readings.yml). It is read tomorrow.
   try {
     if (missed(JSON.parse(git('show', 'origin/main:data/status.json')))) {
-      git('push', '-q', 'origin', `origin/main:refs/heads/claude/scrape-${new Date().toISOString().slice(0, 16).replace(/\D/g, '')}`);
+      signal();
       console.log('No state was scraped last night, so this asked GitHub to start now. What it finds is read tomorrow.\n');
     }
   } catch (e) { console.log(`Last night's scrape seems to be missing, and asking for it failed: ${String(e.message).split('\n')[0]}\n`); }
@@ -58,7 +68,7 @@ else if (cmd === 'push') {
   const f = path.join(DIR, 'readings.json');
   const got = Object.keys(JSON.parse(fs.readFileSync(f, 'utf8')).readings).length;
   if (!got) { console.log('Nothing was read, so there is nothing to send.'); process.exit(0); }
-  const branch = `claude/readings-${new Date().toISOString().slice(0, 16).replace(/\D/g, '')}`;
+  const branch = `claude/readings-${stamp()}`;
   git('fetch', '-q', '--depth', '1', 'origin', 'main');
   git('checkout', '-q', '-B', branch, 'FETCH_HEAD');
   fs.copyFileSync(f, path.join(ROOT, 'readings.json'));
@@ -66,4 +76,11 @@ else if (cmd === 'push') {
   git('-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'commit', '-qm', `${got} readings`);
   git('push', '-q', 'origin', `HEAD:refs/heads/${branch}`);
   console.log(`Sent ${got} readings on ${branch}. The site takes them from here.`);
-} else { console.error('node reader/tonight.mjs start | next | push'); process.exit(2); }
+} else if (cmd === 'scrape') {
+  git('fetch', '-q', '--depth', '1', 'origin', '+main:refs/remotes/origin/main');
+  const branch = signal(), until = Date.now() + Number(process.env.NB_WAIT || 180) * 1000;
+  let taken = false;
+  while (!taken && Date.now() < until) { await new Promise(r => setTimeout(r, Math.min(5000, Number(process.env.NB_WAIT || 180) * 100))); taken = !git('ls-remote', '--heads', 'origin', branch).trim(); }
+  console.log(taken ? 'Started. GitHub is scraping the states that have not had their turn tonight.' : `Not started. GitHub had not taken the signal (${branch}) after ${process.env.NB_WAIT || 180} seconds.`);
+  process.exit(taken ? 0 : 1);
+} else { console.error('node reader/tonight.mjs start | next | push | scrape'); process.exit(2); }

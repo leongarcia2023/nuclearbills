@@ -1,7 +1,8 @@
 # The reading session talks to the repository by pushing a branch. Nothing on the branch is run except these lines.
 #   claude/readings-<time>   its answers. That starts Publish, on main's own code, which checks them and saves them.
 #   claude/notes-<time>      decisions, programs or checked answers (reader/log.mjs). The same, without the emails.
-#   claude/scrape-<time>     nobody scraped last night, because GitHub skipped the scheduled run. That starts it now.
+#   claude/scrape-<time>     the signal to start the night's scrape. A scheduled Claude task sends it every evening, and the
+#                            reading session sends it in the morning if nobody scraped (reader/tonight.mjs).
 name: Readings arrived
 on:
   push:
@@ -29,12 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Start the scrape, unless one is already going or done
-        run: |
-          since=$(date -u -d '4 hours ago' +%FT04:00:00Z)      # when this night began, as in engine/plan.mjs
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?created=%3E$since" --jq .total_count)
-          echo "$runs runs since $since"
-          if [ "$runs" = 0 ]; then gh workflow run nightly.yml -R "$GITHUB_REPOSITORY" --ref main; fi
+      - name: Scrape the states that haven't had their turn tonight, after any run that is still going
+        run: gh workflow run nightly.yml -R "$GITHUB_REPOSITORY" --ref main -f missing=1
+      # A branch that is still there tells the sender that the start failed.
       - name: The branch has done its work
-        if: always()
         run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/$GITHUB_REF"
