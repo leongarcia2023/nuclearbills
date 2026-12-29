@@ -32,14 +32,16 @@ export function record(bills) {
 }
 
 // What each state offers, from the laws Claude has read whole, with what the last monthly check found. Two companion
-// bills that both became law, or a program one law made and the next one paid for, are one offer.
+// bills that both became law, or a program one law made and the next one paid for, are one offer. Companions are the
+// same law read twice, so what the second one offers under another name is still the same offer.
 export function offers(bills, programs = []) {
   const out = Object.fromEntries(CODES.map(c => [c, []]));
   const open = p => (p.is ? { is: p.is, on: p.on, ...(p.until ? { until: p.until } : {}), ...(p.note ? { note: p.note } : {}), url: p.url, ...(p.src ? { src: p.src } : {}) } : null);
   const checked = (id, o) => { const c = programs.filter(p => p.bill === id && alike(p.n, o.n) >= 0.6).pop(); return c ? open(c) : null; };
   for (const b of bills.filter(isLaw).sort((x, y) => (y.last?.d || '').localeCompare(x.last?.d || ''))) {
+    const kind = o => out[b.st].filter(x => x.k === o.k), twin = x => x.bills.some(id => (b.twins || []).includes(id)) && !x.bills.includes(b.id);
     for (const o of b.read?.o || []) {
-      const same = out[b.st].find(x => x.k === o.k && alike(x.n, o.n) >= 0.75);
+      const same = kind(o).find(x => alike(x.n, o.n) >= 0.75) || kind(o).find(twin);
       if (same) { if (!same.bills.includes(b.id)) same.bills.push(b.id); continue; }
       const c = checked(b.id, o);
       out[b.st].push({ ...o, bills: [b.id], ...(c ? { open: c } : {}) });

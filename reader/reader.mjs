@@ -63,6 +63,12 @@ function offersOf(o, item) {
 }
 
 // One bill's answer, checked. Returns { ok, reading } or { error }.
+// Is every part of a quote in the text? Parts are joined by "..." where Claude left something out.
+export function quoted(q, text) {
+  const hay = squash(text), parts = String(q || '').split(/\s*(?:\[\.\.\.\]|\.\.\.|\u2026)\s*/).map(squash).filter(x => x.length > 8);
+  return parts.length > 0 && parts.every(p => hay.includes(p));
+}
+
 export function checkReading(o, item) {
   if (!o || typeof o !== 'object') return { error: 'no answer' };
   const v = String(o.v || '').toLowerCase();
@@ -79,8 +85,7 @@ export function checkReading(o, item) {
   let q = String(o.q || '').replace(/\{[+-]|[+-]\}/g, '').replace(/\s+/g, ' ').trim().replace(/^["\u201c]|["\u201d]$/g, '');
   let quoteError = '';
   if (q && item.from === 'text') {
-    const hay = squash(item.ex), parts = q.split(/\s*(?:\[\.\.\.\]|\.\.\.|\u2026)\s*/).map(squash).filter(x => x.length > 8);
-    if (!parts.length || !parts.every(p => hay.includes(p))) { quoteError = 'the quote is not in the text'; q = ''; }
+    if (!quoted(q, item.ex)) { quoteError = 'the quote is not in the text'; q = ''; }
   } else if (item.from !== 'text') q = '';
   const offers = LAWS.includes(item.stage) && item.from === 'text' ? offersOf(o.o, item) : null;
   if (offers?.bad.length && !quoteError) quoteError = `${offers.bad.slice(0, 3).join(' and ')} in "o" is not in the text`;

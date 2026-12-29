@@ -87,3 +87,12 @@ test('in a long bill about nuclear, a changed deadline counts even where the sen
   assert.equal(amendment(one, two, { wide: true }).list.length, 1);
   assert.equal(amendment(one, two, { wide: false }).list.length, 0);
 });
+
+test('a law read again stays on the page when the passage it rests on was left out this time', () => {
+  const rec = { id: 'va-2026-hb30', st: 'VA', num: 'HB 30', title: 'Budget Bill', stage: 'enacted', ses: '2026', tier: 'indirect', acts: [], links: {}, last: { d: '2026-05-01', a: 'Chaptered' } };
+  const tax = 'an electricity consumption tax at the rate of $0.011 per kilowatt hour', was = { v: 'affects', th: 'a', from: 'text', c: 'medium', h: 'Taxes data center electricity', s: 'It taxes the electricity data centers use.', e: 'hurts', i: 2, t: ['loads'], q: tax, redo: true, at: '2026-12-28' };
+  const again = ex => take({ bills: [{ ...rec, read: { h: was.h, e: 'hurts' } }], changes: [], readings: { [rec.id]: { ...was } } }, { [rec.id]: { v: 'no', c: 'medium', th: 'a', from: 'text', nuc: 5 } }, { items: { [rec.id]: { ...rec, th: 'a', from: 'text', nuc: 5, ex } } }, {}, '2026-12-29');
+  const kept = again('Item 5. Nuclear engineering technology, $500,000.');
+  assert.equal(kept.bills[0]?.read.h, was.h); assert.equal(kept.ok, 1);
+  assert.equal(again(`Upon every operator is levied ${tax}, from July 1.`).bills.length, 0, 'shown it and still a no, the bill goes');
+});

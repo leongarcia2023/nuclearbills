@@ -31,7 +31,7 @@ For each bill write one JSON object:
   "back": what is asked in return: a match, a fee, a bond, a condition on the site, and when it must be paid back, at most 200 characters. "" if nothing.
   "by": the agency or commission that runs it.
   "end": the last day to apply, or the day it ends, as YYYY-MM-DD if the law gives one, or "".
-  One law often sets up several programs, each with limits of its own. Make sure that each amount belongs to the program you give it to. Leave out studies, an agency's own staff, and money to clean up waste.
+  One law often sets up several programs, each with limits of its own. Make sure that each amount belongs to the program you give it to. Leave out studies, an agency's own staff, money to clean up waste, and rate rules for every utility that say nothing of nuclear or of building a power plant.
 "ch": only for a bill that says "An earlier version was read before". What the new version changes for nuclear power, in one sentence that starts with a verb, such as "Drops the cost recovery section and caps projects at 500 megawatts". Go by the list of what is different, and ignore changes in layout, numbering and wording that mean the same. Use "" if nothing that matters to nuclear power changed.
 
 For "no", give only id, v and c.

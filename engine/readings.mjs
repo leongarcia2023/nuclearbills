@@ -10,7 +10,7 @@ import { CODES } from './states.mjs';
 import { day, todayUTC, daysBetween } from './util.mjs';
 import { diff } from './bills.mjs';
 import { load, save, applyReadings, addChanges } from './merge.mjs';
-import { checkReading } from '../reader/reader.mjs';
+import { checkReading, quoted } from '../reader/reader.mjs';
 
 const ID = new RegExp(`^(${CODES.join('|').toLowerCase()})-\\d{4}(s\\d+)?-[a-z0-9]{1,20}$`);
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 512e6, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -45,6 +45,14 @@ export function take(prev, answers, queue, records, today) {
     const reading = accept(id, o, item);
     if (!reading) { bad++; continue; }
     ok++;
+    // Read again from passages that leave out the one its answer rests on: a "no" says nothing about that one, so the
+    // answer stays. A state budget is cut to the lines that name nuclear, and its tax on data centers isn't among them.
+    const was = prev.readings[id];
+    if (was?.redo && reading.v === 'no' && was.q && item?.ex && !quoted(was.q, item.ex)) {
+      const { redo, ...kept } = was;
+      prev.readings[id] = { ...kept, o: kept.o || [] };
+      continue;
+    }
     // what each new version changed, the latest first
     const { ch, ...rest } = reading, chs = [...(ch ? [{ on: today, v: reading.ver || '', s: ch }] : []), ...(prev.readings[id]?.chs || [])].slice(0, 6);
     prev.readings[id] = { ...rest, ...(chs.length ? { chs } : {}), at: today };

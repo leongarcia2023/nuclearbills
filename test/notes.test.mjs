@@ -49,6 +49,10 @@ test('an offer carries the last check of whether it is open, and two companion l
   assert.equal(off.TX.length, 1);
   assert.deepEqual([off.TX[0].bills.length, off.TX[0].open.is, off.TX[0].open.until], [2, 'closed', '2026-05-14']);
   assert.ok(checkProgram({ st: 'WY', n: 'Energy Matching Funds', is: 'open', url: 'https://energy.wyo.gov/x' }, today).bad.length, 'a program with no bill has to say what it pays');
+  // named differently in each, and one of them read more closely than the other
+  const tax = n => ({ k: 'tax', n, who: 'Fuel makers', pay: 'Sets no amount' });
+  const two = offers([law('tn-2025-hb1133', { twins: ['tn-2025-sb885'] }, { o: [tax('Equipment for enriching uranium')] }), law('tn-2025-sb885', { twins: ['tn-2025-hb1133'] }, { o: [tax('Sales tax definition of processing machinery'), tax('Credits for pollution control')] })]).TN;
+  assert.deepEqual(two.map(x => x.bills.length).sort(), [1, 2]);
   // an offer that has ended is gone from the state's page
   assert.equal(profiles({ bills: [law('ia-2025-hb1', {}, { o: [{ ...o, end: '2026-01-01' }] })], today }).states.IA.offers.length, 0);
 });
