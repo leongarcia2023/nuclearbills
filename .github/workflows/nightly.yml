@@ -4,7 +4,8 @@ name: Nightly
 on:
   schedule:
     - cron: '7 5 * * *'
-    # GitHub sometimes starts a scheduled run very late, or not at all. This one does nothing if the first one ran.
+    # GitHub starts a scheduled run hours late, or not at all. Either one takes only the states nobody has scraped that
+    # night (engine/plan.mjs), so a run started by hand or by the reading session isn't repeated.
     - cron: '41 7 * * *'
   workflow_dispatch:
     inputs:
@@ -37,7 +38,7 @@ jobs:
       - id: pick
         env:
           ONLY: ${{ inputs.states }}
-          SPARE: ${{ github.event.schedule == '41 7 * * *' && '1' || '' }}
+          SPARE: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: node engine/plan.mjs >> "$GITHUB_OUTPUT"
   state:
     needs: plan

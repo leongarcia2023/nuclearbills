@@ -31,7 +31,7 @@ jobs:
     steps:
       - name: Start the scrape, unless one is already going or done
         run: |
-          since=$(date -u -d '15 hours ago' +%FT%TZ)
+          since=$(date -u -d '4 hours ago' +%FT04:00:00Z)      # when this night began, as in engine/plan.mjs
           runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?created=%3E$since" --jq .total_count)
           echo "$runs runs since $since"
           if [ "$runs" = 0 ]; then gh workflow run nightly.yml -R "$GITHUB_REPOSITORY" --ref main; fi
